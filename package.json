@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@libsql/client": "^0.15.4",
+    "aos": "^2.3.4",
     "dotenv": "^16.5.0",
     "drizzle-orm": "^0.43.1",
     "googleapis": "^148.0.0",
@@ -20,6 +21,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@tailwindcss/postcss": "^4",
+    "@types/aos": "^3.0.7",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",

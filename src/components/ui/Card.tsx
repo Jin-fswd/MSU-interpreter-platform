@@ -1,0 +1,48 @@
+"use client";
+
+import Image from "next/image";
+
+interface CardProps {
+  title: string;
+  description: string;
+  buttonText: string;
+  imageSrc: string;
+  isNew?: boolean;
+}
+
+export default function Card({
+  title,
+  description,
+  buttonText,
+  imageSrc,
+  isNew = false,
+}: CardProps) {
+  return (
+    <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
+      <div className="relative h-[198px]">
+        {isNew && (
+          <div className="absolute top-2 left-2 z-10">
+            <span className="bg-[#FCAF3B] text-[#171740] text-sm px-3 py-1 rounded-lg">
+              NEW
+            </span>
+          </div>
+        )}
+        <div className="w-full h-full bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6]">
+          <Image
+            src={imageSrc}
+            alt={title}
+            fill
+            className="object-cover rounded-t-2xl"
+          />
+        </div>
+      </div>
+      <div className="p-4">
+        <h3 className="text-2xl font-semibold text-[#171740] mb-2">{title}</h3>
+        <p className="text-[#242464] mb-6">{description}</p>
+        <button className="w-full bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors">
+          {buttonText}
+        </button>
+      </div>
+    </div>
+  );
+}

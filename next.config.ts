@@ -2,6 +2,22 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  images: {
+    domains: [
+      "i.ytimg.com",
+      "img.youtube.com",
+      "i1.ytimg.com",
+      "i2.ytimg.com",
+      "i3.ytimg.com",
+      "i4.ytimg.com",
+    ],
+  },
+  // 환경 변수 설정
+  env: {
+    YOUTUBE_API_KEY: process.env.YOUTUBE_API_KEY,
+    YOUTUBE_CHANNEL_ID: process.env.YOUTUBE_CHANNEL_ID,
+    DB_FILE_NAME: process.env.DB_FILE_NAME || "./utip.db",
+  },
 };
 
 export default nextConfig;

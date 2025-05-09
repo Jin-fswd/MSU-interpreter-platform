@@ -11,30 +11,84 @@ import FeatureSection from "@/components/sections/FeatureSection";
 const cardData = [
   {
     id: 1,
-    title: "Lorem ipsum",
+    title: "Simultaneous Interpretation",
     description:
-      "Nam in velit malesuada, porta erat a, vestibulum orci. In ac nibh malesuada, volutpat metus ac, laoreet erat.",
-    buttonText: "Button",
+      "Master the art of real-time interpretation with our comprehensive simultaneous interpretation course.",
+    buttonText: "Enroll Now",
     imageSrc: "/images/other/imsi.png",
     isNew: true,
   },
   {
     id: 2,
-    title: "Lorem ipsum",
+    title: "Consecutive Interpretation",
     description:
-      "Nam in velit malesuada, porta erat a, vestibulum orci. In ac nibh malesuada, volutpat metus ac, laoreet erat.",
-    buttonText: "Button",
+      "Develop essential note-taking techniques and memory skills for consecutive interpretation scenarios.",
+    buttonText: "Learn More",
+    imageSrc: "/images/other/imsi.png",
+    isNew: false,
+  },
+  {
+    id: 3,
+    title: "Business Interpretation",
+    description:
+      "Specialize in business contexts with vocabulary and protocol training for corporate environments.",
+    buttonText: "View Course",
     imageSrc: "/images/other/imsi.png",
     isNew: true,
   },
   {
-    id: 3,
-    title: "Lorem ipsum",
+    id: 4,
+    title: "Legal Interpretation",
     description:
-      "Nam in velit malesuada, porta erat a, vestibulum orci. In ac nibh malesuada, volutpat metus ac, laoreet erat.",
-    buttonText: "Button",
+      "Learn specialized terminology and procedures for legal interpretation in courtrooms and depositions.",
+    buttonText: "Explore",
+    imageSrc: "/images/other/imsi.png",
+    isNew: false,
+  },
+  {
+    id: 5,
+    title: "Medical Interpretation",
+    description:
+      "Gain the skills to interpret in healthcare settings with medical terminology and ethics training.",
+    buttonText: "Join Course",
     imageSrc: "/images/other/imsi.png",
     isNew: true,
+  },
+  {
+    id: 6,
+    title: "Conference Interpretation",
+    description:
+      "Prepare for high-level international conferences with this advanced interpretation course.",
+    buttonText: "Register",
+    imageSrc: "/images/other/imsi.png",
+    isNew: false,
+  },
+  {
+    id: 7,
+    title: "Diplomatic Interpretation",
+    description:
+      "Develop the nuanced skills required for diplomatic contexts and international relations.",
+    buttonText: "Details",
+    imageSrc: "/images/other/imsi.png",
+    isNew: false,
+  },
+  {
+    id: 8,
+    title: "Community Interpretation",
+    description:
+      "Learn to bridge communication gaps in social services, education, and community settings.",
+    buttonText: "Sign Up",
+    imageSrc: "/images/other/imsi.png",
+    isNew: true,
+  },
+  {
+    id: 9,
+    title: "Remote Interpretation",
+    description:
+      "Master virtual interpretation platforms and techniques for the growing field of remote work.",
+    buttonText: "Get Started",
+    imageSrc: "/images/other/imsi.png",
+    isNew: false,
   },
 ];
 
@@ -81,7 +135,7 @@ export default function Home() {
           description="Elevate your language skills to professional standards with our specialized interpreter training. Start your journey to becoming a certified interpreter today."
           primaryBtnText="What's UTIP?"
           secondaryBtnText="Explore Courses"
-          videoUrl="https://www.youtube.com/watch?v=FbFRKgUDh6g"
+          videoUrl="https://www.youtube.com/watch?v=KE6sx-iILjo&ab_channel=Mason%2CtheInterpreter%ED%86%B5%EC%97%AD%EC%82%AC%EB%A9%94%EC%9D%B4%EC%8A%A8"
         />
       </div>
 

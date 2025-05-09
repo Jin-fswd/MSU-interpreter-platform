@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import Link from "next/link";
 
 interface HeroSectionProps {
   title: string;
@@ -39,9 +40,12 @@ export default function HeroSection({
           </h1>
           <p className="text-xl md:text-2xl text-[#242464]">{description}</p>
           <div className="flex flex-wrap gap-4 mt-4">
-            <button className="bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors">
+            <Link
+              href="/whats-utip"
+              className="bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors"
+            >
               {primaryBtnText}
-            </button>
+            </Link>
             <button className="bg-[#FAFAFF] text-[#171740] rounded-lg border border-gray-200 px-6 py-3 font-semibold hover:bg-gray-100 transition-colors">
               {secondaryBtnText}
             </button>

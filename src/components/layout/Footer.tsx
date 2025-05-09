@@ -94,9 +94,8 @@ export default function Footer() {
               <h3 className="text-lg font-semibold">Company</h3>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
-                className={`h-5 w-5 transition-transform ${
-                  companyOpen ? "rotate-180" : ""
-                }`}
+                className={`h-5 w-5 transition-transform ${companyOpen ? "rotate-180" : ""
+                  }`}
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"
@@ -113,12 +112,11 @@ export default function Footer() {
               Company
             </h3>
             <ul
-              className={`space-y-2 ${
-                companyOpen ? "block" : "hidden md:block"
-              } mt-2`}
+              className={`space-y-2 ${companyOpen ? "block" : "hidden md:block"
+                } mt-2`}
             >
               <li>
-                <a href="#" className="hover:underline">
+                <a href="whats-utip" className="hover:underline">
                   What's UTIP?
                 </a>
               </li>
@@ -150,9 +148,8 @@ export default function Footer() {
                   <h3 className="text-lg font-semibold">Product</h3>
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    className={`h-5 w-5 transition-transform ${
-                      product1Open ? "rotate-180" : ""
-                    }`}
+                    className={`h-5 w-5 transition-transform ${product1Open ? "rotate-180" : ""
+                      }`}
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -169,9 +166,8 @@ export default function Footer() {
                   Product
                 </h3>
                 <ul
-                  className={`space-y-2 ${
-                    product1Open ? "block" : "hidden md:block"
-                  } mt-2`}
+                  className={`space-y-2 ${product1Open ? "block" : "hidden md:block"
+                    } mt-2`}
                 >
                   <li>
                     <a href="#" className="hover:underline">
@@ -203,9 +199,8 @@ export default function Footer() {
                   <h3 className="text-lg font-semibold">Product</h3>
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
-                    className={`h-5 w-5 transition-transform ${
-                      product2Open ? "rotate-180" : ""
-                    }`}
+                    className={`h-5 w-5 transition-transform ${product2Open ? "rotate-180" : ""
+                      }`}
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -222,9 +217,8 @@ export default function Footer() {
                   Product
                 </h3>
                 <ul
-                  className={`space-y-2 ${
-                    product2Open ? "block" : "hidden md:block"
-                  } mt-2`}
+                  className={`space-y-2 ${product2Open ? "block" : "hidden md:block"
+                    } mt-2`}
                 >
                   <li>
                     <a href="#" className="hover:underline">

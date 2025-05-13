@@ -50,7 +50,7 @@ export default function Header() {
         <nav className="hidden lg:flex flex-1 justify-left">
           <ul className="flex gap-6 text-[15px] text-[#3a3a5a] font-medium">
             <li>
-              <a href="#" className="hover:text-[#6b7280]">
+              <a href="whats-utip" className="hover:text-[#6b7280]">
                 What's UTIP
               </a>
             </li>

@@ -19,8 +19,12 @@ export default function ContactPage() {
         name: '',
         email: '',
         subject: '',
-        message: ''
+        message: '',
     });
+    const [confirmMsg, setConfirmMsg] = useState<{
+        type: 'success' | 'error';
+        text: string;
+    } | null>(null);
 
     const contactSchema = z.object({
         name: z.string().min(1, "Name is required"),
@@ -37,19 +41,33 @@ export default function ContactPage() {
         }));
     };
 
-    const handleSubmit = () => {
+    const handleSubmit = async () => {
         try {
             contactSchema.parse(formData);
 
 
-            // 여기에 이메일 보내는 로직
+            const res = await fetch('/api/contact', {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ formData }),
+            });
 
+            const resultMsg = await res.json();
+
+            if (res.status === 200) {
+                setConfirmMsg({ type: 'success', text: resultMsg });
+            } else {
+                setConfirmMsg({ type: 'error', text: resultMsg });
+            }
 
             setContactError({
                 name: '',
                 email: '',
                 subject: '',
-                message: ''
+                message: '',
             });
         } catch (error) {
             if (error instanceof ZodError) {
@@ -59,7 +77,7 @@ export default function ContactPage() {
                     name: fieldErrors.name?.[0] || '',
                     email: fieldErrors.email?.[0] || '',
                     subject: fieldErrors.subject?.[0] || '',
-                    message: fieldErrors.message?.[0] || ''
+                    message: fieldErrors.message?.[0] || '',
                 });
             }
         }
@@ -161,6 +179,14 @@ export default function ContactPage() {
                                     />
                                 </div>
 
+                                {confirmMsg && (
+                                    <p
+                                        className={`text-sm mb-2 ${confirmMsg.type === 'success' ? 'text-green-500' : 'text-red-500'
+                                            }`}
+                                    >
+                                        {confirmMsg.text}
+                                    </p>
+                                )}
                                 <div className="flex justify-end mt-4 mb-12">
                                     <Button onClick={handleSubmit} className="bg-black text-sm text-white hover:bg-gray-800 px-8 py-5">
                                         Send Email

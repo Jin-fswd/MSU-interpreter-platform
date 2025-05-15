@@ -60,12 +60,12 @@ export default function Header() {
               </a>
             </li>
             <li>
-              <a href="#" className="hover:text-[#6b7280]">
+              <a href="/courses" className="hover:text-[#6b7280]">
                 Courses
               </a>
             </li>
             <li>
-              <a href="#" className="hover:text-[#6b7280]">
+              <a href="/contact-us" className="hover:text-[#6b7280]">
                 Contact Us
               </a>
             </li>
@@ -97,12 +97,12 @@ export default function Header() {
                 </a>
               </li>
               <li>
-                <a href="#" className="hover:text-[#6b7280] block py-2">
+                <a href="/courses" className="hover:text-[#6b7280] block py-2">
                   Courses
                 </a>
               </li>
               <li>
-                <a href="#" className="hover:text-[#6b7280] block py-2">
+                <a href="/contact-us" className="hover:text-[#6b7280] block py-2">
                   Contact Us
                 </a>
               </li>

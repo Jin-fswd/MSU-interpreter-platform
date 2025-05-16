@@ -55,7 +55,7 @@ export default function Header() {
               </a>
             </li>
             <li>
-              <a href="#" className="hover:text-[#6b7280]">
+              <a href="/instructors" className="hover:text-[#6b7280]">
                 Instructors
               </a>
             </li>
@@ -87,12 +87,12 @@ export default function Header() {
           <nav className="flex flex-col">
             <ul className="flex flex-col gap-4 text-[15px] text-[#3a3a5a] font-medium mb-4">
               <li>
-                <a href="#" className="hover:text-[#6b7280] block py-2">
+                <a href="/whats-utip" className="hover:text-[#6b7280] block py-2">
                   What's UTIP
                 </a>
               </li>
               <li>
-                <a href="#" className="hover:text-[#6b7280] block py-2">
+                <a href="/instructors" className="hover:text-[#6b7280] block py-2">
                   Instructors
                 </a>
               </li>

@@ -67,7 +67,7 @@ export default function TestimonialCarousel({ testimonials }: CarouselProps) {
                     </p>
                 </div>
 
-                <div className="relative">
+                <div data-aos="fade-up" className="relative">
                     <button
                         onClick={prevSlide}
                         className="absolute -left-4 top-1/2 transform -translate-y-1/2 z-10 bg-white rounded-full p-2 shadow hover:bg-gray-100"

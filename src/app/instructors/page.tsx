@@ -38,7 +38,7 @@ export default function InstructorsPage() {
             className="mb-16 bg-gradient-to-b from-[#f7fafc] to-white min-h-screen"
         >
             <div className="flex flex-col md:flex-row items-stretch justify-center gap-10 px-6 md:px-12 lg:px-24 max-w-6xl mx-auto">
-                <div className="flex-1 flex mt-12 md:my-24 md:mb-64 justify-center items-center overflow-hidden min-h-[200px]">
+                <div data-aos="zoom-out" className="flex-1 flex mt-12 md:my-24 md:mb-64 justify-center items-center overflow-hidden min-h-[200px]">
                     <Image
                         src="/images/instructors/Mason.webp"
                         alt="Instructor Mason img"
@@ -49,8 +49,7 @@ export default function InstructorsPage() {
                         priority
                     />
                 </div>
-                <div className="flex-2 md:my-24 md:mb-64 mb-32">
-
+                <div data-aos="zoom-in" className="flex-2 md:my-24 md:mb-64 mb-32">
                     <h1 className="text-5xl font-semibold text-black">
                         Mason Min-Soo Uim,
                         <br />
@@ -105,7 +104,11 @@ export default function InstructorsPage() {
                 <div className="absolute top-[-150px] left-[-150px] w-[500px] h-[500px] rounded-full border-2 border-white/30"></div>
                 <div className="absolute bottom-[-150px] right-[-150px] w-[500px] h-[500px] rounded-full border-2 border-white/30"></div>
 
-                <div className="flex flex-col md:flex-row justify-between items-center relative z-10 max-w-7xl mx-auto">
+                <div
+                    data-aos="fade-up"
+                    data-aos-delay="200"
+                    className="flex flex-col md:flex-row justify-between items-center relative z-10 max-w-7xl mx-auto"
+                >
                     <div className="text-center md:text-left mb-8 md:mb-0 max-w-2xl">
                         <h2 className="text-3xl md:text-4xl font-bold mb-4 text-white">
                             Ready to grow your skills?
@@ -124,6 +127,7 @@ export default function InstructorsPage() {
                     </a>
                 </div>
             </section>
+
         </div>
     );
 }

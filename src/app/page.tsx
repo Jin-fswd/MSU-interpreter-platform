@@ -6,6 +6,9 @@ import CardSection from "@/components/sections/CardSection";
 import QuoteSection from "@/components/sections/QuoteSection";
 import VideoSectionWrapper from "@/components/sections/VideoSectionWrapper";
 import FeatureSection from "@/components/sections/FeatureSection";
+import Link from "next/link";
+import AOS from "aos";
+import Image from "next/image";
 
 // 카드 데이터
 const cardData = [
@@ -122,7 +125,6 @@ const featureData = [
 
 export default function Home() {
   useEffect(() => {
-    const AOS = require("aos");
     AOS.refresh();
   }, []);
 
@@ -135,7 +137,7 @@ export default function Home() {
           description="Elevate your language skills to professional standards with our specialized interpreter training. Start your journey to becoming a certified interpreter today."
           primaryBtnText="What's UTIP?"
           secondaryBtnText="Explore Courses"
-          videoUrl="https://www.youtube.com/watch?v=KE6sx-iILjo&ab_channel=Mason%2CtheInterpreter%ED%86%B5%EC%97%AD%EC%82%AC%EB%A9%94%EC%9D%B4%EC%8A%A8"
+          videoUrl="https://www.youtube.com/watch?v=KE6sx-iILjo&amp;ab_channel=Mason%2CtheInterpreter%ED%86%B5%EC%97%AD%EC%82%AC%EB%A9%94%EC%9D%B4%EC%8A%A8"
         />
       </div>
 
@@ -179,19 +181,22 @@ export default function Home() {
             <p className="text-lg text-[#242464] mb-4">
               Check out the latest videos from Mason the Interpreter channel
             </p>
-            <a
+            <Link
               href="https://www.youtube.com/@masontheinterpreter"
+              passHref
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors mb-8"
             >
-              <img
+              <Image
                 src="/icons/yt_logo_rgb_light.png"
                 alt="YouTube"
-                className="w-6 h-auto mr-2"
+                width={24}
+                height={24}
+                className="mr-2"
               />
               Visit YouTube Channel
-            </a>
+            </Link>
           </div>
         </section>
       </div>

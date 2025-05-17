@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { YouTubeVideo } from "@/lib/youtube";
 import { useState } from "react";
 
@@ -28,7 +27,6 @@ interface VideoSectionProps {
 
 export default function VideoSection({
   title,
-  description,
   thumbnailSrc,
   videoUrl,
   reversed = false,

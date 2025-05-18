@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { IoCheckmarkCircle } from "react-icons/io5";
 import TestimonialCarousel from "@/components/sections/TestimonialCarousel";
+import Link from "next/link";
 
 const testimonials = [
     {
@@ -80,18 +81,18 @@ export default function InstructorsPage() {
                         </div>
                     </div>
                     <div className="flex justify-center md:justify-start gap-4 my-6">
-                        <a
+                        <Link
                             href="/courses"
                             className="px-6 py-4 rounded-full text-base md:text-lg font-semibold bg-[#717F64] hover:bg-[#5f6d54] text-white shadow-lg text-center transition-colors"
                         >
                             Get the Course
-                        </a>
-                        <a
+                        </Link>
+                        <Link
                             href="#testimonial"
                             className="px-6 py-4 rounded-full text-base md:text-lg font-semibold bg-[#e5e7e0] hover:bg-[#717F64] hover:text-white text-[#171740] shadow-lg text-center transition-colors"
                         >
                             Learn More
-                        </a>
+                        </Link>
                     </div>
 
                 </div>
@@ -119,12 +120,12 @@ export default function InstructorsPage() {
                         </p>
                     </div>
 
-                    <a
+                    <Link
                         href="/courses"
                         className="bg-white text-[#717F64] hover:bg-gray-100 px-10 py-6 rounded-full text-lg font-semibold shadow-md transition"
                     >
                         Get the course
-                    </a>
+                    </Link>
                 </div>
             </section>
 

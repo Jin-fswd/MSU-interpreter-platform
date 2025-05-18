@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 
 interface TestimonialData {
     name: string;
@@ -85,9 +86,11 @@ export default function TestimonialCarousel({ testimonials }: CarouselProps) {
                                     >
                                         <p className="italic text-gray-700 text-sm">"{t.quote}"</p>
                                         <div className="flex items-center gap-4 mt-4">
-                                            <img
+                                            <Image
                                                 src={t.image}
                                                 alt={t.name}
+                                                width={48}
+                                                height={48}
                                                 className="w-12 h-12 rounded-full object-cover"
                                             />
                                             <div className="text-left">

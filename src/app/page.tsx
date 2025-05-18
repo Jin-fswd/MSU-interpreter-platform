@@ -189,7 +189,7 @@ export default function Home() {
               className="inline-flex items-center bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors mb-8"
             >
               <Image
-                src="/icons/yt_logo_rgb_light.png"
+                src="/icons/YouTube_Logo.png"
                 alt="YouTube"
                 width={24}
                 height={24}

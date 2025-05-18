@@ -5,8 +5,8 @@ export default function AboutPage() {
   return (
     <div className="mb-16 bg-gradient-to-b from-[#f7fafc] to-white min-h-screen">
       <div className="flex flex-col items-center justify-center mb-12">
-        <h1 className="text-5xl md:text-6xl font-extrabold text-[#7a8468] drop-shadow-sm tracking-tight mt-12 mb-4">
-          What's UTIP?
+        <h1 className="text-5xl md:text-6xl font-extrabold text-[#7a8468] drop-shadow-sm tracking-tight mb-4">
+          What&apos;s UTIP?
         </h1>
         <p className="text-lg text-gray-600 max-w-2xl text-center mt-2">
           Welcome to UTIP, the global community for language professionals.

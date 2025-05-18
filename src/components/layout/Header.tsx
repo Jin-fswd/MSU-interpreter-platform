@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import Link from "next/link";
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -10,14 +11,14 @@ export default function Header() {
     <header className="w-full border-b bg-gray-50">
       <div className="container mx-auto px-4 py-4 flex justify-between items-center">
         <div className="flex items-center gap-3">
-          <a href="/">
+          <Link href="/">
             <Image
               src="/images/logo/logo1.png"
               alt="UTIP logo"
               width={150}
               height={150}
             />
-          </a>
+          </Link>
         </div>
 
         {/* 모바일 메뉴 버튼 */}
@@ -50,24 +51,28 @@ export default function Header() {
         <nav className="hidden lg:flex flex-1 justify-left">
           <ul className="flex gap-6 text-[15px] text-[#3a3a5a] font-medium">
             <li>
-              <a href="whats-utip" className="hover:text-[#6b7280]">
-                What's UTIP
-              </a>
+              <Link href="/whats-utip" className="hover:text-[#6b7280]">
+                What&apos;s UTIP
+              </Link>
             </li>
             <li>
-              <a href="/instructors" className="hover:text-[#6b7280]">
+              <Link
+                href="#"
+                className="hover:text-[#6b7280]"
+                onClick={(e) => e.preventDefault()}
+              >
                 Instructors
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/courses" className="hover:text-[#6b7280]">
+              <Link href="/courses" className="hover:text-[#6b7280]">
                 Courses
-              </a>
+              </Link>
             </li>
             <li>
-              <a href="/contact-us" className="hover:text-[#6b7280]">
+              <Link href="/contact-us" className="hover:text-[#6b7280]">
                 Contact Us
-              </a>
+              </Link>
             </li>
           </ul>
         </nav>
@@ -87,24 +92,38 @@ export default function Header() {
           <nav className="flex flex-col">
             <ul className="flex flex-col gap-4 text-[15px] text-[#3a3a5a] font-medium mb-4">
               <li>
-                <a href="/whats-utip" className="hover:text-[#6b7280] block py-2">
-                  What's UTIP
-                </a>
+                <Link
+                  href="#"
+                  className="hover:text-[#6b7280] block py-2"
+                  onClick={(e) => e.preventDefault()}
+                >
+                  What&apos;s UTIP
+                </Link>
               </li>
               <li>
-                <a href="/instructors" className="hover:text-[#6b7280] block py-2">
+                <Link
+                  href="#"
+                  className="hover:text-[#6b7280] block py-2"
+                  onClick={(e) => e.preventDefault()}
+                >
                   Instructors
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/courses" className="hover:text-[#6b7280] block py-2">
+                <Link
+                  href="/courses"
+                  className="hover:text-[#6b7280] block py-2"
+                >
                   Courses
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/contact-us" className="hover:text-[#6b7280] block py-2">
+                <Link
+                  href="/contact-us"
+                  className="hover:text-[#6b7280] block py-2"
+                >
                   Contact Us
-                </a>
+                </Link>
               </li>
             </ul>
             <div className="flex items-center justify-between">

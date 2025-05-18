@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import VideoSection from "@/components/ui/VideoSection";
 import { YouTubeVideo } from "@/lib/youtube";
 import { fetchYoutubeVideos } from "@/app/actions";
+import Link from "next/link";
 
 interface VideoSectionWrapperProps {
   // 단일 비디오 모드 props
@@ -109,14 +110,14 @@ export default function VideoSectionWrapper({
           )}
 
           <div className="text-center mt-10">
-            <a
+            <Link
               href="https://www.youtube.com/@masontheinterpreter"
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors"
             >
-              유튜브 채널 방문하기
-            </a>
+              visit youtube channel
+            </Link>
           </div>
         </div>
       </section>

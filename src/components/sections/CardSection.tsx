@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Card from "@/components/ui/Card";
 
 interface CardData {
@@ -27,9 +27,9 @@ export default function CardSection({ cards }: CardSectionProps) {
   };
 
   // 다음 슬라이드로 이동
-  const nextSlide = () => {
+  const nextSlide = useCallback(() => {
     setCurrentSlide((prev) => (prev === totalSlides - 1 ? 0 : prev + 1));
-  };
+  }, [totalSlides]);
 
   // 이전 슬라이드로 이동
   const prevSlide = () => {
@@ -48,7 +48,7 @@ export default function CardSection({ cards }: CardSectionProps) {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, [currentSlide]);
+  }, [nextSlide, currentSlide]);
 
   return (
     <section className="w-full py-16 bg-white">
@@ -95,6 +95,7 @@ export default function CardSection({ cards }: CardSectionProps) {
                 {getVisibleCards().map((card) => (
                   <Card
                     key={card.id}
+                    id={card.id}
                     title={card.title}
                     description={card.description}
                     buttonText={card.buttonText}

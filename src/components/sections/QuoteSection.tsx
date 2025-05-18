@@ -19,7 +19,7 @@ export default function QuoteSection({
     <section className="w-full py-16 bg-[#FAFAFF]">
       <div className="container mx-auto px-4 text-center">
         <blockquote className="text-3xl md:text-5xl font-semibold text-[#171740] max-w-4xl mx-auto leading-tight">
-          "{quoteText}"
+          &quot;{quoteText}&quot;
         </blockquote>
         <div className="mt-12 flex flex-col items-center">
           <div className="w-16 h-16 rounded-full bg-gray-300 overflow-hidden mb-4">

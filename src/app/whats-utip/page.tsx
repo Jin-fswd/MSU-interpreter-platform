@@ -3,7 +3,7 @@ import { FaGraduationCap, FaUsers, FaHandshake } from "react-icons/fa";
 
 export default function AboutPage() {
   return (
-    <div className="mt-16 mb-16 bg-gradient-to-b from-[#f7fafc] to-white min-h-screen">
+    <div className="mb-16 bg-gradient-to-b from-[#f7fafc] to-white min-h-screen">
       <div className="flex flex-col items-center justify-center mb-12">
         <h1 className="text-5xl md:text-6xl font-extrabold text-[#7a8468] drop-shadow-sm tracking-tight mb-4">
           What&apos;s UTIP?

@@ -101,6 +101,7 @@ export default function CardSection({ cards }: CardSectionProps) {
                     buttonText={card.buttonText}
                     imageSrc={card.imageSrc}
                     isNew={card.isNew}
+                    id={card.id}
                   />
                 ))}
               </div>
@@ -135,11 +136,10 @@ export default function CardSection({ cards }: CardSectionProps) {
             <button
               key={index}
               onClick={() => goToSlide(index)}
-              className={`transition-all duration-300 ${
-                index === currentSlide
+              className={`transition-all duration-300 ${index === currentSlide
                   ? "w-8 h-2 bg-[#717F64]" // 현재 슬라이드는 긴 바 형태
                   : "w-2 h-2 bg-gray-300" // 다른 슬라이드는 원형 점
-              } rounded-full`}
+                } rounded-full`}
               aria-label={`Go to slide ${index + 1}`}
             />
           ))}

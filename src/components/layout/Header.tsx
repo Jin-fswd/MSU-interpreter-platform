@@ -10,13 +10,13 @@ export default function Header() {
   return (
     <header className="w-full border-b bg-gray-50">
       <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 mr-10">
           <Link href="/">
             <Image
-              src="/images/logo/logo1.png"
+              src="/images/logo/f_2 (1).png"
               alt="UTIP logo"
-              width={150}
-              height={150}
+              width={75}
+              height={75}
             />
           </Link>
         </div>

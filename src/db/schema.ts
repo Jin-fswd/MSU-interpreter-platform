@@ -33,12 +33,13 @@ export const userCertificatesTable = sqliteTable("user_certificates", {
 
 export const coursesTable = sqliteTable("courses", {
   id: int().primaryKey({ autoIncrement: true }),
-  title: text().notNull(),
-  description: text().notNull(),
-  shortDescription: text().notNull(),
-  price: int(),
-  duration: int().notNull(),
-  total_enrolled: int().notNull().default(0),
+  title: text("title").notNull(),
+  description: text("description").notNull(),
+  shortDescription: text("shortDescription").notNull(),
+  imageUrl: text("imageUrl").notNull(),
+  price: int("price").notNull(),
+  duration: int("duration").notNull(),
+  total_enrolled: int("total_enrolled").notNull().default(0),
 });
 
 export const courseTagsTable = sqliteTable("course_tags", {
@@ -55,3 +56,5 @@ export const tagsTable = sqliteTable("tags", {
   id: int().primaryKey({ autoIncrement: true }),
   tag_name: text().notNull(),
 });
+
+export type Tag = typeof tagsTable.$inferSelect;

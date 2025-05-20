@@ -1,0 +1,65 @@
+import { db } from "@/lib/db";
+import { coursesTable, courseTagsTable } from "@/db/schema";
+
+export async function POST(req: Request) {
+  try {
+    const formData = await req.formData();
+    const courseName = formData.get("courseName") as string;
+    const courseDescription = formData.get("courseDescription") as string;
+    const courseTags = formData.get("courseTags") as string;
+    const coursePrice = formData.get("price") as string;
+    const courseDuration = formData.get("duration") as string;
+    const courseThumbnail = formData.get("imagePath") as string;
+
+    if (
+      !courseName ||
+      !courseDescription ||
+      !coursePrice ||
+      !courseDuration ||
+      !courseThumbnail
+    ) {
+      return new Response(
+        JSON.stringify({ error: "Missing required fields" }),
+        { status: 400 }
+      );
+    }
+
+    if (courseName.length > 255) {
+      return new Response(
+        JSON.stringify({
+          error: "Course Name/Description character limit exceeded",
+        }),
+        { status: 400 }
+      );
+    }
+
+    const newCourse = await db
+      .insert(coursesTable)
+      .values({
+        title: courseName,
+        description: courseDescription,
+        shortDescription: courseDescription.slice(0, 100),
+        imageUrl: courseThumbnail,
+        price: Number(coursePrice),
+        duration: Number(courseDuration),
+      })
+      .returning({ id: coursesTable.id });
+
+    if (courseTags) {
+      await db.insert(courseTagsTable).values({
+        course_id: newCourse[0].id,
+        tag_id: Number(courseTags),
+      });
+    }
+
+    return new Response(JSON.stringify({ id: newCourse[0].id }), {
+      status: 200,
+    });
+  } catch (error) {
+    console.error("Error processing the request:", error);
+
+    return new Response(JSON.stringify({ error: "Internal Server Error" }), {
+      status: 500,
+    });
+  }
+}

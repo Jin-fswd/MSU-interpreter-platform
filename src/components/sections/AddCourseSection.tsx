@@ -10,6 +10,7 @@ import { useState, useEffect } from "react";
 import ImageUpload from "@/components/ui/imageUpload";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox"
 import { getTags } from "@/db/queries/tags";
 import { Tag } from "@/db/schema";
 
@@ -30,14 +31,14 @@ export default function AddCourse() {
         courseName: string;
         fileUrl: File | null;
         courseDescription: string;
-        courseTags: string;
+        courseTags: string[];
         price: number;
         duration: number;
     }>({
         courseName: "",
         fileUrl: null as File | null,
         courseDescription: "",
-        courseTags: "",
+        courseTags: [],
         price: 0,
         duration: 0,
     });
@@ -58,13 +59,6 @@ export default function AddCourse() {
         setFormData({
             ...formData,
             [name]: value,
-        });
-    };
-
-    const handleSelectChange = (value: string) => {
-        setFormData({
-            ...formData,
-            courseTags: value,
         });
     };
 
@@ -160,12 +154,17 @@ export default function AddCourse() {
 
             const formDataWithFilePath = new FormData();
             Object.entries(formData).forEach(([key, value]) => {
-                if (value instanceof Date) {
+                if (Array.isArray(value)) {
+                    value.forEach((v) => {
+                        formDataWithFilePath.append(key, v);
+                    });
+                } else if (value instanceof Date) {
                     formDataWithFilePath.append(key, value.toISOString());
                 } else if (value !== null && value !== undefined) {
                     formDataWithFilePath.append(key, value.toString());
                 }
             });
+
 
             // FormData 에 저장한 이미지 경로 추가.
             if (formDataWithFilePath) {
@@ -301,39 +300,28 @@ export default function AddCourse() {
                                     {error.courseTags}
                                 </p>
                             )}
-                            <Select
-                                value={formData.courseTags}
-                                onValueChange={handleSelectChange}
-                                disabled={isLoading}
-                            >
-                                <SelectTrigger>
-                                    <SelectValue
-                                        placeholder={
-                                            "Select a tag"
-                                        }
+                            {tags.map((tag) => (
+                                <div key={tag.id} className="flex items-center space-x-2">
+                                    <Checkbox
+                                        checked={formData.courseTags.includes(String(tag.id))}
+                                        onCheckedChange={(checked) => {
+                                            if (checked) {
+                                                setFormData({
+                                                    ...formData,
+                                                    courseTags: [...formData.courseTags, String(tag.id)],
+                                                });
+                                            } else {
+                                                setFormData({
+                                                    ...formData,
+                                                    courseTags: formData.courseTags.filter((id) => id !== String(tag.id)),
+                                                });
+                                            }
+                                        }}
                                     />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {isLoading ? (
-                                        <SelectItem value="-1" disabled>
-                                            loading...
-                                        </SelectItem>
-                                    ) : tags.length > 0 ? (
-                                        tags.map((tag) => (
-                                            <SelectItem
-                                                key={tag.id}
-                                                value={String(tag.id)}
-                                            >
-                                                {tag.tag_name}
-                                            </SelectItem>
-                                        ))
-                                    ) : (
-                                        <SelectItem value="-1" disabled>
-                                            No tags available
-                                        </SelectItem>
-                                    )}
-                                </SelectContent>
-                            </Select>
+                                    <label>{tag.tag_name}</label>
+                                </div>
+                            ))}
+
                         </div>
                     </div>
                     <div className="w-full flex flex-col md:flex-row gap-2 mt-4">

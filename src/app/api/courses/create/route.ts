@@ -6,11 +6,12 @@ export async function POST(req: Request) {
     const formData = await req.formData();
     const courseName = formData.get("courseName") as string;
     const courseDescription = formData.get("courseDescription") as string;
-    const courseTags = formData.get("courseTags") as string;
+    const courseTags = formData.getAll("courseTags") as string[];
     const coursePrice = formData.get("price") as string;
     const courseDuration = formData.get("duration") as string;
     const courseThumbnail = formData.get("imagePath") as string;
 
+    // 빠진 필드 있는지 확인.
     if (
       !courseName ||
       !courseDescription ||
@@ -45,10 +46,12 @@ export async function POST(req: Request) {
       })
       .returning({ id: coursesTable.id });
 
-    if (courseTags) {
-      await db.insert(courseTagsTable).values({
-        course_id: newCourse[0].id,
-        tag_id: Number(courseTags),
+    if (courseTags.length > 0) {
+      courseTags.map(async (tag) => {
+        await db.insert(courseTagsTable).values({
+          course_id: newCourse[0].id,
+          tag_id: Number(tag),
+        });
       });
     }
 

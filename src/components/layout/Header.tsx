@@ -3,6 +3,10 @@
 import Image from "next/image";
 import { useState } from "react";
 import Link from "next/link";
+import {
+  RegisterLink,
+  LoginLink,
+} from "@kinde-oss/kinde-auth-nextjs/components";
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -79,10 +83,12 @@ export default function Header() {
 
         {/* 데스크탑 버튼 영역 */}
         <div className="hidden lg:flex items-center gap-3 justify-end">
-          <span className="text-gray-600 text-sm">Log in</span>
-          <button className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
-            Primary action
-          </button>
+          <LoginLink className="text-gray-600 text-sm hover:underline">
+            Sign in
+          </LoginLink>
+          <RegisterLink className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
+            Sign up
+          </RegisterLink>
         </div>
       </div>
 
@@ -127,10 +133,12 @@ export default function Header() {
               </li>
             </ul>
             <div className="flex items-center justify-between">
-              <span className="text-gray-600 text-sm">Log in</span>
-              <button className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
-                Primary action
-              </button>
+              <LoginLink className="text-gray-600 text-sm hover:underline">
+                Sign in
+              </LoginLink>
+              <RegisterLink className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
+                Sign up
+              </RegisterLink>
             </div>
           </nav>
         </div>

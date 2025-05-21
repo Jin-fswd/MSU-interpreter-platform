@@ -6,10 +6,13 @@ import Link from "next/link";
 import {
   RegisterLink,
   LoginLink,
+  LogoutLink,
 } from "@kinde-oss/kinde-auth-nextjs/components";
+import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isAuthenticated, user } = useKindeBrowserClient();
 
   return (
     <header className="w-full border-b bg-gray-50">
@@ -83,12 +86,25 @@ export default function Header() {
 
         {/* 데스크탑 버튼 영역 */}
         <div className="hidden lg:flex items-center gap-3 justify-end">
-          <LoginLink className="text-gray-600 text-sm hover:underline">
-            Sign in
-          </LoginLink>
-          <RegisterLink className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
-            Sign up
-          </RegisterLink>
+          {isAuthenticated ? (
+            <div className="flex items-center gap-3">
+              <span className="text-[#717F64] text-sm font-semibold">
+                Welcome! {user?.given_name ? `, ${user.given_name}` : "!"}
+              </span>
+              <LogoutLink className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
+                Logout
+              </LogoutLink>
+            </div>
+          ) : (
+            <>
+              <LoginLink className="text-gray-600 text-sm hover:underline">
+                Sign in
+              </LoginLink>
+              <RegisterLink className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
+                Sign up
+              </RegisterLink>
+            </>
+          )}
         </div>
       </div>
 
@@ -133,12 +149,25 @@ export default function Header() {
               </li>
             </ul>
             <div className="flex items-center justify-between">
-              <LoginLink className="text-gray-600 text-sm hover:underline">
-                Sign in
-              </LoginLink>
-              <RegisterLink className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
-                Sign up
-              </RegisterLink>
+              {isAuthenticated ? (
+                <div className="flex items-center gap-3">
+                  <span className="text-[#717F64] text-sm font-semibold">
+                    Welcome! {user?.given_name ? `, ${user.given_name}` : "!"}
+                  </span>
+                  <LogoutLink className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
+                    Logout
+                  </LogoutLink>
+                </div>
+              ) : (
+                <>
+                  <LoginLink className="text-gray-600 text-sm hover:underline">
+                    Sign in
+                  </LoginLink>
+                  <RegisterLink className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
+                    Sign up
+                  </RegisterLink>
+                </>
+              )}
             </div>
           </nav>
         </div>

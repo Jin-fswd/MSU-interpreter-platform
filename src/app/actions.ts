@@ -31,7 +31,7 @@ export async function fetchYoutubeVideos(
         return getMockVideos();
       }
 
-      console.log("YouTube API에서 가져온 비디오:", videos);
+      //console.log("YouTube API에서 가져온 비디오:", videos);
       return videos;
     } catch (apiError) {
       console.error("YouTube API 호출 실패:", apiError);

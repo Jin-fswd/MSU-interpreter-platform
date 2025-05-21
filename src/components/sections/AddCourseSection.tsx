@@ -1,10 +1,5 @@
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
+'use client';
+
 import { Input } from "@/components/ui/input";
 import { useState, useEffect } from "react";
 import ImageUpload from "@/components/ui/imageUpload";
@@ -25,7 +20,7 @@ interface ErrorMessages {
 }
 
 export default function AddCourse() {
-    const [isLoading, setIsLoading] = useState(true);
+    const [disableBtn, setDisableBtn] = useState(true);
     const [tags, setTags] = useState<Tag[]>([]);
     const [formData, setFormData] = useState<{
         courseName: string;
@@ -78,7 +73,7 @@ export default function AddCourse() {
         const loadData = async () => {
             await fetchTags();
 
-            setIsLoading(false);
+            setDisableBtn(false);
         };
 
         loadData().catch(console.error);
@@ -125,10 +120,10 @@ export default function AddCourse() {
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        // setDisableBtn(true);
+        setDisableBtn(true);
 
         if (!validateForm()) {
-            // setDisableBtn(false);
+            setDisableBtn(false);
             return;
         }
 
@@ -165,7 +160,6 @@ export default function AddCourse() {
                 }
             });
 
-
             // FormData 에 저장한 이미지 경로 추가.
             if (formDataWithFilePath) {
                 formDataWithFilePath.append("imagePath", uploadedFilePath);
@@ -194,9 +188,9 @@ export default function AddCourse() {
                     ? error.message
                     : "Failed to create course.",
             }));
-            // setDisableBtn(false);
+            setDisableBtn(false);
         } finally {
-            // setDisableBtn(false);
+            setDisableBtn(false);
         }
     };
 
@@ -318,7 +312,9 @@ export default function AddCourse() {
                                             }
                                         }}
                                     />
-                                    <label>{tag.tag_name}</label>
+                                    <label className="text-lg">
+                                        {tag.tag_name}
+                                    </label>
                                 </div>
                             ))}
 
@@ -327,13 +323,16 @@ export default function AddCourse() {
                     <div className="w-full flex flex-col md:flex-row gap-2 mt-4">
                         <Button
                             type="submit"
+                            disabled={disableBtn}
                             className="w-full h-full md:w-1/2 rounded-full bg-[#7a8468] hover:bg-[#5F6A52] font-semibold md:text-xl py-2 md:py-4"
                         >
                             Create Course
                         </Button>
+                        {/* 이전 페이지로 돌아가는 로직 필요. */}
                         <Button
                             type="button"
                             variant="outline"
+                            disabled={disableBtn}
                             className="w-full h-full md:w-1/2 rounded-full border-primary-green text-primary-green hover:bg-[#7a8468] hover:text-white font-semibold md:text-xl py-2 md:py-4"
                         >
                             Cancel

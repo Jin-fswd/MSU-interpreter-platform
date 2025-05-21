@@ -6,6 +6,7 @@ import ImageUpload from "@/components/ui/imageUpload";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { getTags } from "@/db/queries/tags";
 import { Tag } from "@/db/schema";
 
@@ -317,7 +318,6 @@ export default function AddCourse() {
                                     </label>
                                 </div>
                             ))}
-
                         </div>
                     </div>
                     <div className="w-full flex flex-col md:flex-row gap-2 mt-4">

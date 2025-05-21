@@ -57,4 +57,55 @@ export const tagsTable = sqliteTable("tags", {
   tag_name: text().notNull(),
 });
 
+export const courseChapterTable = sqliteTable("Course_Chapters", {
+  id: int().primaryKey({ autoIncrement: true }),
+  course_id: int("course_id")
+    .references(() => coursesTable.id)
+    .notNull(),
+  title: text("title").notNull(),
+  order: int("order").notNull(),
+});
+
+export const chapterVideosTable = sqliteTable("Chapter_Videos", {
+  id: int().primaryKey({ autoIncrement: true }),
+  chapter_id: int("chapter_id")
+    .references(() => courseChapterTable.id)
+    .notNull(),
+  title: text("title").notNull(),
+  video_link: text("video_link").notNull(),
+  duration: int("duration").notNull(),
+  is_locked: int("is_locked").notNull().default(1),
+});
+
+export const quizzesTable = sqliteTable("Quizzes", {
+  id: int().primaryKey({ autoIncrement: true }),
+  course_id: int("course_id")
+    .references(() => coursesTable.id)
+    .notNull(),
+  title: text("title").notNull(),
+  pass_score: int("pass_score").notNull(),
+  duration: int("duration").notNull(),
+});
+
+export const quizQuestionsTable = sqliteTable("Quiz_Questions", {
+  id: int().primaryKey({ autoIncrement: true }),
+  quiz_id: int("quiz_id")
+    .references(() => quizzesTable.id)
+    .notNull(),
+  question_text: text("question_text").notNull(),
+  question_type: text("question_type", {
+    enum: ["multiple_choice", "true_false", "short_answer"],
+  }).notNull(),
+  order: int("order"),
+});
+
+export const quizOptions = sqliteTable("Quiz_Options", {
+  id: int().primaryKey({ autoIncrement: true }),
+  question_id: int("question_id")
+    .references(() => quizQuestionsTable.id)
+    .notNull(),
+  option_text: text("option_text").notNull(),
+  is_correct: int("is_correct").notNull().default(0),
+});
+
 export type Tag = typeof tagsTable.$inferSelect;

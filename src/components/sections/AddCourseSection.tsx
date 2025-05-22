@@ -9,6 +9,8 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { getTags } from "@/db/queries/tags";
 import { Tag } from "@/db/schema";
+import ProgramFormSection from "./ProgramFormSection";
+import { IoClose } from "react-icons/io5";
 
 interface ErrorMessages {
     courseName?: string;
@@ -20,9 +22,24 @@ interface ErrorMessages {
     formError?: string;
 }
 
+type Lesson = {
+    id: string;
+    title: string;
+    videoUrl: string;
+};
+
+type Chapter = {
+    title: string;
+    lessons: Lesson[];
+    quizzes: { id: string; title: string }[];
+};
+
 export default function AddCourse() {
     const [disableBtn, setDisableBtn] = useState(true);
     const [tags, setTags] = useState<Tag[]>([]);
+    const [showPopup, setShowPopup] = useState(false);
+    const [showSummary, setShowSummary] = useState(false);
+    const [selectedType, setSelectedType] = useState<"program" | "quiz" | "">("");
     const [formData, setFormData] = useState<{
         courseName: string;
         fileUrl: File | null;
@@ -48,6 +65,8 @@ export default function AddCourse() {
         formError: "",
     })
 
+    const [chapters, setChapters] = useState<Chapter[]>([]);
+
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
     ) => {
@@ -69,6 +88,10 @@ export default function AddCourse() {
         const tags = await getTags();
         setTags(tags);
     };
+
+    const handleClosePopup = () => {
+        setShowPopup(false);
+    }
 
     useEffect(() => {
         const loadData = async () => {
@@ -118,6 +141,29 @@ export default function AddCourse() {
         setError(errorMessages);
         return isValid;
     };
+
+    const handleProgramSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+
+        console.log("🔥 chapters with lessons", chapters);
+
+        setShowPopup(false);
+        setShowSummary(true);
+    };
+
+    function convertUrlToEmbed(url: string): string {
+        let videoId = "";
+
+        if (url.includes("watch?v=")) {
+            videoId = url.split("watch?v=")[1].split("&")[0];
+        } else if (url.includes("youtu.be/")) {
+            videoId = url.split("youtu.be/")[1].split("?")[0];
+        } else if (url.includes("embed/")) {
+            return url;
+        }
+
+        return `https://www.youtube.com/embed/${videoId}`;
+    }
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -198,6 +244,30 @@ export default function AddCourse() {
     return (
         <div className="w-full max-w-6xl mx-auto px-4 mb-12">
             <div className="flex flex-col gap-12 w-full h-full py-8 px-6 rounded-lg bg-white items-center justify-center text-black">
+                {showPopup && selectedType === "program" && (
+                    <div className="fixed inset-0 flex items-end md:items-center justify-center z-20 overflow-y-auto">
+                        <div
+                            className="absolute inset-0 bg-black opacity-50"
+                            onClick={handleClosePopup}
+                        ></div>
+                        <div className="z-30 bg-white rounded-t-lg md:rounded-lg w-full md:mx-8 max-h-[90vh] overflow-hidden relative">
+                            <button
+                                onClick={handleClosePopup}
+                                className="absolute top-3 right-4 z-50"
+                            >
+                                <IoClose size={23} />
+                            </button>
+                            <div className="overflow-y-auto max-h-[calc(90vh-90px)]">
+                                <form onSubmit={handleProgramSubmit}>
+                                    <ProgramFormSection
+                                        chapters={chapters}
+                                        setChapters={setChapters}
+                                    />
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                )}
                 <h1 className="font-semibold text-3xl md:text-4xl text-center">
                     Create New Course
                 </h1>
@@ -319,6 +389,65 @@ export default function AddCourse() {
                                 </div>
                             ))}
                         </div>
+                    </div>
+
+                    <div className="w-full flex flex-col gap-4">
+                        {!showSummary ? (
+                            <div className="flex flex-col gap-2">
+                                <label htmlFor="courseTags">What kind of Course do you want to create?</label>
+                                <RadioGroup
+                                    className="text-lg"
+                                    onValueChange={(value: string) => {
+                                        setSelectedType(value as "program" | "quiz");
+                                        setShowPopup(true);
+                                    }}
+                                >
+                                    <div className="flex items-center space-x-2">
+                                        <RadioGroupItem value="program" id="r1" />
+                                        <label htmlFor="r1">Program</label>
+                                    </div>
+                                    <div className="flex items-center space-x-2">
+                                        <RadioGroupItem value="quiz" id="r2" />
+                                        <label htmlFor="r2">Quiz</label>
+                                    </div>
+                                </RadioGroup>
+                            </div>
+                        ) : (
+                            <>
+                                <h2 className="font-semibold text-2xl md:text-3xl text-center">Course Summary</h2>
+                                <div className="relative flex flex-col gap-2 border border-gray-300 rounded-md p-3 max-h-[500px] overflow-y-auto">
+                                    <Button
+                                        onClick={() => {
+                                            setShowSummary(false);
+                                            setShowPopup(true)
+                                        }}
+                                        className="absolute top-3 right-4 z-50 bg-[#7a8468] hover:bg-[#5F6A52]"
+                                    >
+                                        Edit
+                                    </Button>
+                                    {chapters.map((chapter, i) => (
+                                        <span key={i} className="list-disc pl-5">
+                                            <p className="text-xl font-semibold">Chapter{i + 1}: {chapter.title}</p>
+                                            {chapter.lessons.map((lesson, i) => (
+                                                <>
+                                                    <p key={lesson.id} className="text-xl">Lesson{i + 1}: {lesson.title}</p>
+                                                    <div className="w-full max-w-[640px] mx-auto rounded-md overflow-hidden aspect-[16/9]">
+                                                        <iframe
+                                                            src={convertUrlToEmbed(lesson.videoUrl)}
+                                                            frameBorder="0"
+                                                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                                            allowFullScreen
+                                                            className="w-full h-full"
+                                                            title={lesson.title}
+                                                        />
+                                                    </div>
+                                                </>
+                                            ))}
+                                        </span>
+                                    ))}
+                                </div>
+                            </>
+                        )}
                     </div>
                     <div className="w-full flex flex-col md:flex-row gap-2 mt-4">
                         <Button

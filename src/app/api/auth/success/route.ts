@@ -1,13 +1,11 @@
-import { handleAuth } from "@kinde-oss/kinde-auth-nextjs/server";
-
 // 파일: app/api/auth/success/route.ts
 import { getKindeServerSession } from "@kinde-oss/kinde-auth-nextjs/server";
 import { db } from "@/lib/db";
 import { usersTable } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
-export const GET = async (req: NextRequest) => {
+export const GET = async () => {
   try {
     console.log("🚀 success 콜백 시작");
 

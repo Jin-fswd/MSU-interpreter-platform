@@ -20,7 +20,7 @@ export default function Header() {
         <div className="flex items-center gap-3 mr-10">
           <Link href="/">
             <Image
-              src="/images/logo/f_2 (1).png"
+              src="/images/logo/f_3.png"
               alt="UTIP logo"
               width={75}
               height={75}

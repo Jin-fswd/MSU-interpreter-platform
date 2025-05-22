@@ -64,7 +64,7 @@ export default function Header() {
             </li>
             <li>
               <Link
-                href="#"
+                href="/instructors"
                 className="hover:text-[#6b7280]"
                 onClick={(e) => e.preventDefault()}
               >
@@ -115,7 +115,7 @@ export default function Header() {
             <ul className="flex flex-col gap-4 text-[15px] text-[#3a3a5a] font-medium mb-4">
               <li>
                 <Link
-                  href="#"
+                  href="/whats-utip"
                   className="hover:text-[#6b7280] block py-2"
                   onClick={(e) => e.preventDefault()}
                 >
@@ -124,7 +124,7 @@ export default function Header() {
               </li>
               <li>
                 <Link
-                  href="#"
+                  href="/instructors"
                   className="hover:text-[#6b7280] block py-2"
                   onClick={(e) => e.preventDefault()}
                 >

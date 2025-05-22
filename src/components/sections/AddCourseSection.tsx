@@ -222,6 +222,17 @@ export default function AddCourse() {
 
                 const courseId = data.id
 
+                const storeCurriculum = await fetch("/api/courses/curriculum/create", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        courseId,
+                        chapters,
+                    }),
+                })
+
                 // 여기서 courseId 로 리다이렉트 / 혹은 이전 페이지로 리다이렉트.
                 console.log('course successfully created.');
             } else {

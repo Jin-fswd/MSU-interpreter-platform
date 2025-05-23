@@ -1,18 +1,7 @@
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
 import { IoClose } from "react-icons/io5";
-
-type Lesson = {
-    id: string;
-    title: string;
-    videoUrl: string;
-};
-
-type Chapter = {
-    title: string;
-    lessons: Lesson[];
-    quizzes: { id: string; title: string }[];
-};
+import { Chapter } from "@/types/Chapter";
 
 export default function ProgramForm({
     chapter,

@@ -2,14 +2,8 @@
 
 import { Input } from "./input";
 import { Button } from "./button";
-import { useState } from "react";
 import { Chapter } from "@/types/Chapter";
-
-type Lesson = {
-    id: string;
-    title: string;
-    videoUrl: string;
-};
+import { Quiz } from "@/types/Quiz";
 
 interface ChapterCardProps {
     chapters: Chapter[];
@@ -28,7 +22,7 @@ export default function ChapterCard({
     FormComponent,
 }: ChapterCardProps) {
     const addEmptyChapter = () => {
-        const newChapter: Chapter = {
+        const newChapter: Chapter | Quiz = {
             title: "",
             lessons: [],
             quizzes: [],
@@ -58,7 +52,9 @@ export default function ChapterCard({
                             <label
                                 htmlFor={`chapterTitle-${index}`}
                                 className="text-xl"
-                            >Chapter Title</label>
+                            >
+                                Chapter Title
+                            </label>
                             <Input
                                 id={`chapterTitle-${index}`}
                                 name="chapterTitle"

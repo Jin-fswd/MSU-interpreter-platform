@@ -1,3 +1,5 @@
+import { Quiz } from "./Quiz";
+
 export type Chapter = {
   title: string;
   lessons: {
@@ -5,8 +7,5 @@ export type Chapter = {
     title: string;
     videoUrl: string;
   }[];
-  quizzes: {
-    id: string;
-    title: string;
-  }[];
+  quizzes: Quiz[];
 };

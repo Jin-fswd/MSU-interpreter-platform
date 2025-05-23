@@ -94,7 +94,7 @@ export const quizQuestionsTable = sqliteTable("Quiz_Questions", {
     .notNull(),
   question_text: text("question_text").notNull(),
   question_type: text("question_type", {
-    enum: ["multiple_choice", "true_false", "short_answer"],
+    enum: ["multiple_choice", "short_answer"],
   }).notNull(),
   order: int("order"),
 });
@@ -104,7 +104,8 @@ export const quizOptions = sqliteTable("Quiz_Options", {
   question_id: int("question_id")
     .references(() => quizQuestionsTable.id)
     .notNull(),
-  option_text: text("option_text").notNull(),
+  option_text: text("option_text"),
+  question_imgUrl: text("question_imgUrl"),
   is_correct: int("is_correct").notNull().default(0),
 });
 

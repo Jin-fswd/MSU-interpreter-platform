@@ -79,10 +79,9 @@ export const chapterVideosTable = sqliteTable("Chapter_Videos", {
 
 export const quizzesTable = sqliteTable("Quizzes", {
   id: int().primaryKey({ autoIncrement: true }),
-  course_id: int("course_id")
-    .references(() => coursesTable.id)
+  chapter_id: int("chapter_id")
+    .references(() => courseChapterTable.id)
     .notNull(),
-  title: text("title").notNull(),
   pass_score: int("pass_score").notNull(),
   duration: int("duration").notNull(),
 });

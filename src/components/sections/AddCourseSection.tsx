@@ -216,16 +216,22 @@ export default function AddCourse() {
 
                 console.log(chapters);
 
-                // const storeCurriculum = await fetch("/api/courses/curriculum/create", {
-                //     method: "POST",
-                //     headers: {
-                //         "Content-Type": "application/json",
-                //     },
-                //     body: JSON.stringify({
-                //         courseId,
-                //         chapters,
-                //     }),
-                // })
+                const apiPath =
+                    selectedType === "program" ?
+                        "/api/courses/program/create" :
+                        "/api/courses/quiz/create";
+
+
+                const storeCurriculum = await fetch("/api/courses/program/create", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        courseId,
+                        chapters,
+                    }),
+                })
 
                 // if (storeCurriculum.ok) {
                 //     // 여기서 courseId 로 리다이렉트 / 혹은 이전 페이지로 리다이렉트.
@@ -495,11 +501,11 @@ export default function AddCourse() {
                                     {chapters.map((chapter, i) => (
                                         <span key={i} className="list-disc pl-5">
                                             <p className="text-2xl font-semibold">Chapter {i + 1}: {chapter.title}</p>
-                                            {chapter.quizzes.map((quiz) => (
+                                            {chapter.quizzes.map((quiz, index) => (
                                                 <div key={quiz.id}>
-                                                    {quiz.questions.map((question, index) => (
+                                                    {quiz.questions.map((question) => (
                                                         <div key={question.id}>
-                                                            <p className="text-lg font-medium">Q{index + 1}: {quiz.title}</p>
+                                                            <p className="text-lg font-medium">Q{index + 1}: {question.title}</p>
                                                             <ul className="text-lg space-y-2">
                                                                 {question.options.map((option) => (
                                                                     <li key={option.id} className="flex items-start gap-2">

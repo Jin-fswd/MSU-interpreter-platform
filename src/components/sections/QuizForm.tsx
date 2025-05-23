@@ -16,6 +16,7 @@ import {
     SelectItem,
 } from "@/components/ui/select";
 import { Textarea } from "../ui/textarea";
+import Image from "next/image";
 
 export default function QuizForm({
     chapter,
@@ -30,12 +31,11 @@ export default function QuizForm({
         const updated = { ...chapter };
         updated.quizzes.push({
             id: `${Date.now()}`,
-            title: "",
-            question_type: "multiple_choice",
             questions: [
                 {
                     id: `${Date.now()}-q`,
-                    question: "",
+                    title: "",
+                    question_type: "multiple_choice",
                     options: [],
                 },
             ],
@@ -43,59 +43,43 @@ export default function QuizForm({
         updateChapter(updated);
     };
 
-    const updateQuizField = (
-        index: number,
+    const updateQuestionField = (
+        quizIndex: number,
+        questionIndex: number,
         field: "title" | "question_type",
         value: string
     ) => {
         const updated = { ...chapter };
+        updated.quizzes[quizIndex].questions[questionIndex][field] = value as any;
 
         if (field === "question_type") {
-            const newType = value as QuestionType;
-            updated.quizzes[index].question_type = newType;
-
-            updated.quizzes[index].questions = [
-                {
-                    id: `${Date.now()}-q`,
-                    question: "",
-                    options: newType === "multiple_choice"
-                        ? []
-                        : [{
-                            id: `${Date.now()}-opt`,
-                            text: "",
-                            isCorrect: true,
-                            imgUrl: "",
-                        }],
-                },
-            ];
-        } else {
-            updated.quizzes[index][field] = value;
+            updated.quizzes[quizIndex].questions[questionIndex].options =
+                value === "multiple_choice"
+                    ? []
+                    : [{
+                        id: `${Date.now()}-opt`,
+                        text: "",
+                        isCorrect: true,
+                        imgUrl: "",
+                    }];
         }
 
         updateChapter(updated);
     };
-
 
     const updateQuizContent = (
         quizIndex: number,
         questionIndex: number,
         value: string,
-        type: "question" | "option",
+        type: "option",
         optionIndex?: number
     ) => {
         const updated = { ...chapter };
-
-        if (type === "question") {
-            updated.quizzes[quizIndex].questions[questionIndex].question = value;
-        }
-
         if (type === "option" && optionIndex !== undefined) {
             updated.quizzes[quizIndex].questions[questionIndex].options[optionIndex].text = value;
         }
-
         updateChapter(updated);
     };
-
 
     const addOption = (quizIndex: number, questionIndex: number) => {
         const updated = { ...chapter };
@@ -145,135 +129,130 @@ export default function QuizForm({
                 </button>
             </div>
 
-            {chapter.quizzes.map((quiz, index) => (
+            {chapter.quizzes.map((quiz, quizIndex) => (
                 <div key={quiz.id} className="relative border border-gray-300 rounded-md px-2">
-                    <div className="flex flex-col gap-2 my-2">
-                        <div className="flex items-center gap-4 mt-2">
-                            <Input
-                                id={`quiz-title-${quiz.id}`}
-                                value={quiz.title}
-                                onChange={(e) =>
-                                    updateQuizField(index, "title", e.target.value)
-                                }
-                                placeholder="Untitled Question"
-                                className="flex-1"
-                            />
-                            <Select
-                                value={quiz.question_type}
-                                onValueChange={(value) =>
-                                    updateQuizField(index, "question_type", value)
-                                }
-                            >
-                                <SelectTrigger className="w-[180px]">
-                                    <SelectValue placeholder="Select type" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
-                                    <SelectItem value="short_answer">Short Answer</SelectItem>
-                                </SelectContent>
-                            </Select>
-                        </div>
+                    {quiz.questions.map((question, questionIndex) => (
+                        <div key={question.id} className="flex flex-col gap-2 my-2">
+                            <div className="flex items-center gap-4 mt-2">
+                                <Input
+                                    value={question.title}
+                                    onChange={(e) => updateQuestionField(quizIndex, questionIndex, "title", e.target.value)}
+                                    placeholder="Question title"
+                                    className="flex-1"
+                                />
+                                <Select
+                                    value={question.question_type}
+                                    onValueChange={(value) =>
+                                        updateQuestionField(quizIndex, questionIndex, "question_type", value)
+                                    }
+                                >
+                                    <SelectTrigger className="w-[180px]">
+                                        <SelectValue placeholder="Select type" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="multiple_choice">Multiple Choice</SelectItem>
+                                        <SelectItem value="short_answer">Short Answer</SelectItem>
+                                    </SelectContent>
+                                </Select>
+                            </div>
 
-                        {quiz.questions.map((question, questionIndex) => (
-                            <div key={question.id} className="mt-4 space-y-2">
-                                {quiz.question_type === "short_answer" ? (
-                                    <Textarea
-                                        value={question.options[0]?.text || ""}
-                                        onChange={(e) =>
-                                            updateQuizContent(index, questionIndex, e.target.value, "option", 0)
-                                        }
-                                        placeholder="Write a short answer here..."
-                                        className="w-full"
-                                    />
-                                ) : (
-                                    <RadioGroup
-                                        className="space-y-2"
-                                        value={question.options.find((opt) => opt.isCorrect)?.id || ""}
-                                        onValueChange={(selectedId) => {
-                                            const updated = { ...chapter };
-                                            updated.quizzes[index].questions[questionIndex].options =
-                                                updated.quizzes[index].questions[questionIndex].options.map((opt) => ({
-                                                    ...opt,
-                                                    isCorrect: opt.id === selectedId,
-                                                }));
-                                            updateChapter(updated);
-                                        }}
-                                    >
-                                        {question.options.map((option, optionIndex) => (
-                                            <>
-                                                <div key={option.id} className="flex items-center gap-3">
-                                                    <RadioGroupItem value={option.id} id={`radio-${option.id}`} />
-                                                    <Input
-                                                        value={option.text}
-                                                        onChange={(e) =>
-                                                            updateQuizContent(index, questionIndex, e.target.value, "option", optionIndex)
-                                                        }
-                                                        placeholder={`Option ${optionIndex + 1}`}
-                                                        className="flex-1"
-                                                    />
-
-                                                    <div className="relative">
-                                                        <button
-                                                            type="button"
-                                                            className="text-gray-500 hover:text-[#7a8468]"
-                                                            aria-label="Insert image"
-                                                            onClick={() =>
-                                                                document.getElementById(`file-${quiz.id}-${questionIndex}-${optionIndex}`)?.click()
-                                                            }
-                                                        >
-                                                            <FaRegImage size={20} />
-                                                        </button>
-                                                        <input
-                                                            id={`file-${quiz.id}-${questionIndex}-${optionIndex}`}
-                                                            type="file"
-                                                            accept="image/*"
-                                                            className="hidden"
-                                                            onChange={(e) => {
-                                                                const file = e.target.files?.[0];
-                                                                if (file) {
-                                                                    handleImageSelect(index, questionIndex, optionIndex, file);
-                                                                }
-                                                            }}
-                                                        />
-                                                    </div>
+                            {question.question_type === "short_answer" ? (
+                                <Textarea
+                                    value={question.options[0]?.text || ""}
+                                    onChange={(e) =>
+                                        updateQuizContent(quizIndex, questionIndex, e.target.value, "option", 0)
+                                    }
+                                    placeholder="Write a short answer here..."
+                                    className="w-full"
+                                />
+                            ) : (
+                                <RadioGroup
+                                    className="space-y-2"
+                                    value={question.options.find((opt) => opt.isCorrect)?.id || ""}
+                                    onValueChange={(selectedId) => {
+                                        const updated = { ...chapter };
+                                        updated.quizzes[quizIndex].questions[questionIndex].options =
+                                            updated.quizzes[quizIndex].questions[questionIndex].options.map((opt) => ({
+                                                ...opt,
+                                                isCorrect: opt.id === selectedId,
+                                            }));
+                                        updateChapter(updated);
+                                    }}
+                                >
+                                    {question.options.map((option, optionIndex) => (
+                                        <>
+                                            <div key={option.id} className="flex items-center gap-3">
+                                                <RadioGroupItem value={option.id} id={`radio-${option.id}`} />
+                                                <Input
+                                                    value={option.text}
+                                                    onChange={(e) =>
+                                                        updateQuizContent(quizIndex, questionIndex, e.target.value, "option", optionIndex)
+                                                    }
+                                                    placeholder={`Option ${optionIndex + 1}`}
+                                                    className="flex-1"
+                                                />
+                                                <div className="flex items-center">
                                                     <button
                                                         type="button"
                                                         className="text-gray-500 hover:text-[#7a8468]"
-                                                        onClick={() => removeOption(index, questionIndex, optionIndex)}
-                                                        aria-label="Delete option"
+                                                        aria-label="Insert image"
+                                                        onClick={() =>
+                                                            document.getElementById(`file-${quiz.id}-${questionIndex}-${optionIndex}`)?.click()
+                                                        }
                                                     >
-                                                        <TiDeleteOutline size={24} />
+                                                        <FaRegImage size={20} />
                                                     </button>
-                                                </div>
-                                                {option.imgUrl && (
-                                                    <img
-                                                        src={option.imgUrl}
-                                                        alt="preview"
-                                                        className="mt-1 w-[70%] object-cover rounded"
+                                                    <input
+                                                        id={`file-${quiz.id}-${questionIndex}-${optionIndex}`}
+                                                        type="file"
+                                                        accept="image/*"
+                                                        className="hidden"
+                                                        onChange={(e) => {
+                                                            const file = e.target.files?.[0];
+                                                            if (file) {
+                                                                handleImageSelect(quizIndex, questionIndex, optionIndex, file);
+                                                            }
+                                                        }}
                                                     />
-                                                )}
-                                            </>
-                                        ))}
-                                    </RadioGroup>
-                                )}
-                                {quiz.question_type === "multiple_choice" && (
-                                    <Button
-                                        type="button"
-                                        onClick={() => addOption(index, questionIndex)}
-                                        className="mt-2 bg-[#7a8468] hover:bg-[#5F6A52] text-white"
-                                    >
-                                        + Add Option
-                                    </Button>
-                                )}
-                            </div>
-                        ))}
+                                                </div>
+                                                <TiDeleteOutline
+                                                    className="text-gray-500 hover:text-[#7a8468]"
+                                                    onClick={() => removeOption(quizIndex, questionIndex, optionIndex)}
+                                                    aria-label="Delete option"
+                                                    size={24}
 
-                    </div>
+                                                />
+                                            </div>
+                                            {option.imgUrl && (
+                                                <Image
+                                                    src={option.imgUrl}
+                                                    width={40}
+                                                    height={40}
+                                                    alt="preview"
+                                                    className="mt-1 w-[70%] object-cover rounded"
+                                                />
+                                            )}
+                                        </>
+                                    ))}
+                                </RadioGroup>
+                            )}
+
+                            {question.question_type === "multiple_choice" && (
+                                <Button
+                                    type="button"
+                                    onClick={() => addOption(quizIndex, questionIndex)}
+                                    className="mt-2 bg-[#7a8468] hover:bg-[#5F6A52] text-white"
+                                >
+                                    + Add Option
+                                </Button>
+                            )}
+                        </div>
+                    ))}
 
                     <div className="flex justify-end border-t-2 border-t-gray-200 py-3">
                         <button
                             type="button"
-                            onClick={() => removeQuiz(index)}
+                            onClick={() => removeQuiz(quizIndex)}
                             className="mr-3 text-gray-500 hover:text-gray-700"
                         >
                             <FaRegTrashAlt size={23} />

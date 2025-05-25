@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
     YOUTUBE_CHANNEL_ID: process.env.YOUTUBE_CHANNEL_ID,
     DB_FILE_NAME: process.env.DB_FILE_NAME || "./utip.db",
   },
+  // Kinde 인증 쿠키 문제 해결을 위한 설정 추가
+  cookies: {
+    sameSite: "lax",
+  },
 };
 
 export default nextConfig;

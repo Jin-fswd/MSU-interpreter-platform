@@ -7,6 +7,10 @@ import {
   quizOptions,
 } from "@/db/schema";
 
+// TODO:
+// 1. 일단, 옵션에 붙은 이미지를 서버에 저장해야됨. 이걸 지금 여기로 퀴즈 데이터 보내기전에 저장 하고 그 패스를 넣어서 보내야 할듯?✅
+// 2. 퀴즈같은 경우에는, addCourse 에 있는 duration에서 가지고 와야 할듯. 이것도 다른 폼데이터에 있는 데이터니까 어떻게 처리할지 생각해볼것.
+
 // [
 //     { title: 'chapter 1', lessons: [ [Object], [Object] ], quizzes: [] },
 //     { title: 'chapter 2', lessons: [ [Object] ], quizzes: [] }
@@ -71,13 +75,14 @@ import {
 
 export async function POST(req: Request) {
   try {
-    const { courseId, chapters } = await req.json();
+    const { courseId, chapters, duration } = await req.json();
     for (const [chapterIndex, chapter] of chapters.entries()) {
       const newChapter = await db
         .insert(courseChapterTable)
         .values({
           course_id: courseId,
           title: chapter.title,
+          pass_score: chapter.pass_score,
           order: chapterIndex + 1,
         })
         .returning();
@@ -92,7 +97,7 @@ export async function POST(req: Request) {
             chapter_id: chapterId,
             title: lesson.title,
             video_link: lesson.videoUrl,
-            duration: 0,
+            duration: duration,
             is_locked: isLocked ? 1 : 0,
           });
         }
@@ -111,13 +116,11 @@ export async function POST(req: Request) {
             .insert(quizzesTable)
             .values({
               chapter_id: chapterId,
-              pass_score: 0,
-              duration: 120,
+              duration: duration,
             })
             .returning();
 
           for (const question of quiz.questions) {
-            console.log("test: ", question);
             const aQuestion = await db
               .insert(quizQuestionsTable)
               .values({

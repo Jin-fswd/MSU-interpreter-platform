@@ -59,10 +59,6 @@ export default function AddCourse() {
 
     const [chapters, setChapters] = useState<Chapter[]>([]);
 
-    useEffect(() => {
-        console.log(chapters);
-    }, [chapters])
-
     const handleChange = (
         e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
     ) => {
@@ -159,6 +155,60 @@ export default function AddCourse() {
         return `https://www.youtube.com/embed/${videoId}`;
     }
 
+    const uploadBlobImagesInChapters = async (chapters: Chapter[]) => {
+        const updatedChapters = await Promise.all(
+            chapters.map(async (chapter) => {
+                const updatedQuizzes = await Promise.all(
+                    chapter.quizzes.map(async (quiz) => {
+                        const updatedQuestions = await Promise.all(
+                            quiz.questions.map(async (question) => {
+                                const updatedOptions = await Promise.all(
+                                    question.options.map(async (option) => {
+                                        if (option.imgUrl && option.imgUrl.startsWith("blob:")) {
+                                            const blob = await fetch(option.imgUrl).then(res => res.blob());
+                                            const file = new File([blob], `${Date.now()}.png`, { type: blob.type });
+
+                                            const fileForm = new FormData();
+                                            fileForm.append("file", file);
+
+                                            const res = await fetch("/api/courses/uploads", {
+                                                method: "POST",
+                                                body: fileForm,
+                                            });
+
+                                            const data = await res.json();
+                                            return {
+                                                ...option,
+                                                imgUrl: data.filePath,
+                                            };
+                                        }
+
+                                        return option;
+                                    })
+                                );
+                                return {
+                                    ...question,
+                                    options: updatedOptions,
+                                };
+                            })
+                        );
+                        return {
+                            ...quiz,
+                            questions: updatedQuestions,
+                        };
+                    })
+                );
+                return {
+                    ...chapter,
+                    quizzes: updatedQuizzes,
+                };
+            })
+        );
+
+        return updatedChapters;
+    };
+
+
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setDisableBtn(true);
@@ -214,13 +264,8 @@ export default function AddCourse() {
 
                 const courseId = data.id
 
-                console.log(chapters);
-
-                const apiPath =
-                    selectedType === "program" ?
-                        "/api/courses/program/create" :
-                        "/api/courses/quiz/create";
-
+                // Chapters 안에 question option 에 imageUrl이 있을시에 그 이미지 또한 서버에 저장.
+                const processedChapter = await uploadBlobImagesInChapters(chapters);
 
                 const storeCurriculum = await fetch("/api/courses/program/create", {
                     method: "POST",
@@ -229,15 +274,16 @@ export default function AddCourse() {
                     },
                     body: JSON.stringify({
                         courseId,
-                        chapters,
+                        chapters: processedChapter,
+                        duration: formData.duration,
                     }),
                 })
 
-                // if (storeCurriculum.ok) {
-                //     // 여기서 courseId 로 리다이렉트 / 혹은 이전 페이지로 리다이렉트.
+                if (storeCurriculum.ok) {
+                    // 여기서 courseId 로 리다이렉트 / 혹은 이전 페이지로 리다이렉트.
 
-                //     console.log('course successfully created.');
-                // }
+                    console.log('course successfully created.');
+                }
             } else {
                 throw new Error("Failed to create course.");
             }

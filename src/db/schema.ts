@@ -63,6 +63,7 @@ export const courseChapterTable = sqliteTable("Course_Chapters", {
     .references(() => coursesTable.id)
     .notNull(),
   title: text("title").notNull(),
+  pass_score: int("pass_score").notNull().default(0),
   order: int("order").notNull(),
 });
 
@@ -82,7 +83,6 @@ export const quizzesTable = sqliteTable("Quizzes", {
   chapter_id: int("chapter_id")
     .references(() => courseChapterTable.id)
     .notNull(),
-  pass_score: int("pass_score").notNull(),
   duration: int("duration").notNull(),
 });
 

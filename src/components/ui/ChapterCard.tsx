@@ -44,7 +44,7 @@ export default function ChapterCard({
     return (
         <div className="w-full rounded-lg text-black">
             {chapters.map((chapter, index) => (
-                <form
+                <div
                     key={index}
                     className="relative border border-gray-300 rounded-md shadow-sm flex flex-col my-4 p-6 gap-4 md:gap-6 w-full h-full md:text-2xl"
                 >
@@ -83,7 +83,7 @@ export default function ChapterCard({
                         index={index}
                         updateChapter={(updated) => updateChapter(index, updated)}
                     />
-                </form>
+                </div>
             ))}
 
             <Button

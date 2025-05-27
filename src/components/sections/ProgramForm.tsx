@@ -41,7 +41,10 @@ export default function ProgramForm({
             <div className="space-y-2">
                 <p className="text-xl font-semibold">Lessons</p>
                 {chapter.lessons.map((lesson, lessonIndex) => (
-                    <div className="relative border border-gray-300 rounded-md p-3">
+                    <div
+                        key={lessonIndex}
+                        className="relative border border-gray-300 rounded-md p-3"
+                    >
                         <p className="text-lg font-semibold">Lesson {lessonIndex + 1}</p>
                         <button
                             type="button"

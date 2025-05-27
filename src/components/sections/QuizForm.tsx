@@ -48,7 +48,7 @@ export default function QuizForm({
         value: string
     ) => {
         const updated = { ...chapter };
-        updated.quizzes[quizIndex].questions[questionIndex][field] = value as any;
+        updated.quizzes[quizIndex].questions[questionIndex][field] = value as "multiple_choice" | "short_answer";
 
         if (field === "question_type") {
             updated.quizzes[quizIndex].questions[questionIndex].options =

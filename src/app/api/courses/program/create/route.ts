@@ -106,9 +106,6 @@ export async function POST(req: Request) {
           status: 200,
         });
       } else {
-        console.log(chapters[0].quizzes);
-        console.log(chapters[0].quizzes[0].questions);
-        console.log(chapters[0].quizzes[0].questions[0].options);
         let questionOrder = 1;
 
         for (const quiz of chapter.quizzes) {

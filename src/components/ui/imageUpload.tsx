@@ -39,7 +39,7 @@ export default function ImageUpload({
                 return;
             }
 
-            if (file.size > 5 * 1024 * 1024) {
+            if (file.size > 4 * 1024 * 1024) {
                 setInternalError("Image must be less than 5MB");
                 return;
             }

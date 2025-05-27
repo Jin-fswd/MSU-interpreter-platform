@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "../ui/textarea";
 import Image from "next/image";
+import { useState } from "react";
 
 export default function QuizForm({
     chapter,
@@ -25,6 +26,7 @@ export default function QuizForm({
     chapter: Chapter;
     updateChapter: (updated: Chapter) => void;
 }) {
+    const [imgError, setImgError] = useState<string>("");
     const addQuiz = () => {
         const updated = { ...chapter };
         updated.quizzes.push({
@@ -116,7 +118,6 @@ export default function QuizForm({
 
     return (
         <div className="relative flex">
-            {/* 왼쪽 퀴즈 영역 */}
             <div className="flex-1 pr-3 space-y-4">
                 <p className="text-xl font-semibold">Quiz</p>
                 {chapter.quizzes.map((quiz, quizIndex) => (
@@ -200,9 +201,15 @@ export default function QuizForm({
                                                             onChange={(e) => {
                                                                 const file = e.target.files?.[0];
                                                                 if (file) {
+                                                                    if (file.size > 4 * 1024 * 1024) {
+                                                                        setImgError("Image must be less than 4MB");
+                                                                        return;
+                                                                    }
                                                                     handleImageSelect(quizIndex, questionIndex, optionIndex, file);
+                                                                    setImgError("");
                                                                 }
                                                             }}
+
                                                         />
                                                     </div>
                                                     <TiDeleteOutline
@@ -220,6 +227,9 @@ export default function QuizForm({
                                                         alt="preview"
                                                         className="mt-1 w-[70%] object-cover rounded"
                                                     />
+                                                )}
+                                                {imgError && (
+                                                    <p className="text-red-500 text-sm">{imgError}</p>
                                                 )}
                                             </div>
                                         ))}
@@ -251,7 +261,6 @@ export default function QuizForm({
                 ))}
             </div>
 
-            {/* 오른쪽 툴바 */}
             <div className="hidden lg:flex flex-col gap-3 w-[180px] sticky top-4 right-0 h-fit">
                 <Input
                     id="Pass_Score"

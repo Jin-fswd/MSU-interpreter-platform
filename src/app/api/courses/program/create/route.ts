@@ -7,10 +7,6 @@ import {
   quizOptions,
 } from "@/db/schema";
 
-// TODO:
-// 1. 일단, 옵션에 붙은 이미지를 서버에 저장해야됨. 이걸 지금 여기로 퀴즈 데이터 보내기전에 저장 하고 그 패스를 넣어서 보내야 할듯?✅
-// 2. 퀴즈같은 경우에는, addCourse 에 있는 duration에서 가지고 와야 할듯. 이것도 다른 폼데이터에 있는 데이터니까 어떻게 처리할지 생각해볼것.
-
 // [
 //     { title: 'chapter 1', lessons: [ [Object], [Object] ], quizzes: [] },
 //     { title: 'chapter 2', lessons: [ [Object] ], quizzes: [] }
@@ -88,9 +84,9 @@ export async function POST(req: Request) {
         .returning();
 
       const chapterId = newChapter[0].id;
-
-      if (chapters[0].lessons.length < 0) {
+      if (chapters[0].lessons.length > 0) {
         for (const [lessonIndex, lesson] of chapter.lessons.entries()) {
+          console.log("hit storing youtube video link");
           const isLocked = !(chapterIndex === 0 && lessonIndex === 0);
 
           await db.insert(chapterVideosTable).values({

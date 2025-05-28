@@ -5,7 +5,7 @@ import Link from 'next/link';
 
 interface CardProps {
   title: string;
-  description: string;
+  shortDescription: string;
   buttonText: string;
   imageSrc: string;
   id: number;
@@ -15,18 +15,13 @@ interface CardProps {
 
 export default function Card({
   title,
-  description,
+  shortDescription,
   buttonText,
   imageSrc,
   id,
   price,
   isNew = false,
 }: CardProps) {
-  const MAX_LENGTH = 100;
-
-  const shouldTruncate = description.length > MAX_LENGTH;
-  const shortDescription = description.slice(0, MAX_LENGTH) + (shouldTruncate ? "..." : "");
-
   return (
     <Link href={`/courses/${id}`}>
       <div className="bg-white rounded-2xl shadow-lg overflow-hidden">

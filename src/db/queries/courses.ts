@@ -2,7 +2,13 @@
 
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
-import { coursesTable, userCoursesTable, usersTable } from "../schema";
+import {
+  coursesTable,
+  userCoursesTable,
+  usersTable,
+  courseChapterTable,
+  chapterVideosTable,
+} from "../schema";
 
 export async function getAllCourses() {
   try {
@@ -41,6 +47,36 @@ export async function getAllCoursesWithPurchaseStatus(email: string) {
     return coursesWithStatus;
   } catch (error) {
     console.error("Error fetching courses with purchase status", error);
+    return [];
+  }
+}
+
+export async function getChapterByCourseId(courseId: number) {
+  try {
+    const chapters = await db
+      .select()
+      .from(courseChapterTable)
+      .where(eq(courseChapterTable.course_id, courseId));
+
+    return chapters;
+  } catch (error) {
+    console.error("Error fetching chapters", error);
+    return [];
+  }
+}
+
+export async function getLessonByChapterId(chapterId: number) {
+  try {
+    const lessons = await db
+      .select()
+      .from(chapterVideosTable)
+      .where(eq(chapterVideosTable.chapter_id, chapterId));
+
+    console.log(lessons);
+
+    return lessons;
+  } catch (error) {
+    console.error("Error fetching Lessons", error);
     return [];
   }
 }

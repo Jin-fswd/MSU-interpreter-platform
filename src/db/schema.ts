@@ -110,3 +110,5 @@ export const quizOptions = sqliteTable("Quiz_Options", {
 
 export type Tag = typeof tagsTable.$inferSelect;
 export type Course = typeof coursesTable.$inferSelect;
+export type Chapter = typeof courseChapterTable.$inferSelect;
+export type Lesson = typeof chapterVideosTable.$inferSelect;

@@ -12,9 +12,6 @@ interface CardSectionProps {
   cards: CardWithPurchaseStatus[];
 }
 
-// 유저가 로그인 했을때 => getAllCoursesWithPurchaseStatus로 코스 구매 이력 확인후에  buttonText={course.isPurchased ? "Start Learning" : "Add to Cart"}
-// 유저가 로그인 안했을때 => 가격, "Add to Cart" 둘다 보여주기.
-
 export default function CardSection({ cards }: CardSectionProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = Math.ceil(cards.length / 3);
@@ -96,7 +93,7 @@ export default function CardSection({ cards }: CardSectionProps) {
                     key={card.id}
                     id={card.id}
                     title={card.title}
-                    description={card.description}
+                    shortDescription={card.shortDescription}
                     buttonText={card?.isPurchased ? "Start Learning" : "Add to Cart"}
                     price={card.price}
                     imageSrc={card.imageUrl}

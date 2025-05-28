@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import HeroSection from "@/components/sections/HeroSection";
 import CardSection from "@/components/sections/CardSection";
+import CardSectionSkeleton from "@/components/sections/CardSectionSkeleton";
 import QuoteSection from "@/components/sections/QuoteSection";
 import VideoSectionWrapper from "@/components/sections/VideoSectionWrapper";
 import FeatureSection from "@/components/sections/FeatureSection";
@@ -44,6 +45,7 @@ const featureData = [
 export default function Home() {
   const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
   const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     AOS.refresh();
@@ -51,12 +53,18 @@ export default function Home() {
     const initializeCourses = async () => {
       if (isLoading) return;
 
-      if (isAuthenticated && user?.email) {
-        const courses = await getAllCoursesWithPurchaseStatus(user.email);
-        setCourses(courses);
-      } else {
-        const courses = await getAllCourses();
-        setCourses(courses);
+      try {
+        if (isAuthenticated && user?.email) {
+          const courses = await getAllCoursesWithPurchaseStatus(user.email);
+          setCourses(courses);
+        } else {
+          const courses = await getAllCourses();
+          setCourses(courses);
+        }
+      } catch (error) {
+        console.error("Error loading courses: ", error);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -83,7 +91,12 @@ export default function Home() {
         data-aos-delay="100"
         className="bg-white"
       >
-        <CardSection cards={courses} />
+        {loading ? (
+          <CardSectionSkeleton />
+        ) : (
+          <CardSection cards={courses} />
+        )}
+
       </div>
 
       {/* 인용구 섹션 */}

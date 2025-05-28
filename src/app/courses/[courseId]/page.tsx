@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import Image from "next/image";
 import { IoCartOutline } from "react-icons/io5";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
 import { getCourseById, getTagsByCourseId, getChaptersWithContent } from "@/db/queries/courses";
 import { Course, Tag, Chapter, Lesson, Quiz } from "@/db/schema";
@@ -24,6 +25,7 @@ export default function CourseDetailPage() {
     const [chaptersWithContent, setChaptersWithContent] = useState<ChapterWithContent[]>([]); // 챕터와 레슨/퀴즈
     const [tags, setTags] = useState<Tag[]>([]);
     const [isExpanded, setIsExpanded] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -33,9 +35,40 @@ export default function CourseDetailPage() {
             setChaptersWithContent(chapters);
             setCourse(course);
             setTags(tags);
+            setIsLoading(false);
         };
         fetchData();
     }, [courseId]);
+
+    if (isLoading) {
+        return (
+            <div className="w-full max-w-6xl mx-auto px-4 my-24 text-black space-y-6">
+                <div className="flex flex-col md:flex-row gap-8">
+                    <Skeleton className="w-full md:w-1/2 aspect-[4/3] rounded-xl" />
+                    <div className="w-full md:w-1/2 space-y-4">
+                        <Skeleton className="h-6 w-3/4" />
+                        <Skeleton className="h-4 w-1/2" />
+                        <Skeleton className="h-4 w-full" />
+                        <Skeleton className="h-4 w-5/6" />
+                        <Skeleton className="h-10 w-full rounded-md" />
+                        <Skeleton className="h-4 w-1/3" />
+                    </div>
+                </div>
+                <div className="space-y-4">
+                    {[...Array(2)].map((_, i) => (
+                        <div key={i} className="p-4 rounded-lg border border-gray-200 shadow-sm bg-[#FAFAFA] space-y-3">
+                            <Skeleton className="h-6 w-1/3" />
+                            <div className="grid grid-cols-2 gap-3">
+                                {[...Array(4)].map((_, j) => (
+                                    <Skeleton key={j} className="h-10 w-full rounded-md" />
+                                ))}
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            </div>
+        );
+    }
 
     if (!course || course.length === 0) return <div>Course not found</div>;
 

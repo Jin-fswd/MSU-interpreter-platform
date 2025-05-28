@@ -1,6 +1,7 @@
 'use client';
 
 import CourseCard from "@/components/ui/CourseCard";
+import CourseCardSkeleton from "@/components/ui/CourseCardSkeleton";
 import { useEffect, useState } from "react";
 import { getAllCourses, getAllCoursesWithPurchaseStatus } from "@/db/queries/courses";
 import { Course } from "@/db/schema";
@@ -13,17 +14,24 @@ interface CardWithPurchaseStatus extends Course {
 export default function CoursesPage() {
     const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
     const [courses, setCourses] = useState<CardWithPurchaseStatus[]>([]);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         const initializeCourses = async () => {
             if (isLoading) return;
 
-            if (isAuthenticated && user?.email) {
-                const courses = await getAllCoursesWithPurchaseStatus(user.email);
-                setCourses(courses);
-            } else {
-                const courses = await getAllCourses();
-                setCourses(courses);
+            try {
+                if (isAuthenticated && user?.email) {
+                    const data = await getAllCoursesWithPurchaseStatus(user.email);
+                    setCourses(data);
+                } else {
+                    const data = await getAllCourses();
+                    setCourses(data);
+                }
+            } catch (error) {
+                console.error("Error loading courses:", error);
+            } finally {
+                setLoading(false);
             }
         };
 
@@ -40,18 +48,22 @@ export default function CoursesPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 justify-center items-center">
-                {courses.map((course) => (
-                    <CourseCard
-                        key={course.id}
-                        id={course.id}
-                        title={course.title}
-                        shortDescription={course.shortDescription}
-                        buttonText="Add to Cart"
-                        price={course.price}
-                        isPurchased={course?.isPurchased}
-                        imageSrc={course.imageUrl}
-                    />
-                ))}
+                {loading
+                    ? Array.from({ length: 5 }).map((_, i) => (
+                        <CourseCardSkeleton key={i} />
+                    ))
+                    : courses.map((course) => (
+                        <CourseCard
+                            key={course.id}
+                            id={course.id}
+                            title={course.title}
+                            shortDescription={course.shortDescription}
+                            buttonText="Add to Cart"
+                            price={course.price}
+                            isPurchased={course?.isPurchased}
+                            imageSrc={course.imageUrl}
+                        />
+                    ))}
             </div>
         </div>
     );

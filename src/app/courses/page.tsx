@@ -1,6 +1,5 @@
 'use client';
 
-import Card from "@/components/ui/Card";
 import CourseCard from "@/components/ui/CourseCard";
 import { useEffect, useState } from "react";
 import { getAllCourses, getAllCoursesWithPurchaseStatus } from "@/db/queries/courses";
@@ -41,7 +40,6 @@ export default function CoursesPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 justify-center items-center">
-                {/* 나중에 auth 다 만들면, 로그인 상태 확인 후에 가격 혹은 start learning 보여주도록 바꿔야 할듯. */}
                 {courses.map((course) => (
                     <CourseCard
                         key={course.id}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import HeroSection from "@/components/sections/HeroSection";
 import CardSection from "@/components/sections/CardSection";
 import QuoteSection from "@/components/sections/QuoteSection";
@@ -9,91 +9,9 @@ import FeatureSection from "@/components/sections/FeatureSection";
 import Link from "next/link";
 import AOS from "aos";
 import Image from "next/image";
-
-// 카드 데이터
-const cardData = [
-  {
-    id: 1,
-    title: "Simultaneous Interpretation",
-    description:
-      "Master the art of real-time interpretation with our comprehensive simultaneous interpretation course.",
-    buttonText: "Enroll Now",
-    imageSrc: "/images/other/imsi.png",
-    isNew: true,
-  },
-  {
-    id: 2,
-    title: "Consecutive Interpretation",
-    description:
-      "Develop essential note-taking techniques and memory skills for consecutive interpretation scenarios.",
-    buttonText: "Learn More",
-    imageSrc: "/images/other/imsi.png",
-    isNew: false,
-  },
-  {
-    id: 3,
-    title: "Business Interpretation",
-    description:
-      "Specialize in business contexts with vocabulary and protocol training for corporate environments.",
-    buttonText: "View Course",
-    imageSrc: "/images/other/imsi.png",
-    isNew: true,
-  },
-  {
-    id: 4,
-    title: "Legal Interpretation",
-    description:
-      "Learn specialized terminology and procedures for legal interpretation in courtrooms and depositions.",
-    buttonText: "Explore",
-    imageSrc: "/images/other/imsi.png",
-    isNew: false,
-  },
-  {
-    id: 5,
-    title: "Medical Interpretation",
-    description:
-      "Gain the skills to interpret in healthcare settings with medical terminology and ethics training.",
-    buttonText: "Join Course",
-    imageSrc: "/images/other/imsi.png",
-    isNew: true,
-  },
-  {
-    id: 6,
-    title: "Conference Interpretation",
-    description:
-      "Prepare for high-level international conferences with this advanced interpretation course.",
-    buttonText: "Register",
-    imageSrc: "/images/other/imsi.png",
-    isNew: false,
-  },
-  {
-    id: 7,
-    title: "Diplomatic Interpretation",
-    description:
-      "Develop the nuanced skills required for diplomatic contexts and international relations.",
-    buttonText: "Details",
-    imageSrc: "/images/other/imsi.png",
-    isNew: false,
-  },
-  {
-    id: 8,
-    title: "Community Interpretation",
-    description:
-      "Learn to bridge communication gaps in social services, education, and community settings.",
-    buttonText: "Sign Up",
-    imageSrc: "/images/other/imsi.png",
-    isNew: true,
-  },
-  {
-    id: 9,
-    title: "Remote Interpretation",
-    description:
-      "Master virtual interpretation platforms and techniques for the growing field of remote work.",
-    buttonText: "Get Started",
-    imageSrc: "/images/other/imsi.png",
-    isNew: false,
-  },
-];
+import { getAllCourses, getAllCoursesWithPurchaseStatus } from "@/db/queries/courses";
+import { Course } from "@/db/schema";
+import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 
 // 기능 카드 데이터
 const featureData = [
@@ -124,9 +42,26 @@ const featureData = [
 ];
 
 export default function Home() {
+  const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
+  const [courses, setCourses] = useState<Course[]>([]);
+
   useEffect(() => {
     AOS.refresh();
-  }, []);
+
+    const initializeCourses = async () => {
+      if (isLoading) return;
+
+      if (isAuthenticated && user?.email) {
+        const courses = await getAllCoursesWithPurchaseStatus(user.email);
+        setCourses(courses);
+      } else {
+        const courses = await getAllCourses();
+        setCourses(courses);
+      }
+    };
+
+    initializeCourses();
+  }, [isLoading, isAuthenticated, user?.email]);
 
   return (
     <div className="min-h-screen bg-white">
@@ -148,7 +83,7 @@ export default function Home() {
         data-aos-delay="100"
         className="bg-white"
       >
-        <CardSection cards={cardData} />
+        <CardSection cards={courses} />
       </div>
 
       {/* 인용구 섹션 */}

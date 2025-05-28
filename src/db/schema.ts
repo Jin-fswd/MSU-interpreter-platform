@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { int, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { int, sqliteTable, text, real } from "drizzle-orm/sqlite-core";
 
 export const usersTable = sqliteTable("users", {
   id: int().primaryKey({ autoIncrement: true }),
@@ -37,7 +37,7 @@ export const coursesTable = sqliteTable("courses", {
   description: text("description").notNull(),
   shortDescription: text("shortDescription").notNull(),
   imageUrl: text("imageUrl").notNull(),
-  price: int("price").notNull(),
+  price: real("price").notNull(),
   duration: int("duration").notNull(),
   total_enrolled: int("total_enrolled").notNull().default(0),
 });
@@ -109,3 +109,4 @@ export const quizOptions = sqliteTable("Quiz_Options", {
 });
 
 export type Tag = typeof tagsTable.$inferSelect;
+export type Course = typeof coursesTable.$inferSelect;

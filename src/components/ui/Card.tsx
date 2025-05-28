@@ -10,6 +10,7 @@ interface CardProps {
   imageSrc: string;
   id: number;
   isNew?: boolean;
+  price?: number;
 }
 
 export default function Card({
@@ -18,6 +19,7 @@ export default function Card({
   buttonText,
   imageSrc,
   id,
+  price,
   isNew = false,
 }: CardProps) {
   const MAX_LENGTH = 100;
@@ -48,10 +50,17 @@ export default function Card({
         <div className="p-4">
           <h3 className="text-2xl font-semibold text-[#171740] mb-2">{title}</h3>
           <p className="text-[#242464] mb-6">{shortDescription}</p>
-          <button className="w-full bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors">
-            {buttonText}
-          </button>
+
+          <div className="flex items-center gap-12">
+            {price !== undefined && (
+              <span className="text-lg font-medium text-[#171740]">${price}</span>
+            )}
+            <button className="flex-1 bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors">
+              {buttonText}
+            </button>
+          </div>
         </div>
+
       </div>
     </Link>
   );

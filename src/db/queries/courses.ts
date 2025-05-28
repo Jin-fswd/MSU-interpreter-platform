@@ -1,0 +1,157 @@
+"use server";
+
+import { db } from "@/lib/db";
+import { eq } from "drizzle-orm";
+import {
+  coursesTable,
+  userCoursesTable,
+  usersTable,
+  courseChapterTable,
+  chapterVideosTable,
+  courseTagsTable,
+  tagsTable,
+  quizzesTable,
+} from "../schema";
+
+export async function getAllCourses() {
+  try {
+    const courses = await db.select().from(coursesTable);
+
+    return courses;
+  } catch (error) {
+    console.error("Error fetching Courses", error);
+    return [];
+  }
+}
+
+export async function getCourseById(courseId: number) {
+  try {
+    const course = await db
+      .select()
+      .from(coursesTable)
+      .where(eq(coursesTable.id, courseId));
+
+    return course;
+  } catch (error) {
+    console.error("Error fetching Course", error);
+    return [];
+  }
+}
+
+// 챕터, 레슨, 퀴즈 다 가져옴.
+export async function getChaptersWithContent(courseId: number) {
+  try {
+    const chapters = await db
+      .select()
+      .from(courseChapterTable)
+      .where(eq(courseChapterTable.course_id, courseId));
+
+    const chaptersWithContent = await Promise.all(
+      chapters.map(async (chapter) => {
+        const lessons = await db
+          .select()
+          .from(chapterVideosTable)
+          .where(eq(chapterVideosTable.chapter_id, chapter.id));
+
+        const quizzes = await db
+          .select()
+          .from(quizzesTable)
+          .where(eq(quizzesTable.chapter_id, chapter.id));
+
+        return {
+          ...chapter,
+          lessons,
+          quizzes,
+        };
+      })
+    );
+
+    return chaptersWithContent;
+  } catch (error) {
+    console.error("Error fetching chapters with content:", error);
+    return [];
+  }
+}
+
+export async function getTagsByCourseId(courseId: number) {
+  try {
+    const courseTags = await db
+      .select()
+      .from(courseTagsTable)
+      .where(eq(courseTagsTable.course_id, courseId));
+
+    const tagPromises = courseTags.map((courseTag) =>
+      db.select().from(tagsTable).where(eq(tagsTable.id, courseTag.tag_id))
+    );
+
+    const tagResults = await Promise.all(tagPromises);
+
+    // tagResults는 2차원 배열이므로 flat 처리
+    const tags = tagResults.flat();
+
+    return tags;
+  } catch (error) {
+    console.error("Error fetching tags by course ID", error);
+    return [];
+  }
+}
+
+export async function getAllCoursesWithPurchaseStatus(email: string) {
+  try {
+    const courses = await db.select().from(coursesTable);
+
+    const user = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.email, email));
+
+    // 유저가 구매한 코스 ID만 가져오기
+    const purchased = await db
+      .select({ course_id: userCoursesTable.course_id })
+      .from(userCoursesTable)
+      .where(eq(userCoursesTable.user_id, user[0].id));
+
+    const purchasedCourseIds = new Set(purchased.map((p) => p.course_id));
+
+    // 각 코스에 purchased 여부 추가
+    const coursesWithStatus = courses.map((course) => ({
+      ...course,
+      isPurchased: purchasedCourseIds.has(course.id),
+    }));
+
+    return coursesWithStatus;
+  } catch (error) {
+    console.error("Error fetching courses with purchase status", error);
+    return [];
+  }
+}
+
+export async function getChapterByCourseId(courseId: number) {
+  try {
+    const chapters = await db
+      .select()
+      .from(courseChapterTable)
+      .where(eq(courseChapterTable.course_id, courseId));
+
+    return chapters;
+  } catch (error) {
+    console.error("Error fetching chapters", error);
+    return [];
+  }
+}
+
+export async function getLessonByChapterId(chapterId: number) {
+  try {
+    const lessons = await db
+      .select()
+      .from(chapterVideosTable)
+      .where(eq(chapterVideosTable.chapter_id, chapterId));
+
+    console.log(lessons);
+
+    return lessons;
+  } catch (error) {
+    console.error("Error fetching Lessons", error);
+    return [];
+  }
+}

@@ -2,18 +2,14 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Card from "@/components/ui/Card";
+import { Course } from "@/db/schema";
 
-interface CardData {
-  id: number;
-  title: string;
-  description: string;
-  buttonText: string;
-  imageSrc: string;
-  isNew?: boolean;
+interface CardWithPurchaseStatus extends Course {
+  isPurchased?: boolean;
 }
 
 interface CardSectionProps {
-  cards: CardData[];
+  cards: CardWithPurchaseStatus[];
 }
 
 export default function CardSection({ cards }: CardSectionProps) {
@@ -97,10 +93,10 @@ export default function CardSection({ cards }: CardSectionProps) {
                     key={card.id}
                     id={card.id}
                     title={card.title}
-                    description={card.description}
-                    buttonText={card.buttonText}
-                    imageSrc={card.imageSrc}
-                    isNew={card.isNew}
+                    shortDescription={card.shortDescription}
+                    buttonText={card?.isPurchased ? "Start Learning" : "Add to Cart"}
+                    price={card.price}
+                    imageSrc={card.imageUrl}
                   />
                 ))}
               </div>
@@ -135,11 +131,10 @@ export default function CardSection({ cards }: CardSectionProps) {
             <button
               key={index}
               onClick={() => goToSlide(index)}
-              className={`transition-all duration-300 ${
-                index === currentSlide
-                  ? "w-8 h-2 bg-[#717F64]" // 현재 슬라이드는 긴 바 형태
-                  : "w-2 h-2 bg-gray-300" // 다른 슬라이드는 원형 점
-              } rounded-full`}
+              className={`transition-all duration-300 ${index === currentSlide
+                ? "w-8 h-2 bg-[#717F64]" // 현재 슬라이드는 긴 바 형태
+                : "w-2 h-2 bg-gray-300" // 다른 슬라이드는 원형 점
+                } rounded-full`}
               aria-label={`Go to slide ${index + 1}`}
             />
           ))}

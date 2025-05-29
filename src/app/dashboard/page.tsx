@@ -4,6 +4,7 @@ import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import CourseCard from "../../components/ui/CourseCard";
+import Image from "next/image";
 
 // TODO: Replace with real API data later
 const mockCourses = [
@@ -29,7 +30,7 @@ const mockCourses = [
 
 export default function DashboardPage() {
   const { isAuthenticated, user, isLoading } = useKindeBrowserClient();
-  const [courses, setCourses] = useState(mockCourses); // Replace with server data later
+  const [courses] = useState(mockCourses);
 
   useEffect(() => {
     // TODO: Fetch user courses from API
@@ -61,9 +62,11 @@ export default function DashboardPage() {
         <div className="md:w-1/3 w-full md:mb-0 mb-8 p-6 bg-white rounded-2xl shadow flex flex-col items-center border border-gray-200">
           {/* 프로필 이미지/이니셜 */}
           {user?.picture ? (
-            <img
+            <Image
               src={user.picture}
               alt="Profile"
+              width={96}
+              height={96}
               className="w-24 h-24 rounded-full mb-4 object-cover border-4 border-blue-200 shadow"
             />
           ) : (

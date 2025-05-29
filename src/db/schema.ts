@@ -108,22 +108,6 @@ export const quizOptions = sqliteTable("Quiz_Options", {
   is_correct: int("is_correct").notNull().default(0),
 });
 
-export const userProgressTable = sqliteTable("user_progress", {
-  id: int().primaryKey({ autoIncrement: true }),
-  user_id: int()
-    .references(() => usersTable.id)
-    .notNull(),
-  lesson_id: int().references(() => chapterVideosTable.id),
-  quiz_id: int().references(() => quizzesTable.id),
-
-  completed_at: text("completed_at").default(sql`(current_timestamp)`),
-
-  last_watched_seconds: int("last_watched_seconds").default(0),
-
-  score: int("score"),
-  passed: int("passed"), // 퀴즈의 경우, 1: 패스, 0: 실패, 레슨(영상)의 경우, 1: 시청함, 0: 아직 안함.
-});
-
 export const userAnswersTable = sqliteTable("user_answers", {
   id: int().primaryKey({ autoIncrement: true }),
   progress_id: int()
@@ -144,6 +128,20 @@ export const stripeLogsTable = sqliteTable("stripe_logs", {
   createdAt: text("timestamp")
     .notNull()
     .default(sql`(current_timestamp)`),
+});
+
+export const userProgressTable = sqliteTable("user_progress", {
+  id: int().primaryKey({ autoIncrement: true }),
+  user_id: int()
+    .references(() => usersTable.id)
+    .notNull(),
+  lesson_id: int().references(() => chapterVideosTable.id),
+  quiz_id: int().references(() => quizzesTable.id),
+
+  completed_at: text("completed_at").default(sql`(current_timestamp)`),
+
+  score: int("score"),
+  passed: int("passed"), // 퀴즈의 경우, 1: 패스, 0: 실패, 레슨(영상)의 경우, 1: 시청함, 0: 아직 안함.
 });
 
 export type Tag = typeof tagsTable.$inferSelect;

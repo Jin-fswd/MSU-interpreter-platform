@@ -2,26 +2,27 @@
 
 import { useParams } from "next/navigation";
 import Image from "next/image";
+import Link from "next/link";
 import { IoCartOutline } from "react-icons/io5";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
 import { getCourseById, getTagsByCourseId, getChaptersWithContent } from "@/db/queries/courses";
-import { Course, Tag, Chapter, Lesson, Quiz } from "@/db/schema";
+import { Course, Tag, Lesson, Quiz } from "@/db/schema";
+import { ChapterWithContent } from "@/types/ChapterWContent";
 import { FaYoutube } from "react-icons/fa";
 import { MdQuiz } from "react-icons/md";
+import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
+import { checkUserBoughtCourse } from "@/db/queries/courses";
+import { FaCirclePlay } from "react-icons/fa6";
 
-type ChapterWithContent = Chapter & {
-    lessons: Lesson[];
-    quizzes: {
-        id: number;
-        duration: number;
-    }[];
-};
+// /courses/[courseId] 코스 디테일 페이지 컴포넌트화 시켜서 구매 여부에 따라서 바꾸기
 
 export default function CourseDetailPage() {
+    const { isAuthenticated, user } = useKindeBrowserClient();
     const { courseId } = useParams();
     const [course, setCourse] = useState<Course[]>([]);
+    const [hasPurchased, setHasPurchased] = useState(false);
     const [chaptersWithContent, setChaptersWithContent] = useState<ChapterWithContent[]>([]); // 챕터와 레슨/퀴즈
     const [tags, setTags] = useState<Tag[]>([]);
     const [isExpanded, setIsExpanded] = useState(false);
@@ -35,10 +36,16 @@ export default function CourseDetailPage() {
             setChaptersWithContent(chapters);
             setCourse(course);
             setTags(tags);
+
+            if (isAuthenticated && user?.email) {
+                const purchased = await checkUserBoughtCourse(Number(courseId), user.email);
+                setHasPurchased(purchased);
+            }
+
             setIsLoading(false);
         };
         fetchData();
-    }, [courseId]);
+    }, [courseId, user]);
 
     if (isLoading) {
         return (
@@ -127,17 +134,25 @@ export default function CourseDetailPage() {
                         </button>
                     </div>
 
-
-
                     <div className="border-b border-b-[#65635F]/40" />
-                    <p className="text-xl font-semibold my-4">
-                        ${currentCourse.price}
-                    </p>
-                    <Button className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4">
-                        <IoCartOutline className="mr-2" />
-                        ADD TO CART
-                    </Button>
-                    <p className="text-gray-500 text-sm">Taxes will apply upon checkout</p>
+                    {!hasPurchased ? (
+                        <>
+                            <p className="text-xl font-semibold my-4">
+                                ${currentCourse.price}
+                            </p>
+                            <Button className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4">
+                                <IoCartOutline className="mr-2" />
+                                ADD TO CART
+                            </Button>
+                            <p className="text-gray-500 text-sm">Taxes will apply upon checkout</p>
+                        </>
+                    ) : (
+                        <Button className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4">
+                            <FaCirclePlay />
+                            Start Learning
+                        </Button>
+                    )}
+
                 </div>
             </div>
 
@@ -154,12 +169,32 @@ export default function CourseDetailPage() {
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
-                            {[...(chapter.lessons as Lesson[]), ...(chapter.quizzes as Quiz[])].map((item, index) => {
-                                const isLesson = "video_link" in item;
+                            {[...(chapter.lessons as Lesson[]), ...(chapter.quizzes as Quiz[])].map((lesson, index) => {
+                                const isLesson = "video_link" in lesson;
 
-                                return (
+                                return hasPurchased ? (
                                     <div
-                                        key={item.id}
+                                        key={lesson.id}
+                                        className="p-2 rounded-md border bg-white hover:bg-slate-100"
+                                    >
+                                        <Link
+                                            href={`/courses/${courseId}/learn/${chapter.id}?lesson=${lesson.id}`}
+                                            className="flex items-center gap-2"
+                                        >
+                                            <span className="text-sm">
+                                                {isLesson ? <FaYoutube /> : <MdQuiz />}
+                                            </span>
+
+                                            <span className="text-sm truncate">
+                                                {isLesson
+                                                    ? (lesson as Lesson).title
+                                                    : `Quiz - ${index + 1}`}
+                                            </span>
+                                        </Link>
+                                    </div>
+                                ) : (
+                                    <div
+                                        key={lesson.id}
                                         className="flex items-center gap-2 p-2 rounded-md border bg-white"
                                     >
                                         <span className="text-sm">
@@ -168,7 +203,7 @@ export default function CourseDetailPage() {
 
                                         <span className="text-sm truncate">
                                             {isLesson
-                                                ? (item as Lesson).title
+                                                ? (lesson as Lesson).title
                                                 : `Quiz - ${index + 1}`}
                                         </span>
                                     </div>
@@ -178,7 +213,6 @@ export default function CourseDetailPage() {
                     </div>
                 ))}
             </div>
-
         </div>
     );
 }

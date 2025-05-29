@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import {
   RegisterLink,
@@ -12,7 +12,29 @@ import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated, user } = useKindeBrowserClient();
+
+  // 드롭다운 외부 클릭 시 닫기
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setDropdownOpen(false);
+      }
+    }
+    if (dropdownOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+    } else {
+      document.removeEventListener("mousedown", handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [dropdownOpen]);
 
   return (
     <header className="w-full border-b bg-gray-50">
@@ -83,13 +105,42 @@ export default function Header() {
         {/* 데스크탑 버튼 영역 */}
         <div className="hidden lg:flex items-center gap-3 justify-end">
           {isAuthenticated ? (
-            <div className="flex items-center gap-3">
-              <span className="text-[#717F64] text-sm font-semibold">
-                Welcome! {user?.given_name ? `, ${user.given_name}` : "!"}
-              </span>
-              <LogoutLink className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
-                Logout
-              </LogoutLink>
+            <div className="flex items-center gap-3 relative" ref={dropdownRef}>
+              <button
+                className="focus:outline-none"
+                onClick={() => setDropdownOpen((prev) => !prev)}
+                aria-label="Open user menu"
+              >
+                <Image
+                  src={user?.picture || "/images/other/alt_img.jpeg"}
+                  alt="Profile"
+                  width={40}
+                  height={40}
+                  className="rounded-full border-2 border-blue-200 shadow w-10 h-10 object-cover"
+                />
+              </button>
+              {dropdownOpen && (
+                <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+                  <Link
+                    href="/dashboard"
+                    className="block px-4 py-2 text-gray-700 hover:bg-gray-100"
+                    onClick={() => setDropdownOpen(false)}
+                  >
+                    Dashboard
+                  </Link>
+                  <Link
+                    href="/my-challenges"
+                    className="block px-4 py-2 text-gray-700 hover:bg-gray-100"
+                    onClick={() => setDropdownOpen(false)}
+                  >
+                    My Challenges
+                  </Link>
+                  <div className="border-t my-1"></div>
+                  <LogoutLink className="block px-4 py-2 text-red-500 hover:bg-gray-100">
+                    Logout
+                  </LogoutLink>
+                </div>
+              )}
             </div>
           ) : (
             <>
@@ -144,13 +195,45 @@ export default function Header() {
             </ul>
             <div className="flex items-center justify-between">
               {isAuthenticated ? (
-                <div className="flex items-center gap-3">
-                  <span className="text-[#717F64] text-sm font-semibold">
-                    Welcome! {user?.given_name ? `, ${user.given_name}` : "!"}
-                  </span>
-                  <LogoutLink className="bg-[#717F64] text-white rounded-md px-4 py-2 text-sm font-semibold hover:bg-[#6b7a5e] transition">
-                    Logout
-                  </LogoutLink>
+                <div
+                  className="flex items-center gap-3 relative"
+                  ref={dropdownRef}
+                >
+                  <button
+                    className="focus:outline-none"
+                    onClick={() => setDropdownOpen((prev) => !prev)}
+                    aria-label="Open user menu"
+                  >
+                    <Image
+                      src={user?.picture || "/images/other/alt_img.jpeg"}
+                      alt="Profile"
+                      width={40}
+                      height={40}
+                      className="rounded-full border-2 border-blue-200 shadow w-10 h-10 object-cover"
+                    />
+                  </button>
+                  {dropdownOpen && (
+                    <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+                      <Link
+                        href="/dashboard"
+                        className="block px-4 py-2 text-gray-700 hover:bg-gray-100"
+                        onClick={() => setDropdownOpen(false)}
+                      >
+                        Dashboard
+                      </Link>
+                      <Link
+                        href="/my-challenges"
+                        className="block px-4 py-2 text-gray-700 hover:bg-gray-100"
+                        onClick={() => setDropdownOpen(false)}
+                      >
+                        My Challenges
+                      </Link>
+                      <div className="border-t my-1"></div>
+                      <LogoutLink className="block px-4 py-2 text-red-500 hover:bg-gray-100">
+                        Logout
+                      </LogoutLink>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <>

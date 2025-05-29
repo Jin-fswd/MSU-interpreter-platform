@@ -1,7 +1,43 @@
-import Card from "@/components/ui/Card";
-import cardData from "../mockData";
+'use client';
+
+import CourseCard from "@/components/ui/CourseCard";
+import CourseCardSkeleton from "@/components/ui/CourseCardSkeleton";
+import { useEffect, useState } from "react";
+import { getAllCourses, getAllCoursesWithPurchaseStatus } from "@/db/queries/courses";
+import { Course } from "@/db/schema";
+import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
+
+interface CardWithPurchaseStatus extends Course {
+    isPurchased?: boolean;
+}
 
 export default function CoursesPage() {
+    const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
+    const [courses, setCourses] = useState<CardWithPurchaseStatus[]>([]);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const initializeCourses = async () => {
+            if (isLoading) return;
+
+            try {
+                if (isAuthenticated && user?.email) {
+                    const data = await getAllCoursesWithPurchaseStatus(user.email);
+                    setCourses(data);
+                } else {
+                    const data = await getAllCourses();
+                    setCourses(data);
+                }
+            } catch (error) {
+                console.error("Error loading courses:", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        initializeCourses();
+    }, [isLoading, isAuthenticated, user?.email]);
+
     return (
         <div className="w-full max-w-6xl mx-auto px-4 mb-12 text-black">
             <div className="flex flex-col justify-center items-center my-12">
@@ -11,18 +47,23 @@ export default function CoursesPage() {
                 </span>
             </div>
 
-            <div className="flex justify-center items-center grid grid-cols-3 gap-8">
-                {/* 나중에 auth 다 만들면, 로그인 상태 확인 후에 가격 혹은 start learning 보여주도록 바꿔야 할듯. */}
-                {cardData.map((data) => (
-                    <Card
-                        key={data.id}
-                        title={data.title}
-                        description={data.description}
-                        buttonText={data.buttonText}
-                        imageSrc={data.imageSrc}
-                        id={data.id}
-                    />
-                ))}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 justify-center items-center">
+                {loading
+                    ? Array.from({ length: 5 }).map((_, i) => (
+                        <CourseCardSkeleton key={i} />
+                    ))
+                    : courses.map((course) => (
+                        <CourseCard
+                            key={course.id}
+                            id={course.id}
+                            title={course.title}
+                            shortDescription={course.shortDescription}
+                            buttonText="Add to Cart"
+                            price={course.price}
+                            isPurchased={course?.isPurchased}
+                            imageSrc={course.imageUrl}
+                        />
+                    ))}
             </div>
         </div>
     );

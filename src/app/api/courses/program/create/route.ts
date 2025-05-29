@@ -7,10 +7,6 @@ import {
   quizOptions,
 } from "@/db/schema";
 
-// TODO:
-// 1. 일단, 옵션에 붙은 이미지를 서버에 저장해야됨. 이걸 지금 여기로 퀴즈 데이터 보내기전에 저장 하고 그 패스를 넣어서 보내야 할듯?✅
-// 2. 퀴즈같은 경우에는, addCourse 에 있는 duration에서 가지고 와야 할듯. 이것도 다른 폼데이터에 있는 데이터니까 어떻게 처리할지 생각해볼것.
-
 // [
 //     { title: 'chapter 1', lessons: [ [Object], [Object] ], quizzes: [] },
 //     { title: 'chapter 2', lessons: [ [Object] ], quizzes: [] }
@@ -76,6 +72,7 @@ import {
 export async function POST(req: Request) {
   try {
     const { courseId, chapters, duration } = await req.json();
+
     for (const [chapterIndex, chapter] of chapters.entries()) {
       const newChapter = await db
         .insert(courseChapterTable)
@@ -89,23 +86,23 @@ export async function POST(req: Request) {
 
       const chapterId = newChapter[0].id;
 
-      if (chapters[0].lessons.length < 0) {
+      // ✅ chapter 기준으로 판단해야 함
+      if (chapter.lessons && chapter.lessons.length > 0) {
         for (const [lessonIndex, lesson] of chapter.lessons.entries()) {
+          console.log("hit storing youtube video link");
           const isLocked = !(chapterIndex === 0 && lessonIndex === 0);
 
           await db.insert(chapterVideosTable).values({
             chapter_id: chapterId,
             title: lesson.title,
             video_link: lesson.videoUrl,
-            duration: duration,
+            duration,
             is_locked: isLocked ? 1 : 0,
           });
         }
+      }
 
-        return new Response(JSON.stringify({ success: true }), {
-          status: 200,
-        });
-      } else {
+      if (chapter.quizzes && chapter.quizzes.length > 0) {
         let questionOrder = 1;
 
         for (const quiz of chapter.quizzes) {
@@ -113,7 +110,7 @@ export async function POST(req: Request) {
             .insert(quizzesTable)
             .values({
               chapter_id: chapterId,
-              duration: duration,
+              duration,
             })
             .returning();
 
@@ -138,15 +135,14 @@ export async function POST(req: Request) {
             }
           }
         }
-
-        return new Response(JSON.stringify({ success: true }), {
-          status: 200,
-        });
       }
     }
+
+    return new Response(JSON.stringify({ success: true }), {
+      status: 200,
+    });
   } catch (error) {
     console.error("Error processing the request:", error);
-
     return new Response(JSON.stringify({ error: "Internal Server Error" }), {
       status: 500,
     });

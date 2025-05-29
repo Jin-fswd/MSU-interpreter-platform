@@ -226,7 +226,7 @@ export default function AddCourse() {
                 const fileForm = new FormData();
                 fileForm.append("file", file);
 
-                // 이미지 먼저 서버에 저장.
+                // 썸네일 이미지 먼저 서버에 저장.
                 const uploadRes = await fetch("/api/courses/uploads", {
                     method: "POST",
                     body: fileForm,

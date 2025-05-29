@@ -11,19 +11,19 @@ const mockCourses = [
     id: 1,
     title: "React Beginner Course",
     description: "From React basics to practical use!",
-    imageUrl: "/images/courses/react.png",
+    imageUrl: "/images/other/alt_img.jpeg",
   },
   {
     id: 2,
     title: "Mastering TypeScript",
     description: "Start type-safe development with TS.",
-    imageUrl: "/images/courses/typescript.png",
+    imageUrl: "/images/other/alt_img.jpeg",
   },
   {
     id: 3,
     title: "Mastering TypeScript",
     description: "Start type-safe development with TS.",
-    imageUrl: "/images/courses/typescript.png",
+    imageUrl: "/images/other/alt_img.jpeg",
   },
 ];
 
@@ -35,6 +35,8 @@ export default function DashboardPage() {
     // TODO: Fetch user courses from API
     // setCourses(...)
   }, []);
+
+  console.log(user);
 
   if (isLoading) {
     return <div className="p-8 text-center">Loading...</div>;
@@ -81,7 +83,6 @@ export default function DashboardPage() {
               strokeWidth={2}
               viewBox="0 0 24 24"
             >
-              ㄴ
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -121,7 +122,7 @@ export default function DashboardPage() {
                   title={course.title}
                   shortDescription={course.description}
                   imageSrc={course.imageUrl}
-                  buttonText="수강하기"
+                  buttonText="Enroll"
                 />
               ))}
             </div>

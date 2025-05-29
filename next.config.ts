@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
       "i2.ytimg.com",
       "i3.ytimg.com",
       "i4.ytimg.com",
+      "lh3.googleusercontent.com",
     ],
   },
   // 환경 변수 설정
@@ -19,9 +20,9 @@ const nextConfig: NextConfig = {
     DB_FILE_NAME: process.env.DB_FILE_NAME || "./utip.db",
   },
   // Kinde 인증 쿠키 문제 해결을 위한 설정 추가
-  cookies: {
-    sameSite: "lax",
-  },
+  // cookies: {
+  //   sameSite: "lax",
+  // },
 };
 
 export default nextConfig;

@@ -1,116 +1,141 @@
 "use client";
 
 import Image from "next/image";
-import Link from 'next/link';
-import { getChapterByCourseId, getLessonByChapterId } from "@/db/queries/courses";
+import Link from "next/link";
+import {
+  getChapterByCourseId,
+  getLessonByChapterId,
+} from "@/db/queries/courses";
 import { useEffect, useState } from "react";
 import { Chapter, Lesson } from "@/db/schema";
 
 interface CardProps {
-    title: string;
-    shortDescription: string;
-    buttonText: string;
-    imageSrc: string;
-    id: number;
-    price?: number;
-    isPurchased?: boolean;
-    isNew?: boolean;
+  title: string;
+  shortDescription: string;
+  buttonText: string;
+  imageSrc: string;
+  id: number;
+  price?: number;
+  isPurchased?: boolean;
+  isNew?: boolean;
 }
 
 export default function CourseCard({
-    title,
-    shortDescription,
-    buttonText,
-    imageSrc,
-    id,
-    price,
-    isPurchased = false,
-    isNew = false,
+  title,
+  shortDescription,
+  buttonText,
+  imageSrc,
+  id,
+  price,
+  isPurchased = false,
+  isNew = false,
 }: CardProps) {
-    const [chapters, setChapters] = useState<Chapter[]>([]);
-    const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
 
-    useEffect(() => {
-        if (isPurchased) {
-            const getChaptersAndLessons = async () => {
-                const chapters = await getChapterByCourseId(id);
-                setChapters(chapters);
+  useEffect(() => {
+    if (isPurchased) {
+      const getChaptersAndLessons = async () => {
+        const chapters = await getChapterByCourseId(id);
+        setChapters(chapters);
 
-                const allLessons: Lesson[] = [];
-                for (const chapter of chapters) {
-                    const chapterLessons = await getLessonByChapterId(chapter.id);
-                    allLessons.push(...chapterLessons);
-                }
-
-                setLessons(allLessons);
-            };
-
-            getChaptersAndLessons();
+        const allLessons: Lesson[] = [];
+        for (const chapter of chapters) {
+          const chapterLessons = await getLessonByChapterId(chapter.id);
+          allLessons.push(...chapterLessons);
         }
-    }, [isPurchased, id]);
 
-    return (
-        <Link href={`/courses/${id}`}>
-            <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-shadow duration-400">
-                <div className="relative h-[198px]">
-                    <div className="absolute top-2 left-2 z-10 bg-black/60 text-white px-3 py-1 rounded-sm text-2xl font-semibold">
-                        {title}
-                    </div>
-                    {isNew && (
-                        <div className="absolute top-2 left-2 z-10">
-                            <span className="bg-[#FCAF3B] text-[#171740] text-sm px-3 py-1 rounded-lg">
-                                NEW
-                            </span>
-                        </div>
-                    )}
+        setLessons(allLessons);
+      };
 
-                    <div className="w-full h-full bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6]">
-                        <Image
-                            src={imageSrc}
-                            alt={title}
-                            fill
-                            className="object-cover rounded-t-2xl"
-                        />
-                    </div>
-                </div>
-                <div className="p-4">
-                    <p className="text-[#242464] mb-6">{shortDescription}</p>
+      getChaptersAndLessons();
+    }
+  }, [isPurchased, id]);
 
-                    {isPurchased && (
-                        <div className="flex justify-between items-center py-3 border-t text-[#171740]">
-                            <div className="text-center">
-                                <p className="text-lg font-semibold">{chapters.length}</p>
-                                <p className="text-sm text-gray-500">Chapters</p>
-                            </div>
-                            <div className="text-center">
-                                <p className="text-lg font-semibold">{lessons.length === 0 ? "1" : lessons.length}</p>
-                                <p className="text-sm text-gray-500">Lessons</p>
-                            </div>
-                            <button className="group flex items-center justify-center w-12 h-12 rounded-full bg-white shadow-md hover:bg-[#717F64]">
-                                <svg
-                                    xmlns="http://www.w3.org/2000/svg"
-                                    className="h-6 w-6 text-[#171740] group-hover:text-white transition-colors"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                >
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                                </svg>
-                            </button>
-                        </div>
-                    )}
-                    <div className="flex items-center gap-12">
-                        {price !== undefined && !isPurchased && (
-                            <>
-                                <span className="text-lg font-medium text-[#171740]">${price}</span>
-                                <button className="flex-1 bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors">
-                                    {buttonText}
-                                </button>
-                            </>
-                        )}
-                    </div>
-                </div>
+  return (
+    <Link href={`/courses/${id}`}>
+      <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-shadow duration-400">
+        <div className="relative h-[198px]">
+          <div className="absolute top-2 left-2 z-10 bg-black/60 text-white px-3 py-1 rounded-sm text-2xl font-semibold">
+            {title}
+          </div>
+          {isNew && (
+            <div className="absolute top-2 left-2 z-10">
+              <span className="bg-[#FCAF3B] text-[#171740] text-sm px-3 py-1 rounded-lg">
+                NEW
+              </span>
             </div>
-        </Link>
-    );
+          )}
+
+          <div className="w-full h-full bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6]">
+            <Image
+              src={imageSrc}
+              alt={title}
+              fill
+              className="object-cover rounded-t-2xl"
+            />
+          </div>
+        </div>
+        <div className="p-4">
+          <p
+            className="text-[#242464] mb-6 line-clamp-2 min-h-[3.5rem]"
+            style={{
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              minHeight: "3.5rem",
+              maxHeight: "3.5rem",
+            }}
+          >
+            {shortDescription}
+          </p>
+
+          {isPurchased && (
+            <div className="flex justify-between items-center py-3 border-t text-[#171740]">
+              <div className="text-center">
+                <p className="text-lg font-semibold">{chapters.length}</p>
+                <p className="text-sm text-gray-500">Chapters</p>
+              </div>
+              <div className="text-center">
+                <p className="text-lg font-semibold">
+                  {lessons.length === 0 ? "1" : lessons.length}
+                </p>
+                <p className="text-sm text-gray-500">Lessons</p>
+              </div>
+              <button className="group flex items-center justify-center w-12 h-12 rounded-full bg-white shadow-md hover:bg-[#717F64]">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="h-6 w-6 text-[#171740] group-hover:text-white transition-colors"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 5l7 7-7 7"
+                  />
+                </svg>
+              </button>
+            </div>
+          )}
+          <div className="flex items-center gap-12">
+            {price !== undefined && !isPurchased && (
+              <>
+                <span className="text-lg font-medium text-[#171740]">
+                  ${price}
+                </span>
+                <button className="flex-1 bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors">
+                  {buttonText}
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+    </Link>
+  );
 }

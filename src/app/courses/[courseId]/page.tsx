@@ -15,7 +15,6 @@ import { MdQuiz } from "react-icons/md";
 import { toast } from "sonner"
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { checkUserBoughtCourse } from "@/db/queries/courses";
-import { FaCirclePlay } from "react-icons/fa6";
 
 export default function CourseDetailPage() {
     const { isAuthenticated, user } = useKindeBrowserClient();

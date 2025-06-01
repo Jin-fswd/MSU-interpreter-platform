@@ -2,6 +2,11 @@ import { QuizWithOptions } from "@/types/QuizWOptions"
 import { Loader2Icon } from "lucide-react"
 import { Button } from "../ui/button"
 
+interface Option {
+    option_text: string;
+    is_correct: number;
+}
+
 export default function CourseQuizSection({
     timeLeft,
     currentQuestionIndex,
@@ -61,7 +66,7 @@ export default function CourseQuizSection({
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                {quiz[currentQuestionIndex].options.map((opt: any, i: number) => (
+                {quiz[currentQuestionIndex].options.map((opt: Option, i: number) => (
                     quiz[currentQuestionIndex].question_type === "multiple_choice" ? (
                         <label key={i} className="flex items-center gap-2 p-4 border rounded-md cursor-pointer hover:bg-gray-50">
                             <input

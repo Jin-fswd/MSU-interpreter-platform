@@ -13,16 +13,17 @@ import CourseLessonSection from "@/components/sections/CourseLessonSection";
 import CourseQuizSection from "@/components/sections/CourseQuizSection";
 import CourseContentSection from "@/components/sections/CourseContentSection";
 import QuizResultSection from "@/components/sections/QuizResultSection";
+import { QuizWithOptions } from "@/types/QuizWOptions";
 
 export default function LessonPage() {
     const { isAuthenticated, user } = useKindeBrowserClient();
     const [lesson, setLesson] = useState<Lesson[]>([]);
-    const [quiz, setQuiz] = useState<any[]>([]);
+    const [quiz, setQuiz] = useState<QuizWithOptions[]>([]);
     const [chaptersWithContent, setChaptersWithContent] = useState<ChapterWithContent[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isLesson, setIsLesson] = useState<boolean | undefined>(true);
     const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-    const [userAnswers, setUserAnswers] = useState<{ [questionId: number]: any }>({});
+    const [userAnswers, setUserAnswers] = useState<{ [questionId: number]: string | string[] }>({});
     const [quizResult, setQuizResult] = useState();
     const [timeLeft, setTimeLeft] = useState<number>(0);
     const [timerStarted, setTimerStarted] = useState<boolean>(false);
@@ -62,8 +63,15 @@ export default function LessonPage() {
                 lesson = lessons.filter(a => a.id === Number(lessonId));
             } else {
                 const quizData = await getQuizWithQuestionsAndOptions(Number(lessonId));
-                setQuiz(quizData?.questions ?? []);
-                setTimeLeft(Number(quizData?.duration) * 60 ?? 0);
+                const normalizedQuestions = (quizData?.questions ?? []).map((question) => ({
+                    ...question,
+                    options: question.options.map((opt) => ({
+                        ...opt,
+                        option_text: opt.option_text ?? "", // null → 빈 문자열 처리
+                    })),
+                }));
+                setQuiz(normalizedQuestions);
+                setTimeLeft((Number(quizData?.duration ?? 0)) * 60);
             }
 
             setChaptersWithContent(chapters);
@@ -74,7 +82,7 @@ export default function LessonPage() {
         };
 
         fetchData();
-    }, [courseId, chapterId, lessonId]);
+    }, [courseId, chapterId, lessonId, isAuthenticated, router, user?.email]);
 
     useEffect(() => {
         if (timeLeft <= 0 || !timerStarted) return;

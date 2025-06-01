@@ -20,7 +20,7 @@ export default function YouTubePlayerSection({
     resumeFrom = 0,
     saveProgress,
 }: YouTubePlayerProps) {
-    const playerRef = useRef<any>(null);
+    const playerRef = useRef<YT.Player | null>(null);
     const containerRef = useRef<HTMLDivElement | null>(null);
     const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -40,7 +40,7 @@ export default function YouTubePlayerSection({
                 controls: 1,
             },
             events: {
-                onReady: (event: any) => {
+                onReady: (event: YT.PlayerEvent) => {
                     const duration = event.target.getDuration();
                     if (resumeFrom > 0 && resumeFrom < duration) {
                         event.target.cueVideoById({
@@ -49,11 +49,11 @@ export default function YouTubePlayerSection({
                         });
                     }
                 },
-                onStateChange: (event: any) => {
+                onStateChange: (event: YT.OnStateChangeEvent) => {
                     if (event.data === window.YT.PlayerState.PLAYING) {
                         intervalRef.current = setInterval(() => {
-                            const currentTime = playerRef.current.getCurrentTime();
-                            if (saveProgress) saveProgress(currentTime, false);
+                            const currentTime = playerRef.current?.getCurrentTime();
+                            if (saveProgress && currentTime) saveProgress(currentTime, false);
                         }, 4000);
                     } else if (
                         event.data === window.YT.PlayerState.PAUSED ||

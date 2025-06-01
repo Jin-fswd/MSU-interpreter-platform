@@ -15,6 +15,7 @@ import { MdQuiz } from "react-icons/md";
 import { toast } from "sonner"
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { checkUserBoughtCourse } from "@/db/queries/courses";
+import { FaCirclePlay } from "react-icons/fa6";
 
 export default function CourseDetailPage() {
     const { isAuthenticated, user } = useKindeBrowserClient();
@@ -172,7 +173,7 @@ export default function CourseDetailPage() {
                     </div>
 
                     <div className="border-b border-b-[#65635F]/40" />
-                    {!hasPurchased ? (
+                    {!hasPurchased && (
                         <>
                             <p className="text-xl font-semibold my-4">
                                 ${currentCourse.price}
@@ -186,11 +187,6 @@ export default function CourseDetailPage() {
                             </Button>
                             <p className="text-gray-500 text-sm">Taxes will apply upon checkout</p>
                         </>
-                    ) : (
-                        <Button className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4">
-                            <FaCirclePlay />
-                            Start Learning
-                        </Button>
                     )}
 
                 </div>
@@ -210,36 +206,34 @@ export default function CourseDetailPage() {
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
-                            {[...(chapter.lessons as Lesson[]), ...(chapter.quizzes as Quiz[])].map((lesson, index) => {
-                                const isLesson = "video_link" in lesson;
-
-                                return hasPurchased ? (
-                                    <div
-                                        key={lesson.id}
-                                        className="p-2 rounded-md border bg-white hover:bg-slate-100"
-                                    >
-                                        <Link
-                                            href={`/courses/${courseId}/learn/${chapter.id}?lesson=${lesson.id}`}
-                                            className="flex items-center gap-2"
-                                        >
-                                            <span className="text-sm">
-                                                {isLesson ? <FaYoutube /> : <MdQuiz />}
-                                            </span>
-
-                                            <span className="text-sm truncate">
-                                                {isLesson
-                                                    ? (lesson as Lesson).title
-                                                    : `Quiz - ${index + 1}`}
-                                            </span>
-                                        </Link>
-                                    </div>
-                                ) : (
-                                    <div
-                                        key={lesson.id}
-                                        className="flex items-center gap-2 p-2 rounded-md border bg-white"
+                            {[...(chapter.lessons as Lesson[])].map((lesson) => (
+                                <div
+                                    key={lesson.id}
+                                    className="p-2 rounded-md border bg-white hover:bg-slate-100"
+                                >
+                                    <Link
+                                        href={`/courses/${courseId}/learn/${chapter.id}?lesson=${lesson.id}`}
+                                        className="flex items-center gap-2"
                                     >
                                         <span className="text-sm">
-                                            {isLesson ? <FaYoutube /> : <MdQuiz />}
+                                            <FaYoutube />
+                                        </span>
+                                        <span className="text-sm truncate">{lesson.title}</span>
+                                    </Link>
+                                </div>
+                            ))}
+
+                            {chapter.quizzes?.length > 0 && (
+                                <div
+                                    key={chapter.quizzes[0].id}
+                                    className="p-2 rounded-md border bg-white hover:bg-slate-100"
+                                >
+                                    <Link
+                                        href={`/courses/${courseId}/learn/${chapter.id}?lesson=${chapter.quizzes[0].id}`}
+                                        className="flex items-center gap-2"
+                                    >
+                                        <span className="text-sm">
+                                            <MdQuiz />
                                         </span>
 
                                         <span className="text-sm truncate">
@@ -247,8 +241,8 @@ export default function CourseDetailPage() {
                                                 ? (lesson as Lesson).title
                                                 : `Quiz - ${index + 1}`}
                                         </span>
-                                    </div>
-                                );
+                                </div>
+                            );
                             })}
                             {[...(chapter.lessons as Lesson[])].map((lesson) => (
                                 <div
@@ -306,6 +300,7 @@ export default function CourseDetailPage() {
                                 </div>
                             )}
                         </div>
+
                     </div>
                 ))}
             </div>

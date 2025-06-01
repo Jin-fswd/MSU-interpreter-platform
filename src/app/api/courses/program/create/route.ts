@@ -86,7 +86,6 @@ export async function POST(req: Request) {
 
       const chapterId = newChapter[0].id;
 
-      // ✅ chapter 기준으로 판단해야 함
       if (chapter.lessons && chapter.lessons.length > 0) {
         for (const [lessonIndex, lesson] of chapter.lessons.entries()) {
           console.log("hit storing youtube video link");
@@ -105,20 +104,23 @@ export async function POST(req: Request) {
       if (chapter.quizzes && chapter.quizzes.length > 0) {
         let questionOrder = 1;
 
-        for (const quiz of chapter.quizzes) {
-          const aQuiz = await db
-            .insert(quizzesTable)
-            .values({
-              chapter_id: chapterId,
-              duration,
-            })
-            .returning();
+        const aQuiz = await db
+          .insert(quizzesTable)
+          .values({
+            chapter_id: chapterId,
+            duration,
+          })
+          .returning();
 
+        const quiz_id = aQuiz[0].id;
+
+        for (const quiz of chapter.quizzes) {
           for (const question of quiz.questions) {
+            console.log("❗ question 객체 확인:", question);
             const aQuestion = await db
               .insert(quizQuestionsTable)
               .values({
-                quiz_id: aQuiz[0].id,
+                quiz_id,
                 question_text: question.title,
                 question_type: question.question_type,
                 order: questionOrder++,

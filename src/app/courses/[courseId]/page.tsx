@@ -8,15 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEffect, useState } from "react";
 import { getCourseById, getTagsByCourseId, getChaptersWithContent } from "@/db/queries/courses";
-import { Course, Tag, Lesson, Quiz } from "@/db/schema";
+import { Course, Tag, Lesson } from "@/db/schema";
 import { ChapterWithContent } from "@/types/ChapterWContent";
 import { FaYoutube } from "react-icons/fa";
 import { MdQuiz } from "react-icons/md";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { checkUserBoughtCourse } from "@/db/queries/courses";
 import { FaCirclePlay } from "react-icons/fa6";
-
-// /courses/[courseId] 코스 디테일 페이지 컴포넌트화 시켜서 구매 여부에 따라서 바꾸기
 
 export default function CourseDetailPage() {
     const { isAuthenticated, user } = useKindeBrowserClient();
@@ -135,7 +133,7 @@ export default function CourseDetailPage() {
                     </div>
 
                     <div className="border-b border-b-[#65635F]/40" />
-                    {!hasPurchased ? (
+                    {!hasPurchased && (
                         <>
                             <p className="text-xl font-semibold my-4">
                                 ${currentCourse.price}
@@ -146,16 +144,12 @@ export default function CourseDetailPage() {
                             </Button>
                             <p className="text-gray-500 text-sm">Taxes will apply upon checkout</p>
                         </>
-                    ) : (
-                        <Button className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4">
-                            <FaCirclePlay />
-                            Start Learning
-                        </Button>
                     )}
 
                 </div>
             </div>
 
+            {/* 커리큘럼 */}
             <div className="flex flex-col gap-6 text-black">
                 {chaptersWithContent.map((chapter) => (
                     <div
@@ -169,47 +163,41 @@ export default function CourseDetailPage() {
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
-                            {[...(chapter.lessons as Lesson[]), ...(chapter.quizzes as Quiz[])].map((lesson, index) => {
-                                const isLesson = "video_link" in lesson;
-
-                                return hasPurchased ? (
-                                    <div
-                                        key={lesson.id}
-                                        className="p-2 rounded-md border bg-white hover:bg-slate-100"
-                                    >
-                                        <Link
-                                            href={`/courses/${courseId}/learn/${chapter.id}?lesson=${lesson.id}`}
-                                            className="flex items-center gap-2"
-                                        >
-                                            <span className="text-sm">
-                                                {isLesson ? <FaYoutube /> : <MdQuiz />}
-                                            </span>
-
-                                            <span className="text-sm truncate">
-                                                {isLesson
-                                                    ? (lesson as Lesson).title
-                                                    : `Quiz - ${index + 1}`}
-                                            </span>
-                                        </Link>
-                                    </div>
-                                ) : (
-                                    <div
-                                        key={lesson.id}
-                                        className="flex items-center gap-2 p-2 rounded-md border bg-white"
+                            {[...(chapter.lessons as Lesson[])].map((lesson) => (
+                                <div
+                                    key={lesson.id}
+                                    className="p-2 rounded-md border bg-white hover:bg-slate-100"
+                                >
+                                    <Link
+                                        href={`/courses/${courseId}/learn/${chapter.id}?lesson=${lesson.id}`}
+                                        className="flex items-center gap-2"
                                     >
                                         <span className="text-sm">
-                                            {isLesson ? <FaYoutube /> : <MdQuiz />}
+                                            <FaYoutube />
                                         </span>
+                                        <span className="text-sm truncate">{lesson.title}</span>
+                                    </Link>
+                                </div>
+                            ))}
 
-                                        <span className="text-sm truncate">
-                                            {isLesson
-                                                ? (lesson as Lesson).title
-                                                : `Quiz - ${index + 1}`}
+                            {chapter.quizzes?.length > 0 && (
+                                <div
+                                    key={chapter.quizzes[0].id}
+                                    className="p-2 rounded-md border bg-white hover:bg-slate-100"
+                                >
+                                    <Link
+                                        href={`/courses/${courseId}/learn/${chapter.id}?lesson=${chapter.quizzes[0].id}`}
+                                        className="flex items-center gap-2"
+                                    >
+                                        <span className="text-sm">
+                                            <MdQuiz />
                                         </span>
-                                    </div>
-                                );
-                            })}
+                                        <span className="text-sm truncate">Quiz</span>
+                                    </Link>
+                                </div>
+                            )}
                         </div>
+
                     </div>
                 ))}
             </div>

@@ -268,3 +268,16 @@ export async function getQuizWithQuestionsAndOptions(quizId: number) {
     })),
   };
 }
+
+export async function getCoursesByIds(courseIds: number[]) {
+  try {
+    const courses = await db
+      .select()
+      .from(coursesTable)
+      .where(inArray(coursesTable.id, courseIds));
+    return courses;
+  } catch (error) {
+    console.error("Error fetching courses by IDs", error);
+    return [];
+  }
+}

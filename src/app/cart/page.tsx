@@ -8,35 +8,12 @@ import { Course } from "@/db/schema";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import CartItemSkeleton from "@/components/sections/CartItemSkeleton";
-import { useStripe, useElements, CardElement, Elements } from '@stripe/react-stripe-js';
 
 export default function CartPage() {
-    const [items, setItems] = useState<Course[]>();
-    // itmes: [
-    //     {
-    //         "id": 14,
-    //         "title": "Program Course",
-    //         "description": "The Program Course\r\nThe Program Course\r\nThe Program CourseThe Program CourseThe Program Course\r\nThe Program CourseThe Program Course\r\nThe Program CourseThe Program CourseThe Program CourseThe Program Course\r\nThe Program CourseThe Program CourseThe Program Course\r\nThe Program CourseThe Program Course\r\nThe Program Course\r\nThe Program Course\r\nThe Program Course\r\nThe Program CourseThe Program CourseThe Program Course\r\nThe Program CourseThe Program CourseThe Program CourseThe Program Course",
-    //         "shortDescription": "The Program Course\r\nThe Program Course\r\nThe Program CourseThe Program CourseThe Program Course\r\nThe ",
-    //         "imageUrl": "/uploads/tt3ilei65ktsx7qmlc99idlsh.jpeg",
-    //         "price": 22.99,
-    //         "duration": 120,
-    //         "total_enrolled": 0
-    //     },
-    //     {
-    //         "id": 16,
-    //         "title": "The new Course",
-    //         "description": "The new CourseThe new CourseThe new CourseThe new Course\r\nThe new CourseThe new Course\r\nThe new CourseThe new Course\r\nThe new Course\r\nThe new Course\r\nThe new Course\r\nThe new CourseThe new CourseThe new CourseThe new Course\r\nThe new CourseThe new CourseThe new CourseThe new CourseThe new CourseThe new Course\r\nThe new Course\r\nThe new Course\r\nThe new CourseThe new Course\r\nThe new CourseThe new CourseThe new Course\r\nThe new CourseThe new Course\r\nThe new CourseThe new CourseThe new CourseThe new Course\r\nThe new CourseThe new Course\r\nThe new CourseThe new Course\r\nThe new Course\r\nThe new Course",
-    //         "shortDescription": "The new CourseThe new CourseThe new CourseThe new Course\r\nThe new CourseThe new Course\r\nThe new Cour",
-    //         "imageUrl": "/uploads/qzbj12d49w59dml720henjqzt.jpeg",
-    //         "price": 20,
-    //         "duration": 120,
-    //         "total_enrolled": 0
-    //     }
-    // ]
-
+    const [items, setItems] = useState<Course[] | null>(null);
     const [totalPrice, setTotalPrice] = useState<number>(0);
     const [isFetchingData, setIsFetchingData] = useState(true);
+    const [isProcessing, setIsProcessing] = useState(false);
     const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
     const router = useRouter();
 
@@ -74,10 +51,14 @@ export default function CartPage() {
         const cartArr = JSON.parse(localStorage.getItem("cart")!);
         const updatedCart = cartArr.filter((item: number) => item !== id);
         localStorage.setItem("cart", JSON.stringify(updatedCart));
-        setItems((prev) => prev?.filter((item) => item.id !== id));
+        setItems((prev) => {
+            if (!prev) return null;
+            return prev.filter((item) => item.id !== id);
+        });
     }
 
     const handleCheckout = async () => {
+        setIsProcessing(true);
         const res = await fetch("/api/checkout/create-checkout-session", {
             method: "POST",
             body: JSON.stringify({
@@ -94,13 +75,25 @@ export default function CartPage() {
         });
 
         const data = await res.json();
-
-        console.log(data);
-
+        setIsProcessing(false);
         if (data.url) {
             window.location.href = data.url;
         }
     };
+
+    if (items === null) {
+        return (
+            <div className="w-full h-[50vh] flex flex-col justify-center items-center text-black">
+                <h1 className="text-3xl">Your cart is empty</h1>
+                <a
+                    href="/courses"
+                    className="mt-4 px-4 py-2 bg-[#717F64] text-white rounded-md hover:bg-[#5d6854]"
+                >
+                    See Courses
+                </a>
+            </div>
+        );
+    }
 
     return (
         <div className="flex flex-col md:flex-row max-w-6xl mx-auto px-4 py-4 text-black">
@@ -166,9 +159,9 @@ export default function CartPage() {
                                 type="submit"
                                 className="bg-[#717F64] text-white px-3 py-3 rounded-xl"
                                 onClick={handleCheckout}
-                            // disabled={isLoading!}
+                                disabled={isProcessing}
                             >
-                                Proceed to Checkout
+                                {isProcessing ? "Processing..." : "Proceed to Checkout"}
                             </button>
                         </div>
                     )}

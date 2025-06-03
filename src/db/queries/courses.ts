@@ -14,6 +14,7 @@ import {
   quizQuestionsTable,
   quizOptions,
 } from "../schema";
+import { inArray } from "drizzle-orm";
 
 export async function getAllCourses() {
   try {
@@ -220,4 +221,17 @@ export async function getQuizWithQuestionsAndOptions(quizId: number) {
       options: optionsList[idx],
     })),
   };
+}
+
+export async function getCoursesByIds(courseIds: number[]) {
+  try {
+    const courses = await db
+      .select()
+      .from(coursesTable)
+      .where(inArray(coursesTable.id, courseIds));
+    return courses;
+  } catch (error) {
+    console.error("Error fetching courses by IDs", error);
+    return [];
+  }
 }

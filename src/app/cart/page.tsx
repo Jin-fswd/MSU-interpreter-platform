@@ -8,6 +8,7 @@ import { Course } from "@/db/schema";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import CartItemSkeleton from "@/components/sections/CartItemSkeleton";
+import { useStripe, useElements, CardElement, Elements } from '@stripe/react-stripe-js';
 
 export default function CartPage() {
     const [items, setItems] = useState<Course[] | null>(null);

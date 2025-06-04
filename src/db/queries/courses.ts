@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import {
   coursesTable,
   userCoursesTable,
@@ -11,6 +11,8 @@ import {
   courseTagsTable,
   tagsTable,
   quizzesTable,
+  quizQuestionsTable,
+  quizOptions,
 } from "../schema";
 
 export async function getAllCourses() {
@@ -154,4 +156,68 @@ export async function getLessonByChapterId(chapterId: number) {
     console.error("Error fetching Lessons", error);
     return [];
   }
+}
+
+export async function checkUserBoughtCourse(
+  courseId: number,
+  userEmail: string
+) {
+  try {
+    const user = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.email, userEmail));
+
+    if (!user || user.length === 0) {
+      console.warn("User not found with email:", userEmail);
+      return false;
+    }
+
+    const purchased = await db
+      .select()
+      .from(userCoursesTable)
+      .where(
+        and(
+          eq(userCoursesTable.user_id, user[0].id),
+          eq(userCoursesTable.course_id, courseId)
+        )
+      );
+
+    return purchased.length > 0;
+  } catch (error) {
+    console.error("Error checking user course purchase:", error);
+    return false;
+  }
+}
+
+export async function getQuizWithQuestionsAndOptions(quizId: number) {
+  // 먼저 quiz 자체를 가져옴
+  const [quiz] = await db
+    .select()
+    .from(quizzesTable)
+    .where(eq(quizzesTable.id, quizId));
+
+  if (!quiz) return null;
+
+  // quiz에 속한 question들을 가져옴
+  const questions = await db
+    .select()
+    .from(quizQuestionsTable)
+    .where(eq(quizQuestionsTable.quiz_id, quizId));
+
+  // 각 question에 대한 옵션들을 가져옴
+  const optionsList = await Promise.all(
+    questions.map((q) =>
+      db.select().from(quizOptions).where(eq(quizOptions.question_id, q.id))
+    )
+  );
+
+  // quiz info + 질문 + 옵션을 함께 리턴
+  return {
+    ...quiz, // 여기 duration 포함
+    questions: questions.map((q, idx) => ({
+      ...q,
+      options: optionsList[idx],
+    })),
+  };
 }

@@ -35,8 +35,6 @@ export default function CourseCard({
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
 
-  const cart = JSON.parse(localStorage.getItem("cart") || "[]");
-
   useEffect(() => {
     if (isPurchased) {
       const getChaptersAndLessons = async () => {

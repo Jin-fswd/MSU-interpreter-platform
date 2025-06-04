@@ -11,9 +11,11 @@ export async function GET(req: NextRequest) {
   try {
     const session = await stripe.checkout.sessions.retrieve(sessionId);
 
-    console.log("session at verifying: ", session);
     if (session.payment_status === "paid") {
-      return NextResponse.json({ success: true });
+      return NextResponse.json({
+        success: true,
+        courses: session.metadata?.course_ids,
+      });
     } else {
       return NextResponse.json({ error: "Not paid" }, { status: 403 });
     }

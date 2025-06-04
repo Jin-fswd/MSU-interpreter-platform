@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import Card from "@/components/ui/Card";
+import CourseCard from "../ui/CourseCard";
 import { Course } from "@/db/schema";
+import { toast } from "sonner"
 
 interface CardWithPurchaseStatus extends Course {
   isPurchased?: boolean;
@@ -15,6 +16,8 @@ interface CardSectionProps {
 export default function CardSection({ cards }: CardSectionProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = Math.ceil(cards.length / 3);
+
+  console.log('cards: ', cards);
 
   // 3개씩 보여주는 슬라이드 페이지네이션
   const getVisibleCards = () => {
@@ -45,6 +48,45 @@ export default function CardSection({ cards }: CardSectionProps) {
 
     return () => clearInterval(interval);
   }, [nextSlide, currentSlide]);
+
+  const handleAddToCart = (id: number, title: string) => {
+    let toastTitle = '';
+    let toastDescription = '';
+
+    const cartRaw = localStorage.getItem("cart");
+    const cartArr: number[] = cartRaw ? JSON.parse(cartRaw) : [];
+
+    const existing = cartArr.includes(id);
+
+    if (existing) {
+      toastTitle = "Already in the cart.";
+      toastDescription = `${title} is already in your cart.`;
+    } else {
+      cartArr.push(id);
+      localStorage.setItem("cart", JSON.stringify(cartArr));
+
+      toastTitle = "Added to the cart.";
+      toastDescription = `${title} has been added to your cart.`;
+
+      toast(toastTitle, {
+        description: toastDescription,
+        action: {
+          label: "Undo",
+          onClick: () => {
+            const updatedCart = cartArr.filter((item) => item !== id);
+            localStorage.setItem("cart", JSON.stringify(updatedCart));
+            toast("Removed from cart", {
+              description: `${title} has been removed from your cart.`,
+            });
+          },
+        },
+      });
+      return;
+    }
+    toast(toastTitle, {
+      description: toastDescription,
+    });
+  };
 
   return (
     <section className="w-full py-16 bg-white">
@@ -89,14 +131,16 @@ export default function CardSection({ cards }: CardSectionProps) {
             >
               <div className="grid grid-cols-1 md:grid-cols-3 gap-8 w-full">
                 {getVisibleCards().map((card) => (
-                  <Card
+                  <CourseCard
                     key={card.id}
                     id={card.id}
                     title={card.title}
                     shortDescription={card.shortDescription}
-                    buttonText={card?.isPurchased ? "Start Learning" : "Add to Cart"}
+                    buttonText="Add to Cart"
+                    isPurchased={card?.isPurchased}
                     price={card.price}
                     imageSrc={card.imageUrl}
+                    handleAddToCart={handleAddToCart}
                   />
                 ))}
               </div>

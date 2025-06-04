@@ -16,6 +16,8 @@ export async function POST(req: NextRequest) {
   const body = await req.text();
   const sig = req.headers.get("stripe-signature")!;
 
+  console.log("hit webhook");
+
   let event: Stripe.Event;
 
   try {

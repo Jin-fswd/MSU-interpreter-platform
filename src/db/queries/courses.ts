@@ -270,6 +270,7 @@ export async function getQuizWithQuestionsAndOptions(quizId: number) {
 }
 
 export async function getCoursesByIds(courseIds: number[]) {
+  console.log(typeof courseIds);
   try {
     const courses = await db
       .select()

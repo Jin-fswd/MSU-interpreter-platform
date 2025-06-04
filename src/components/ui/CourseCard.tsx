@@ -18,7 +18,7 @@ interface CardProps {
   price?: number;
   isPurchased?: boolean;
   isNew?: boolean;
-  handleAddToCart: (id: number, title: string) => void;
+  handleAddToCart?: (id: number, title: string) => void;
 }
 
 export default function CourseCard({
@@ -134,7 +134,7 @@ export default function CourseCard({
                   onClick={(e) => {
                     e.stopPropagation();
                     e.preventDefault();
-                    handleAddToCart(id, title);
+                    handleAddToCart?.(id, title);
                   }}
                   className="flex-1 bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors"
                 >

@@ -20,6 +20,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Not paid" }, { status: 403 });
     }
   } catch (error) {
+    console.error(error);
     return NextResponse.json({ error: "Invalid session" }, { status: 400 });
   }
 }

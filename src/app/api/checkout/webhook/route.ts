@@ -15,9 +15,6 @@ import { eq, sql } from "drizzle-orm";
 export async function POST(req: NextRequest) {
   const body = await req.text();
   const sig = req.headers.get("stripe-signature")!;
-
-  console.log("hit webhook");
-
   let event: Stripe.Event;
 
   try {
@@ -26,8 +23,8 @@ export async function POST(req: NextRequest) {
       sig,
       process.env.STRIPE_WEBHOOK_SECRET!
     );
-  } catch (err: any) {
-    console.error("Webhook signature verification failed.", err.message);
+  } catch (error) {
+    console.error("Webhook signature verification failed.", error);
     return new Response("Webhook Error", { status: 400 });
   }
 

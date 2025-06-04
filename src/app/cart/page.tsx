@@ -22,7 +22,7 @@ export default function CartPage() {
         if (!isAuthenticated && !isLoading) {
             router.push("/api/auth/login");
         }
-    }, [isAuthenticated, isLoading]);
+    }, [isAuthenticated, isLoading, router]);
 
     useEffect(() => {
         const fetchItems = async () => {
@@ -86,12 +86,12 @@ export default function CartPage() {
         return (
             <div className="w-full h-[50vh] flex flex-col justify-center items-center text-black">
                 <h1 className="text-3xl">Your cart is empty</h1>
-                <a
+                <Link
                     href="/courses"
                     className="mt-4 px-4 py-2 bg-[#717F64] text-white rounded-md hover:bg-[#5d6854]"
                 >
                     See Courses
-                </a>
+                </Link>
             </div>
         );
     }
@@ -107,11 +107,13 @@ export default function CartPage() {
                             : items?.map((item: Course) => {
                                 return (
                                     <Link
+                                        key={item.id}
                                         href={`/courses/${item.id}`}
                                     >
                                         <div className="flex gap-4 items-center px-2 py-2 shadow-sm hover:shadow-md">
                                             <img
                                                 src={item.imageUrl}
+                                                alt={`${item.title} course image`}
                                                 width="20%"
                                                 className="rounded-md"
                                             />

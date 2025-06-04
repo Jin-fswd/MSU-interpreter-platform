@@ -17,8 +17,6 @@ export default function CardSection({ cards }: CardSectionProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = Math.ceil(cards.length / 3);
 
-  console.log('cards: ', cards);
-
   // 3개씩 보여주는 슬라이드 페이지네이션
   const getVisibleCards = () => {
     const startIndex = currentSlide * 3;

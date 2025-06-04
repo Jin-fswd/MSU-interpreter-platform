@@ -167,15 +167,26 @@ export default function CourseDetailPage() {
                                     key={lesson.id}
                                     className="p-2 rounded-md border bg-white hover:bg-slate-100"
                                 >
-                                    <Link
-                                        href={`/courses/${courseId}/learn/${chapter.id}?lesson=${lesson.id}`}
-                                        className="flex items-center gap-2"
-                                    >
-                                        <span className="text-sm">
-                                            <FaYoutube />
-                                        </span>
-                                        <span className="text-sm truncate">{lesson.title}</span>
-                                    </Link>
+                                    {hasPurchased ? (
+                                        <Link
+                                            href={`/courses/${courseId}/learn/${chapter.id}?lesson=${lesson.id}`}
+                                            className="flex items-center gap-2"
+                                        >
+                                            <span className="text-sm">
+                                                <FaYoutube />
+                                            </span>
+                                            <span className="text-sm truncate">{lesson.title}</span>
+                                        </Link>
+                                    ) : (
+                                        <div
+                                            className="flex items-center gap-2"
+                                        >
+                                            <span className="text-sm">
+                                                <FaYoutube />
+                                            </span>
+                                            <span className="text-sm truncate">{lesson.title}</span>
+                                        </div>
+                                    )}
                                 </div>
                             ))}
 
@@ -184,19 +195,29 @@ export default function CourseDetailPage() {
                                     key={chapter.quizzes[0].id}
                                     className="p-2 rounded-md border bg-white hover:bg-slate-100"
                                 >
-                                    <Link
-                                        href={`/courses/${courseId}/learn/${chapter.id}?lesson=${chapter.quizzes[0].id}`}
-                                        className="flex items-center gap-2"
-                                    >
-                                        <span className="text-sm">
-                                            <MdQuiz />
-                                        </span>
-                                        <span className="text-sm truncate">Quiz</span>
-                                    </Link>
+                                    {hasPurchased ? (
+                                        <Link
+                                            href={`/courses/${courseId}/learn/${chapter.id}?lesson=${chapter.quizzes[0].id}`}
+                                            className="flex items-center gap-2"
+                                        >
+                                            <span className="text-sm">
+                                                <MdQuiz />
+                                            </span>
+                                            <span className="text-sm truncate">Quiz</span>
+                                        </Link>
+                                    ) : (
+                                        <div
+                                            className="flex items-center gap-2"
+                                        >
+                                            <span className="text-sm">
+                                                <MdQuiz />
+                                            </span>
+                                            <span className="text-sm truncate">Quiz</span>
+                                        </div>
+                                    )}
                                 </div>
                             )}
                         </div>
-
                     </div>
                 ))}
             </div>

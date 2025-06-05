@@ -8,6 +8,7 @@ export const usersTable = pgTable("users", {
   email: text("email").notNull().unique(),
   role: text("role").notNull().default("Customer"),
   posts: integer("posts"),
+  languageSpoken: text("languageSpoken"),
 });
 
 export const userCoursesTable = pgTable("user_courses", {

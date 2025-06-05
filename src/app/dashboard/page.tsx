@@ -5,43 +5,75 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import CourseCard from "../../components/ui/CourseCard";
 import Image from "next/image";
+import Spinner from "../../components/ui/Spinner";
+import UserInfoSkeleton from "../../components/ui/UserInfoSkeleton";
+import CoursesSkeleton from "../../components/ui/CoursesSkeleton";
+import type { Course } from "@/db/schema";
 
-// TODO: Replace with real API data later
-const mockCourses = [
-  {
-    id: 1,
-    title: "React Beginner Course",
-    description: "From React basics to practical use!",
-    imageUrl: "/images/other/alt_img.jpeg",
-  },
-  {
-    id: 2,
-    title: "Mastering TypeScript",
-    description: "Start type-safe development with TS.",
-    imageUrl: "/images/other/alt_img.jpeg",
-  },
-  {
-    id: 3,
-    title: "Mastering TypeScript",
-    description: "Start type-safe development with TS.",
-    imageUrl: "/images/other/alt_img.jpeg",
-  },
+const LANGUAGE_OPTIONS = [
+  "Korean",
+  "Chinese",
+  "Spanish",
+  "French",
+  "German",
+  "Japanese",
+  "Vietnamese",
+  "Other",
 ];
 
 export default function DashboardPage() {
   const { isAuthenticated, user, isLoading } = useKindeBrowserClient();
-  const [courses, setCourses] = useState<any[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [showModal, setShowModal] = useState(false);
+  const [selectedLanguage, setSelectedLanguage] = useState("");
+  const [userInfo, setUserInfo] = useState<{ languageSpoken?: string } | null>(
+    null
+  );
 
   useEffect(() => {
     if (user?.email) {
       fetch(`/api/my-courses?email=${encodeURIComponent(user.email)}`)
         .then((res) => res.json())
         .then((data) => setCourses(data));
+      // 유저 정보 조회
+      fetch(`/api/user-info?email=${encodeURIComponent(user.email)}`)
+        .then((res) => res.json())
+        .then((data) => {
+          setUserInfo(data);
+          if (!data.languageSpoken) setShowModal(true);
+        });
     }
   }, [user?.email]);
 
+  const handleLanguageSubmit = async () => {
+    if (!selectedLanguage || !user?.email) return;
+    await fetch("/api/user-info", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: user.email,
+        languageSpoken: selectedLanguage,
+      }),
+    });
+    setShowModal(false);
+    setUserInfo((prev) => ({ ...prev, languageSpoken: selectedLanguage }));
+  };
+
   if (isLoading) {
-    return <div className="p-8 text-center">Loading...</div>;
+    return (
+      <>
+        <div className="fixed inset-0 flex items-center justify-center z-50">
+          <Spinner />
+        </div>
+        <div className="max-w-5xl mx-auto p-8">
+          <h1 className="text-2xl font-bold mb-6">My Dashboard</h1>
+          <div className="flex flex-col md:flex-row gap-8 items-stretch">
+            <UserInfoSkeleton />
+            <CoursesSkeleton />
+          </div>
+        </div>
+      </>
+    );
   }
 
   if (!isAuthenticated) {
@@ -56,8 +88,43 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-8">
+    <div className="max-w-5xl mx-auto p-8 min-h-screen">
       <h1 className="text-2xl font-bold mb-6">My Dashboard</h1>
+      {/* 언어 선택 모달 */}
+      {showModal && (
+        <div className="fixed inset-0 backdrop-blur-sm bg-transparent flex items-center justify-center z-50">
+          <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
+            <h2 className="text-xl font-bold mb-4">
+              Which language do you speak besides English?
+            </h2>
+            <select
+              className="w-full border rounded p-2 mb-4"
+              value={selectedLanguage}
+              onChange={(e) => setSelectedLanguage(e.target.value)}
+            >
+              <option value="">Select a language</option>
+              {LANGUAGE_OPTIONS.map((lang) => (
+                <option key={lang} value={lang}>
+                  {lang}
+                </option>
+              ))}
+            </select>
+            <button
+              className="bg-[#717f64] text-white px-6 py-2 rounded font-semibold w-full mb-2"
+              onClick={handleLanguageSubmit}
+              disabled={!selectedLanguage}
+            >
+              Save
+            </button>
+            <button
+              className="bg-gray-200 text-gray-700 px-6 py-2 rounded font-semibold w-full"
+              onClick={() => setShowModal(false)}
+            >
+              Add later
+            </button>
+          </div>
+        </div>
+      )}
       <div className="flex flex-col md:flex-row gap-8 items-stretch">
         {/* User Info */}
         <div className="md:w-1/3 w-full md:mb-0 mb-8 p-6 bg-white rounded-2xl shadow flex flex-col items-center border border-gray-200">
@@ -111,6 +178,12 @@ export default function DashboardPage() {
             </svg>
             <span className="text-sm">{user?.email}</span>
           </div>
+          {userInfo?.languageSpoken && (
+            <div className="mt-4 text-sm text-gray-600">
+              <span className="font-semibold">Language Spoken:</span>{" "}
+              {userInfo.languageSpoken}
+            </div>
+          )}
         </div>
         {/* My Courses */}
         <div className="md:w-2/3 w-full">
@@ -133,6 +206,14 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
+      </div>
+      {/* 모든 카드 아래, 대시보드 하단에 버튼 */}
+      <div className="w-full mt-8 flex justify-start">
+        <Link href="/dashboard/payment-history">
+          <button className="bg-[#717f64] text-white px-4 py-2 rounded font-semibold shadow hover:bg-[#5F6A52] transition-colors">
+            Payment History
+          </button>
+        </Link>
       </div>
     </div>
   );

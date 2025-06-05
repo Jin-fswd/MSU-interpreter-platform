@@ -16,6 +16,15 @@ export default function Header() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated, user } = useKindeBrowserClient();
+  const [userRole, setUserRole] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (user?.email) {
+      fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`)
+        .then((res) => res.json())
+        .then((data) => setUserRole(data.role));
+    }
+  }, [user?.email]);
 
   // 드롭다운 외부 클릭 시 닫기
   useEffect(() => {
@@ -128,6 +137,15 @@ export default function Header() {
               </button>
               {dropdownOpen && (
                 <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+                  {userRole === "admin" && (
+                    <Link
+                      href="/admin"
+                      className="block px-4 py-2 text-gray-700 hover:bg-gray-100"
+                      onClick={() => setDropdownOpen(false)}
+                    >
+                      Admin Page
+                    </Link>
+                  )}
                   <Link
                     href="/dashboard"
                     className="block px-4 py-2 text-gray-700 hover:bg-gray-100"
@@ -232,6 +250,15 @@ export default function Header() {
                   </button>
                   {dropdownOpen && (
                     <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
+                      {userRole === "admin" && (
+                        <Link
+                          href="/admin"
+                          className="block px-4 py-2 text-gray-700 hover:bg-gray-100"
+                          onClick={() => setDropdownOpen(false)}
+                        >
+                          Admin Page
+                        </Link>
+                      )}
                       <Link
                         href="/dashboard"
                         className="block px-4 py-2 text-gray-700 hover:bg-gray-100"

@@ -9,6 +9,7 @@ import {
   LogoutLink,
 } from "@kinde-oss/kinde-auth-nextjs/components";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
+import { FaCartShopping } from "react-icons/fa6";
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -192,6 +193,17 @@ export default function Header() {
                   Contact Us
                 </Link>
               </li>
+              {isAuthenticated && (
+                <li>
+                  <Link
+                    href="/cart"
+                    className="flex items-center gap-2 text-[#3a3a5a] hover:text-[#6b7280]"
+                  >
+                    <FaCartShopping className="text-lg" />
+                    <span>Cart</span>
+                  </Link>
+                </li>
+              )}
             </ul>
             <div className="flex items-center justify-between">
               {isAuthenticated ? (

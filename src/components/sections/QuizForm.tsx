@@ -267,7 +267,7 @@ export default function QuizForm({
                     name="Pass_Score"
                     type="number"
                     placeholder="Pass Score"
-                    value={chapter.pass_score}
+                    value={chapter.pass_score || 0}
                     onChange={(e) => {
                         const updated = {
                             ...chapter,

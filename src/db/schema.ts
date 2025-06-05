@@ -143,6 +143,13 @@ export const userAnswersTable = pgTable("user_answers", {
 export const stripeLogsTable = pgTable("stripe_logs", {
   id: serial("id").primaryKey().notNull(),
   event_id: text("event_id").notNull(),
+  user_id: integer("user_id")
+    .references(() => usersTable.id)
+    .notNull(),
+  course_id: integer("course_id")
+    .references(() => coursesTable.id)
+    .notNull(),
+  amount: real("amount").notNull(),
   event_type: text("event_type").notNull(),
   payload: text("payload").notNull(),
   createdAt: text("createdAt")

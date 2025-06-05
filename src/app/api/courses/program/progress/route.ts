@@ -25,9 +25,6 @@ export async function POST(req: Request) {
         )
       );
 
-    console.log(progress);
-    console.log(progress.length);
-
     if (progress.length >= 0) {
       console.log("hit");
       return new Response(

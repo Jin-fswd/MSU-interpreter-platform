@@ -10,10 +10,6 @@ interface Item {
 export async function POST(req: NextRequest) {
   const { items, user_email } = await req.json();
 
-  console.log("from creating session router: ");
-  console.log(items);
-  console.log(user_email);
-
   try {
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],

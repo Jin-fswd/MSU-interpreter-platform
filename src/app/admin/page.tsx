@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Spinner from "@/components/ui/Spinner";
+import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
+import { useRouter } from "next/navigation";
 
 const MENU = [
   { key: "users", label: "User Management" },
@@ -12,8 +15,90 @@ const MENU = [
   { key: "instructors", label: "Instructor Management" },
 ];
 
+const ROLE_OPTIONS = ["admin", "instructor", "customer"];
+
+type User = {
+  id: number;
+  username: string;
+  name: string | null;
+  email: string;
+  role: string;
+};
+
+function UserSkeleton() {
+  return (
+    <tr className="border-t animate-pulse">
+      <td className="px-4 py-2">
+        <div className="h-4 w-24 bg-gray-200 rounded" />
+      </td>
+      <td className="px-4 py-2">
+        <div className="h-4 w-32 bg-gray-200 rounded" />
+      </td>
+      <td className="px-4 py-2">
+        <div className="h-4 w-16 bg-gray-200 rounded" />
+      </td>
+      <td className="px-4 py-2">
+        <div className="h-4 w-12 bg-gray-200 rounded" />
+      </td>
+    </tr>
+  );
+}
+
 export default function AdminPage() {
+  const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
+  const [userRole, setUserRole] = useState<string | null>(null);
+  const router = useRouter();
   const [selected, setSelected] = useState("users");
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [courses, setCourses] = useState([]);
+
+  useEffect(() => {
+    if (!isLoading) {
+      if (!isAuthenticated) {
+        router.replace("/api/auth/login"); // 로그인 페이지로 이동
+        return;
+      }
+      if (user?.email) {
+        fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`)
+          .then((res) => res.json())
+          .then((data) => {
+            setUserRole(data.role);
+            if (data.role !== "admin") {
+              router.replace("/"); // 또는 "/dashboard"
+            }
+          });
+      }
+    }
+  }, [isLoading, isAuthenticated, user?.email, router]);
+
+  useEffect(() => {
+    if (selected === "users") {
+      setLoading(true);
+      fetch("/api/admin/users")
+        .then((res) => res.json())
+        .then((data) => {
+          setUsers(data);
+          setLoading(false);
+        });
+    }
+  }, [selected]);
+
+  useEffect(() => {
+    if (user?.email) {
+      fetch(`/api/my-courses?email=${encodeURIComponent(user.email)}`)
+        .then((res) => res.json())
+        .then((data) => setCourses(data));
+    }
+  }, [user?.email]);
+
+  if (isLoading || userRole === null) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Spinner />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex bg-gray-50">
@@ -46,7 +131,74 @@ export default function AdminPage() {
         {selected === "users" && (
           <div>
             <h1 className="text-2xl font-bold mb-4">User Management</h1>
-            <p className="text-gray-600">Manage users here.</p>
+            <div className="relative">
+              {/* 스켈레톤 테이블 */}
+              <div className="overflow-x-auto w-full">
+                <table className="min-w-full border border-gray-200 rounded-lg">
+                  <thead>
+                    <tr className="bg-gray-100">
+                      <th className="px-4 py-2 text-left">Name</th>
+                      <th className="px-4 py-2 text-left">Email</th>
+                      <th className="px-4 py-2 text-left">Role</th>
+                      <th className="px-4 py-2 text-left">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {loading
+                      ? [...Array(5)].map((_, i) => <UserSkeleton key={i} />)
+                      : users.map((user) => (
+                          <tr key={user.id} className="border-t">
+                            <td className="px-4 py-2">{user.name}</td>
+                            <td className="px-4 py-2">{user.email}</td>
+                            <td className="px-4 py-2">
+                              <select
+                                value={user.role}
+                                onChange={async (e) => {
+                                  const newRole = e.target.value;
+                                  // 서버에 PATCH 요청
+                                  await fetch(`/api/admin/users`, {
+                                    method: "PATCH",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                      id: user.id,
+                                      role: newRole,
+                                    }),
+                                  });
+                                  // users 상태 갱신
+                                  setUsers((prev) =>
+                                    prev.map((u) =>
+                                      u.id === user.id
+                                        ? { ...u, role: newRole }
+                                        : u
+                                    )
+                                  );
+                                }}
+                                className="border rounded px-2 py-1"
+                              >
+                                {ROLE_OPTIONS.map((role) => (
+                                  <option key={role} value={role}>
+                                    {role}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-4 py-2">
+                              {/* Actions 버튼 등 */}
+                            </td>
+                          </tr>
+                        ))}
+                  </tbody>
+                </table>
+              </div>
+              {/* 스피너 오버레이 */}
+              {loading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
+                  <Spinner />
+                </div>
+              )}
+            </div>
           </div>
         )}
         {selected === "register-course" && (

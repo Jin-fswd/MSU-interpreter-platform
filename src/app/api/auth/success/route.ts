@@ -1,7 +1,7 @@
 // 파일: app/api/auth/success/route.ts
 import { getKindeServerSession } from "@kinde-oss/kinde-auth-nextjs/server";
 import { db } from "@/lib/db";
-import { usersTable } from "@/db/schema";
+import { usersTable, rolesTable } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 
@@ -29,10 +29,18 @@ export const GET = async () => {
 
     // 없으면 새로 저장
     if (existing.length === 0) {
+      // rolesTable에서 'customer' id 조회
+      const customerRole = await db
+        .select()
+        .from(rolesTable)
+        .where(eq(rolesTable.name, "customer"));
+      const customerRoleId = customerRole[0]?.id;
       await db.insert(usersTable).values({
         username: user.email.split("@")[0],
-        name: user.given_name || null,
+        firstname: user.given_name || null,
+        lastname: user.family_name || null,
         email: user.email,
+        role_id: customerRoleId,
       });
       console.log("✅ 유저 DB 저장 성공");
     }

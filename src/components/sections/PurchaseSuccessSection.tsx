@@ -8,6 +8,7 @@ import { getCoursesByIds } from "@/db/queries/courses";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import React from "react";
+import Image from "next/image";
 
 export default function PurchaseSuccessSection() {
   const searchParams = useSearchParams();
@@ -41,7 +42,7 @@ export default function PurchaseSuccessSection() {
     };
 
     validateSession();
-  }, [sessionId]);
+  }, [sessionId, router]);
 
   return (
     <div className="flex flex-col gap-4 justify-center items-center py-20">
@@ -88,9 +89,9 @@ export default function PurchaseSuccessSection() {
                     href={`/courses/${course.id}`}
                     className="flex flex-row gap-6 justify-between items-center px-3 py-3 rounded-sm hover:bg-[#F0F2EF] border border-transparent hover:border-gray-300 transition"
                   >
-                    <img
-                      width="15%"
-                      height="15%"
+                    <Image
+                      width={80}
+                      height={80}
                       src={course.imageUrl}
                       alt={`${course.title} course image`}
                       className="rounded-md"

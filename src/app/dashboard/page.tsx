@@ -65,10 +65,13 @@ export default function DashboardPage() {
     return url.includes("d=blank") || url.includes("d=identicon");
   };
   const getInitial = () => {
+    // user 타입 확장: firstname, username이 있을 수 있음
+    type ExtendedUser = typeof user & { firstname?: string; username?: string };
+    const extendedUser = user as ExtendedUser;
     return (
       user?.given_name?.[0]?.toUpperCase() ||
-      (user && (user as any).firstname?.[0]?.toUpperCase()) ||
-      (user && (user as any).username?.[0]?.toUpperCase()) ||
+      extendedUser.firstname?.[0]?.toUpperCase() ||
+      extendedUser.username?.[0]?.toUpperCase() ||
       user?.email?.[0]?.toUpperCase() ||
       "U"
     );

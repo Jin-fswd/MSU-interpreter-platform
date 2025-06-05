@@ -59,6 +59,21 @@ export default function DashboardPage() {
     setUserInfo((prev) => ({ ...prev, languageSpoken: selectedLanguage }));
   };
 
+  // Gravatar blank/identicon 등 기본 이미지는 이니셜로 대체
+  const isBlankPicture = (url?: string | null) => {
+    if (!url) return true;
+    return url.includes("d=blank") || url.includes("d=identicon");
+  };
+  const getInitial = () => {
+    return (
+      user?.given_name?.[0]?.toUpperCase() ||
+      (user && (user as any).firstname?.[0]?.toUpperCase()) ||
+      (user && (user as any).username?.[0]?.toUpperCase()) ||
+      user?.email?.[0]?.toUpperCase() ||
+      "U"
+    );
+  };
+
   if (isLoading) {
     return (
       <>
@@ -129,7 +144,11 @@ export default function DashboardPage() {
         {/* User Info */}
         <div className="md:w-1/3 w-full md:mb-0 mb-8 p-6 bg-white rounded-2xl shadow flex flex-col items-center border border-gray-200">
           {/* 프로필 이미지/이니셜 */}
-          {user?.picture ? (
+          {!user?.picture || isBlankPicture(user.picture) ? (
+            <div className="w-24 h-24 rounded-full mb-4 bg-[#717f64] flex items-center justify-center text-4xl font-bold text-white border-4 border-blue-200 shadow">
+              {getInitial()}
+            </div>
+          ) : (
             <Image
               src={user.picture}
               alt="Profile"
@@ -137,10 +156,6 @@ export default function DashboardPage() {
               height={96}
               className="w-24 h-24 rounded-full mb-4 object-cover border-4 border-blue-200 shadow"
             />
-          ) : (
-            <div className="w-24 h-24 rounded-full mb-4 bg-blue-400 flex items-center justify-center text-4xl font-bold text-white border-4 border-blue-200 shadow">
-              {user?.given_name?.[0]?.toUpperCase() || "U"}
-            </div>
           )}
           <div className="font-semibold text-xl mb-1 text-gray-800">
             My Information

@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
       "i3.ytimg.com",
       "i4.ytimg.com",
       "lh3.googleusercontent.com",
+      "gravatar.com",
     ],
   },
   // 환경 변수 설정

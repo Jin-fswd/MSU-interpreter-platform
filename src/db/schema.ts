@@ -1,12 +1,20 @@
 import { sql } from "drizzle-orm";
 import { integer, pgTable, text, real, serial } from "drizzle-orm/pg-core";
 
+export const rolesTable = pgTable("roles", {
+  id: serial("id").primaryKey().notNull(),
+  name: text("name").notNull().unique(),
+});
+
 export const usersTable = pgTable("users", {
   id: serial("id").primaryKey().notNull(),
   username: text("username").notNull(),
-  name: text("name"),
+  firstname: text("firstname"),
+  lastname: text("lastname"),
   email: text("email").notNull().unique(),
-  role: text("role").notNull().default("Customer"),
+  role_id: integer("role_id")
+    .references(() => rolesTable.id)
+    .notNull(),
   posts: integer("posts"),
   languageSpoken: text("languageSpoken"),
 });

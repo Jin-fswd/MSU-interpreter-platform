@@ -22,7 +22,9 @@ export default function Header() {
     if (user?.email) {
       fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`)
         .then((res) => res.json())
-        .then((data) => setUserRole(data.role));
+        .then((data) => {
+          setUserRole(data.role);
+        });
     }
   }, [user?.email]);
 
@@ -137,7 +139,7 @@ export default function Header() {
               </button>
               {dropdownOpen && (
                 <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
-                  {userRole === "admin" && (
+                  {userRole && userRole.toLowerCase() === "admin" && (
                     <Link
                       href="/admin"
                       className="block px-4 py-2 text-gray-700 hover:bg-gray-100"
@@ -250,7 +252,7 @@ export default function Header() {
                   </button>
                   {dropdownOpen && (
                     <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
-                      {userRole === "admin" && (
+                      {userRole && userRole.toLowerCase() === "1" && (
                         <Link
                           href="/admin"
                           className="block px-4 py-2 text-gray-700 hover:bg-gray-100"

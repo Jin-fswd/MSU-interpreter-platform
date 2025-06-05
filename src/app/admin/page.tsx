@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Spinner from "@/components/ui/Spinner";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useRouter } from "next/navigation";
+import AddCourse from "@/components/sections/AddCourseSection";
 
 const MENU = [
   { key: "users", label: "User Management" },
@@ -22,8 +23,14 @@ type User = {
   username: string;
   name: string | null;
   email: string;
-  role: string;
+  role_id: number;
+  roleName: string;
+  firstname: string;
+  lastname: string;
+  [key: string]: any;
 };
+
+type Role = { id: number; name: string };
 
 function UserSkeleton() {
   return (
@@ -52,6 +59,9 @@ export default function AdminPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
   const [courses, setCourses] = useState([]);
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [sortKey, setSortKey] = useState<string>("id");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
   useEffect(() => {
     if (!isLoading) {
@@ -81,6 +91,9 @@ export default function AdminPage() {
           setUsers(data);
           setLoading(false);
         });
+      fetch("/api/roles")
+        .then((res) => res.json())
+        .then((data) => setRoles(data));
     }
   }, [selected]);
 
@@ -91,6 +104,26 @@ export default function AdminPage() {
         .then((data) => setCourses(data));
     }
   }, [user?.email]);
+
+  function handleSort(key: string) {
+    if (sortKey === key) {
+      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortOrder("asc");
+    }
+  }
+
+  const sortedUsers = [...users].sort((a, b) => {
+    const aValue = a[sortKey] ?? "";
+    const bValue = b[sortKey] ?? "";
+    if (typeof aValue === "number" && typeof bValue === "number") {
+      return sortOrder === "asc" ? aValue - bValue : bValue - aValue;
+    }
+    return sortOrder === "asc"
+      ? String(aValue).localeCompare(String(bValue))
+      : String(bValue).localeCompare(String(aValue));
+  });
 
   if (isLoading || userRole === null) {
     return (
@@ -137,25 +170,62 @@ export default function AdminPage() {
                 <table className="min-w-full border border-gray-200 rounded-lg">
                   <thead>
                     <tr className="bg-gray-100">
-                      <th className="px-4 py-2 text-left">Name</th>
-                      <th className="px-4 py-2 text-left">Email</th>
-                      <th className="px-4 py-2 text-left">Role</th>
+                      <th
+                        className="px-4 py-2 text-left cursor-pointer"
+                        onClick={() => handleSort("id")}
+                      >
+                        ID{" "}
+                        {sortKey === "id" && (sortOrder === "asc" ? "▲" : "▼")}
+                      </th>
+                      <th
+                        className="px-4 py-2 text-left cursor-pointer"
+                        onClick={() => handleSort("firstname")}
+                      >
+                        First Name{" "}
+                        {sortKey === "firstname" &&
+                          (sortOrder === "asc" ? "▲" : "▼")}
+                      </th>
+                      <th
+                        className="px-4 py-2 text-left cursor-pointer"
+                        onClick={() => handleSort("lastname")}
+                      >
+                        Last Name{" "}
+                        {sortKey === "lastname" &&
+                          (sortOrder === "asc" ? "▲" : "▼")}
+                      </th>
+                      <th
+                        className="px-4 py-2 text-left cursor-pointer"
+                        onClick={() => handleSort("email")}
+                      >
+                        Email{" "}
+                        {sortKey === "email" &&
+                          (sortOrder === "asc" ? "▲" : "▼")}
+                      </th>
+                      <th
+                        className="px-4 py-2 text-left cursor-pointer"
+                        onClick={() => handleSort("roleName")}
+                      >
+                        Role{" "}
+                        {sortKey === "roleName" &&
+                          (sortOrder === "asc" ? "▲" : "▼")}
+                      </th>
                       <th className="px-4 py-2 text-left">Actions</th>
                     </tr>
                   </thead>
                   <tbody>
                     {loading
                       ? [...Array(5)].map((_, i) => <UserSkeleton key={i} />)
-                      : users.map((user) => (
+                      : sortedUsers.map((user) => (
                           <tr key={user.id} className="border-t">
-                            <td className="px-4 py-2">{user.name}</td>
+                            <td className="px-4 py-2">{user.id}</td>
+                            <td className="px-4 py-2">{user.firstname}</td>
+                            <td className="px-4 py-2">{user.lastname}</td>
                             <td className="px-4 py-2">{user.email}</td>
                             <td className="px-4 py-2">
                               <select
-                                value={user.role}
+                                value={user.role_id}
                                 onChange={async (e) => {
-                                  const newRole = e.target.value;
-                                  // 서버에 PATCH 요청
+                                  const newRoleId = Number(e.target.value);
                                   await fetch(`/api/admin/users`, {
                                     method: "PATCH",
                                     headers: {
@@ -163,29 +233,42 @@ export default function AdminPage() {
                                     },
                                     body: JSON.stringify({
                                       id: user.id,
-                                      role: newRole,
+                                      role_id: newRoleId,
                                     }),
                                   });
-                                  // users 상태 갱신
                                   setUsers((prev) =>
                                     prev.map((u) =>
                                       u.id === user.id
-                                        ? { ...u, role: newRole }
+                                        ? {
+                                            ...u,
+                                            role_id: newRoleId,
+                                            roleName:
+                                              roles.find(
+                                                (r) => r.id === newRoleId
+                                              )?.name || u.roleName,
+                                          }
                                         : u
                                     )
                                   );
                                 }}
                                 className="border rounded px-2 py-1"
                               >
-                                {ROLE_OPTIONS.map((role) => (
-                                  <option key={role} value={role}>
-                                    {role}
+                                {roles.map((role) => (
+                                  <option key={role.id} value={role.id}>
+                                    {role.name}
                                   </option>
                                 ))}
                               </select>
                             </td>
                             <td className="px-4 py-2">
-                              {/* Actions 버튼 등 */}
+                              <button
+                                className="px-3 py-1 bg-[#717f64] text-white rounded hover:bg-[#5F6A52] transition"
+                                onClick={() => {
+                                  console.log("User detail:", user);
+                                }}
+                              >
+                                Detail
+                              </button>
                             </td>
                           </tr>
                         ))}
@@ -203,8 +286,7 @@ export default function AdminPage() {
         )}
         {selected === "register-course" && (
           <div>
-            <h1 className="text-2xl font-bold mb-4">Course Registration</h1>
-            <p className="text-gray-600">Register a new course here.</p>
+            <AddCourse />
           </div>
         )}
         {selected === "courses" && (

@@ -8,167 +8,169 @@ import { Course } from "@/db/schema";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import CartItemSkeleton from "@/components/sections/CartItemSkeleton";
+import Image from "next/image";
 
 export default function CartPage() {
-    const [items, setItems] = useState<Course[] | null>(null);
-    const [totalPrice, setTotalPrice] = useState<number>(0);
-    const [isFetchingData, setIsFetchingData] = useState(true);
-    const [isProcessing, setIsProcessing] = useState(false);
-    const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
-    const router = useRouter();
+  const [items, setItems] = useState<Course[] | null>(null);
+  const [totalPrice, setTotalPrice] = useState<number>(0);
+  const [isFetchingData, setIsFetchingData] = useState(true);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
+  const router = useRouter();
 
-    useEffect(() => {
-        if (!isAuthenticated && !isLoading) {
-            router.push("/api/auth/login");
-        }
-    }, [isAuthenticated, isLoading, router]);
-
-    useEffect(() => {
-        const fetchItems = async () => {
-            try {
-                const cart = localStorage.getItem("cart");
-                if (cart) {
-                    const cartArr = JSON.parse(cart);
-                    const items = await getCoursesByIds(cartArr);
-
-                    const total = items.reduce((sum, item) => sum + item.price, 0);
-                    setTotalPrice(Number(total.toFixed(2)));
-
-                    setItems(items);
-                }
-            } catch (error) {
-                console.error(error);
-            } finally {
-                setIsFetchingData(false);
-            }
-        };
-
-        fetchItems();
-    }, []);
-
-
-    const handleCartItemDelete = (id: number) => {
-        const cartArr = JSON.parse(localStorage.getItem("cart")!);
-        const updatedCart = cartArr.filter((item: number) => item !== id);
-        localStorage.setItem("cart", JSON.stringify(updatedCart));
-        setItems((prev) => {
-            if (!prev) return null;
-            return prev.filter((item) => item.id !== id);
-        });
+  useEffect(() => {
+    if (!isAuthenticated && !isLoading) {
+      router.push("/api/auth/login");
     }
+  }, [isAuthenticated, isLoading, router]);
 
-    const handleCheckout = async () => {
-        setIsProcessing(true);
-        const res = await fetch("/api/checkout/create-checkout-session", {
-            method: "POST",
-            body: JSON.stringify({
-                items: items?.map((item) => ({
-                    id: item.id,
-                    title: item.title,
-                    price: item.price,
-                })),
-                user_email: user?.email,
-            }),
-            headers: {
-                "Content-Type": "application/json",
-            },
-        });
+  useEffect(() => {
+    const fetchItems = async () => {
+      try {
+        const cart = localStorage.getItem("cart");
+        if (cart) {
+          const cartArr = JSON.parse(cart);
+          const items = await getCoursesByIds(cartArr);
 
-        const data = await res.json();
-        setIsProcessing(false);
-        if (data.url) {
-            window.location.href = data.url;
+          const total = items.reduce((sum, item) => sum + item.price, 0);
+          setTotalPrice(Number(total.toFixed(2)));
+
+          setItems(items);
         }
+      } catch (error) {
+        console.error(error);
+      } finally {
+        setIsFetchingData(false);
+      }
     };
 
-    if (items === null) {
-        return (
-            <div className="w-full h-[50vh] flex flex-col justify-center items-center text-black">
-                <h1 className="text-3xl">Your cart is empty</h1>
-                <Link
-                    href="/courses"
-                    className="mt-4 px-4 py-2 bg-[#717F64] text-white rounded-md hover:bg-[#5d6854]"
-                >
-                    See Courses
-                </Link>
-            </div>
-        );
+    fetchItems();
+  }, []);
+
+  const handleCartItemDelete = (id: number) => {
+    const cartArr = JSON.parse(localStorage.getItem("cart")!);
+    const updatedCart = cartArr.filter((item: number) => item !== id);
+    localStorage.setItem("cart", JSON.stringify(updatedCart));
+    setItems((prev) => {
+      if (!prev) return null;
+      return prev.filter((item) => item.id !== id);
+    });
+  };
+
+  const handleCheckout = async () => {
+    setIsProcessing(true);
+    const res = await fetch("/api/checkout/create-checkout-session", {
+      method: "POST",
+      body: JSON.stringify({
+        items: items?.map((item) => ({
+          id: item.id,
+          title: item.title,
+          price: item.price,
+        })),
+        user_email: user?.email,
+      }),
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    const data = await res.json();
+    setIsProcessing(false);
+    if (data.url) {
+      window.location.href = data.url;
     }
+  };
 
+  if (items === null) {
     return (
-        <div className="flex flex-col md:flex-row max-w-6xl mx-auto px-4 py-4 text-black">
-            <aside className="flex flex-col w-full px-3 py-3 md:w-3/4 max-h-screen md:max-h-screen overflow-y-auto">
-                <div>
-                    <h1 className="text-2xl font-bold mb-4">Your Cart</h1>
-                    <div className="flex flex-col gap-4">
-                        {isFetchingData
-                            ? Array.from({ length: 3 }).map((_, i) => <CartItemSkeleton key={i} />)
-                            : items?.map((item: Course) => {
-                                return (
-                                    <Link
-                                        key={item.id}
-                                        href={`/courses/${item.id}`}
-                                    >
-                                        <div className="flex gap-4 items-center px-2 py-2 shadow-sm hover:shadow-md">
-                                            <img
-                                                src={item.imageUrl}
-                                                alt={`${item.title} course image`}
-                                                width="20%"
-                                                className="rounded-md"
-                                            />
-                                            <div className="flex items-center gap-6 justify-between w-full">
-                                                <div>
-                                                    <h2 className="text-2xl font-semibold">{item.title}</h2>
-                                                    <p>{item.shortDescription}...</p>
-                                                    <button
-                                                        className="text-[#717F64] text-sm mt-4 hover:underline"
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            e.preventDefault();
-                                                            handleCartItemDelete(item.id)
-                                                        }}
-                                                    >
-                                                        Delete
-                                                    </button>
-                                                </div>
-                                                <p className="text-lg font-semibold mr-2">${item.price}</p>
-                                            </div>
-                                        </div>
-                                    </Link>
-                                );
-                            })}
-                    </div>
-                </div>
-            </aside>
-            <aside className="flex flex-col w-full px-3 py-3 md:w-1/4 max-h-screen md:max-h-screen overflow-y-auto">
-                <div>
-                    <h1 className="text-2xl font-bold mb-4">Summary</h1>
-
-                    {isFetchingData ? (
-                        <div className="flex flex-col gap-3 w-full shadow-sm px-3 py-3">
-                            <Skeleton className="h-6 w-3/4" />
-                            <Skeleton className="h-10 w-full rounded-xl" />
-                        </div>
-                    ) : (
-                        <div className="flex flex-col gap-3 w-full shadow-sm px-3 py-3">
-                            <h3 className="text-lg">
-                                Subtotal ({items?.length} items):
-                                <span className="font-semibold">
-                                    ${totalPrice}
-                                </span>
-                            </h3>
-                            <button
-                                type="submit"
-                                className="bg-[#717F64] text-white px-3 py-3 rounded-xl"
-                                onClick={handleCheckout}
-                                disabled={isProcessing}
-                            >
-                                {isProcessing ? "Processing..." : "Proceed to Checkout"}
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </aside>
-        </div >
+      <div className="w-full h-[50vh] flex flex-col justify-center items-center text-black">
+        <h1 className="text-3xl">Your cart is empty</h1>
+        <Link
+          href="/courses"
+          className="mt-4 px-4 py-2 bg-[#717F64] text-white rounded-md hover:bg-[#5d6854]"
+        >
+          See Courses
+        </Link>
+      </div>
     );
+  }
+
+  return (
+    <div className="flex flex-col md:flex-row max-w-6xl mx-auto px-4 py-4 text-black">
+      <aside className="flex flex-col w-full px-3 py-3 md:w-3/4 max-h-screen md:max-h-screen overflow-y-auto">
+        <div>
+          <h1 className="text-2xl font-bold mb-4">Your Cart</h1>
+          <div className="flex flex-col gap-4">
+            {isFetchingData
+              ? Array.from({ length: 3 }).map((_, i) => (
+                  <CartItemSkeleton key={i} />
+                ))
+              : items?.map((item: Course) => {
+                  return (
+                    <Link key={item.id} href={`/courses/${item.id}`}>
+                      <div className="flex gap-4 items-center px-2 py-2 shadow-sm hover:shadow-md">
+                        <Image
+                          src={item.imageUrl}
+                          alt={`${item.title} course image`}
+                          width={80}
+                          height={80}
+                          className="rounded-md"
+                        />
+                        <div className="flex items-center gap-6 justify-between w-full">
+                          <div>
+                            <h2 className="text-2xl font-semibold">
+                              {item.title}
+                            </h2>
+                            <p>{item.shortDescription}...</p>
+                            <button
+                              className="text-[#717F64] text-sm mt-4 hover:underline"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                e.preventDefault();
+                                handleCartItemDelete(item.id);
+                              }}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                          <p className="text-lg font-semibold mr-2">
+                            ${item.price}
+                          </p>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })}
+          </div>
+        </div>
+      </aside>
+      <aside className="flex flex-col w-full px-3 py-3 md:w-1/4 max-h-screen md:max-h-screen overflow-y-auto">
+        <div>
+          <h1 className="text-2xl font-bold mb-4">Summary</h1>
+
+          {isFetchingData ? (
+            <div className="flex flex-col gap-3 w-full shadow-sm px-3 py-3">
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-10 w-full rounded-xl" />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-3 w-full shadow-sm px-3 py-3">
+              <h3 className="text-lg">
+                Subtotal ({items?.length} items):
+                <span className="font-semibold">${totalPrice}</span>
+              </h3>
+              <button
+                type="submit"
+                className="bg-[#717F64] text-white px-3 py-3 rounded-xl"
+                onClick={handleCheckout}
+                disabled={isProcessing}
+              >
+                {isProcessing ? "Processing..." : "Proceed to Checkout"}
+              </button>
+            </div>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
 }

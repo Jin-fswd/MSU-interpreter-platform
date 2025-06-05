@@ -14,8 +14,7 @@ async function migrateUserRoles() {
   // (role 컬럼이 이미 삭제된 경우, 아래 코드는 usersTable의 role_id만 업데이트)
   const users = await db.select().from(usersTable);
   for (const user of users) {
-    // role 컬럼이 남아있다면 user.role, 아니면 기본값 'customer'로 처리
-    // @ts-ignore
+    // @ts-expect-error: user.role은 마이그레이션 호환성 때문에 임시로 허용
     const roleName = (user.role || "customer").toLowerCase();
     const role_id = roleMap[roleName] || roleMap["customer"];
     await db

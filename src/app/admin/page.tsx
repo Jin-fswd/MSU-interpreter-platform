@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useState, useEffect } from "react";
 import Spinner from "@/components/ui/Spinner";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
@@ -16,18 +15,15 @@ const MENU = [
   { key: "instructors", label: "Instructor Management" },
 ];
 
-const ROLE_OPTIONS = ["admin", "instructor", "customer"];
-
 type User = {
   id: number;
   username: string;
-  name: string | null;
+  firstname: string;
+  lastname: string;
   email: string;
   role_id: number;
   roleName: string;
-  firstname: string;
-  lastname: string;
-  [key: string]: any;
+  [key: string]: string | number;
 };
 
 type Role = { id: number; name: string };
@@ -58,7 +54,6 @@ export default function AdminPage() {
   const [selected, setSelected] = useState("users");
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
-  const [courses, setCourses] = useState([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [sortKey, setSortKey] = useState<string>("id");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
@@ -96,14 +91,6 @@ export default function AdminPage() {
         .then((data) => setRoles(data));
     }
   }, [selected]);
-
-  useEffect(() => {
-    if (user?.email) {
-      fetch(`/api/my-courses?email=${encodeURIComponent(user.email)}`)
-        .then((res) => res.json())
-        .then((data) => setCourses(data));
-    }
-  }, [user?.email]);
 
   function handleSort(key: string) {
     if (sortKey === key) {

@@ -1,4 +1,4 @@
-import { stripe } from "@/lib/\bstripe";
+import { stripe } from "@/lib/stripe";
 import { NextRequest, NextResponse } from "next/server";
 
 interface Item {

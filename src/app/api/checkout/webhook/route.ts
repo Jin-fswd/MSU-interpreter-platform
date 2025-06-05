@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import Stripe from "stripe";
-import { stripe } from "@/lib/\bstripe";
+import { stripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
 import {
   stripeLogsTable,

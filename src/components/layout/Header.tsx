@@ -107,6 +107,12 @@ export default function Header() {
         <div className="hidden lg:flex items-center gap-3 justify-end">
           {isAuthenticated ? (
             <div className="flex items-center gap-3 relative" ref={dropdownRef}>
+              <Link
+                href="/cart"
+                className="relative group hover:bg-gray-200 px-1.5 py-1.5 rounded-md"
+              >
+                <FaCartShopping className="text-xl text-black" />
+              </Link>
               <button
                 className="focus:outline-none"
                 onClick={() => setDropdownOpen((prev) => !prev)}

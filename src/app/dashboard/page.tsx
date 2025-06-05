@@ -30,14 +30,15 @@ const mockCourses = [
 
 export default function DashboardPage() {
   const { isAuthenticated, user, isLoading } = useKindeBrowserClient();
-  const [courses] = useState(mockCourses);
+  const [courses, setCourses] = useState<any[]>([]);
 
   useEffect(() => {
-    // TODO: Fetch user courses from API
-    // setCourses(...)
-  }, []);
-
-  console.log(user);
+    if (user?.email) {
+      fetch(`/api/my-courses?email=${encodeURIComponent(user.email)}`)
+        .then((res) => res.json())
+        .then((data) => setCourses(data));
+    }
+  }, [user?.email]);
 
   if (isLoading) {
     return <div className="p-8 text-center">Loading...</div>;
@@ -126,6 +127,7 @@ export default function DashboardPage() {
                   shortDescription={course.description}
                   imageSrc={course.imageUrl}
                   buttonText="Enroll"
+                  isPurchased={true}
                 />
               ))}
             </div>

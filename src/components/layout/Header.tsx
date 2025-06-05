@@ -57,10 +57,13 @@ export default function Header() {
     return url.includes("d=blank") || url.includes("d=identicon");
   };
   const getInitial = () => {
+    // user 타입 확장: firstname, username이 있을 수 있음
+    type ExtendedUser = typeof user & { firstname?: string; username?: string };
+    const extendedUser = user as ExtendedUser;
     return (
       user?.given_name?.[0]?.toUpperCase() ||
-      (user && (user as any).firstname?.[0]?.toUpperCase()) ||
-      (user && (user as any).username?.[0]?.toUpperCase()) ||
+      extendedUser.firstname?.[0]?.toUpperCase() ||
+      extendedUser.username?.[0]?.toUpperCase() ||
       user?.email?.[0]?.toUpperCase() ||
       "U"
     );
@@ -188,7 +191,7 @@ export default function Header() {
           <ul className="flex gap-6 text-[15px] text-[#3a3a5a] font-medium">
             <li>
               <Link href="/whats-utip" className="hover:text-[#6b7280]">
-                What's UTIP
+                What&apos;s UTIP
               </Link>
             </li>
             <li>
@@ -294,7 +297,7 @@ export default function Header() {
                   href="/whats-utip"
                   className="hover:text-[#6b7280] block py-2"
                 >
-                  What's UTIP
+                  What&apos;s UTIP
                 </Link>
               </li>
               <li>

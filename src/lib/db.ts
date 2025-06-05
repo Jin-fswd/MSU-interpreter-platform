@@ -1,6 +1,8 @@
-import "@/lib/global-error-handler"; // 경로는 실제 위치에 맞게 조정
+import "@/lib/global-error-handler";
 
 import "dotenv/config";
-import { drizzle } from "drizzle-orm/libsql";
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
 
-export const db = drizzle(process.env.DB_FILE_NAME!);
+const client = postgres(process.env.POSTGRES_URL!);
+export const db = drizzle(client);

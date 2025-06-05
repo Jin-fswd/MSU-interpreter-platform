@@ -12,7 +12,6 @@ import { Course, Tag, Lesson } from "@/db/schema";
 import { ChapterWithContent } from "@/types/ChapterWContent";
 import { FaYoutube } from "react-icons/fa";
 import { MdQuiz } from "react-icons/md";
-import { toast } from "sonner"
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { checkUserBoughtCourse } from "@/db/queries/courses";
 
@@ -44,45 +43,6 @@ export default function CourseDetailPage() {
         };
         fetchData();
     }, [courseId, user]);
-
-    const handleAddToCart = (id: number, title: string) => {
-        let toastTitle = '';
-        let toastDescription = '';
-
-        const cartRaw = localStorage.getItem("cart");
-        const cartArr: number[] = cartRaw ? JSON.parse(cartRaw) : [];
-
-        const existing = cartArr.includes(id);
-
-        if (existing) {
-            toastTitle = "Already in the cart.";
-            toastDescription = `${title} is already in your cart.`;
-        } else {
-            cartArr.push(id);
-            localStorage.setItem("cart", JSON.stringify(cartArr));
-
-            toastTitle = "Added to the cart.";
-            toastDescription = `${title} has been added to your cart.`;
-
-            toast(toastTitle, {
-                description: toastDescription,
-                action: {
-                    label: "Undo",
-                    onClick: () => {
-                        const updatedCart = cartArr.filter((item) => item !== id);
-                        localStorage.setItem("cart", JSON.stringify(updatedCart));
-                        toast("Removed from cart", {
-                            description: `${title} has been removed from your cart.`,
-                        });
-                    },
-                },
-            });
-            return;
-        }
-        toast(toastTitle, {
-            description: toastDescription,
-        });
-    };
 
     if (isLoading) {
         return (
@@ -177,10 +137,7 @@ export default function CourseDetailPage() {
                             <p className="text-xl font-semibold my-4">
                                 ${currentCourse.price}
                             </p>
-                            <Button
-                                onClick={() => handleAddToCart(Number(courseId), course[0].title)}
-                                className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4"
-                            >
+                            <Button className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4">
                                 <IoCartOutline className="mr-2" />
                                 ADD TO CART
                             </Button>
@@ -205,44 +162,6 @@ export default function CourseDetailPage() {
                         </div>
 
                         <div className="grid grid-cols-2 gap-3">
-                            {[...(chapter.lessons as Lesson[])].map((lesson) => (
-                                <div
-                                    key={lesson.id}
-                                    className="p-2 rounded-md border bg-white hover:bg-slate-100"
-                                >
-                                    <Link
-                                        href={`/courses/${courseId}/learn/${chapter.id}?lesson=${lesson.id}`}
-                                        className="flex items-center gap-2"
-                                    >
-                                        <span className="text-sm">
-                                            <FaYoutube />
-                                        </span>
-                                        <span className="text-sm truncate">{lesson.title}</span>
-                                    </Link>
-                                </div>
-                            ))}
-
-                            {chapter.quizzes?.length > 0 && (
-                                <div
-                                    key={chapter.quizzes[0].id}
-                                    className="p-2 rounded-md border bg-white hover:bg-slate-100"
-                                >
-                                    <Link
-                                        href={`/courses/${courseId}/learn/${chapter.id}?lesson=${chapter.quizzes[0].id}`}
-                                        className="flex items-center gap-2"
-                                    >
-                                        <span className="text-sm">
-                                            <MdQuiz />
-                                        </span>
-
-                                        <span className="text-sm truncate">
-                                            {isLesson
-                                                ? (lesson as Lesson).title
-                                                : `Quiz - ${index + 1}`}
-                                        </span>
-                                </div>
-                            );
-                            })}
                             {[...(chapter.lessons as Lesson[])].map((lesson) => (
                                 <div
                                     key={lesson.id}
@@ -299,7 +218,6 @@ export default function CourseDetailPage() {
                                 </div>
                             )}
                         </div>
-
                     </div>
                 ))}
             </div>

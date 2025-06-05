@@ -14,6 +14,7 @@ import {
   quizQuestionsTable,
   quizOptions,
 } from "../schema";
+import { inArray } from "drizzle-orm";
 
 export async function getAllCourses() {
   try {
@@ -158,38 +159,6 @@ export async function getLessonByChapterId(chapterId: number) {
   }
 }
 
-export async function checkUserBoughtCourse(
-  courseId: number,
-  userEmail: string
-) {
-  try {
-    const user = await db
-      .select()
-      .from(usersTable)
-      .where(eq(usersTable.email, userEmail));
-
-    if (!user || user.length === 0) {
-      console.warn("User not found with email:", userEmail);
-      return false;
-    }
-
-    const purchased = await db
-      .select()
-      .from(userCoursesTable)
-      .where(
-        and(
-          eq(userCoursesTable.user_id, user[0].id),
-          eq(userCoursesTable.course_id, courseId)
-        )
-      );
-
-    return purchased.length > 0;
-  } catch (error) {
-    console.error("Error checking user course purchase:", error);
-    return false;
-  }
-}
-
 export async function getQuizWithQuestionsAndOptions(quizId: number) {
   // 먼저 quiz 자체를 가져옴
   const [quiz] = await db
@@ -220,4 +189,50 @@ export async function getQuizWithQuestionsAndOptions(quizId: number) {
       options: optionsList[idx],
     })),
   };
+}
+
+export async function getCoursesByIds(courseIds: number[]) {
+  console.log(typeof courseIds);
+  try {
+    const courses = await db
+      .select()
+      .from(coursesTable)
+      .where(inArray(coursesTable.id, courseIds));
+    return courses;
+  } catch (error) {
+    console.error("Error fetching courses by IDs", error);
+    return [];
+  }
+}
+
+export async function checkUserBoughtCourse(
+  courseId: number,
+  userEmail: string
+) {
+  try {
+    const user = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.email, userEmail));
+
+    if (!user || user.length === 0) {
+      console.warn("User not found with email:", userEmail);
+      return false;
+    }
+
+    const purchased = await db
+      .select()
+      .from(userCoursesTable)
+      .where(
+        and(
+          eq(userCoursesTable.user_id, user[0].id),
+          eq(userCoursesTable.course_id, courseId)
+        )
+      );
+
+    return purchased.length > 0;
+  } catch (error) {
+    console.error("Error checking user course purchase:", error);
+    return false;
+  }
 }

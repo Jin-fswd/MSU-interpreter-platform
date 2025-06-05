@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { getAllCourses, getAllCoursesWithPurchaseStatus } from "@/db/queries/courses";
 import { Course } from "@/db/schema";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
+import { toast } from "sonner"
 
 interface CardWithPurchaseStatus extends Course {
     isPurchased?: boolean;
@@ -38,6 +39,46 @@ export default function CoursesPage() {
         initializeCourses();
     }, [isLoading, isAuthenticated, user?.email]);
 
+    const handleAddToCart = (id: number, title: string) => {
+        let toastTitle = '';
+        let toastDescription = '';
+
+        const cartRaw = localStorage.getItem("cart");
+        const cartArr: number[] = cartRaw ? JSON.parse(cartRaw) : [];
+
+        const existing = cartArr.includes(id);
+
+        if (existing) {
+            toastTitle = "Already in the cart.";
+            toastDescription = `${title} is already in your cart.`;
+        } else {
+            cartArr.push(id);
+            localStorage.setItem("cart", JSON.stringify(cartArr));
+
+            toastTitle = "Added to the cart.";
+            toastDescription = `${title} has been added to your cart.`;
+
+            toast(toastTitle, {
+                description: toastDescription,
+                action: {
+                    label: "Undo",
+                    onClick: () => {
+                        const updatedCart = cartArr.filter((item) => item !== id);
+                        localStorage.setItem("cart", JSON.stringify(updatedCart));
+                        toast("Removed from cart", {
+                            description: `${title} has been removed from your cart.`,
+                        });
+                    },
+                },
+            });
+            return;
+        }
+        toast(toastTitle, {
+            description: toastDescription,
+        });
+    };
+
+
     return (
         <div className="w-full max-w-6xl mx-auto px-4 mb-12 text-black">
             <div className="flex flex-col justify-center items-center my-12">
@@ -62,6 +103,7 @@ export default function CoursesPage() {
                             price={course.price}
                             isPurchased={course?.isPurchased}
                             imageSrc={course.imageUrl}
+                            handleAddToCart={handleAddToCart}
                         />
                     ))}
             </div>

@@ -4,6 +4,7 @@ import "./globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ClientInitAOS from "@/components/ClientInitAOS";
+import { Toaster } from "@/components/ui/sonner"
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -22,6 +23,7 @@ export default function RootLayout({
       <body className={`${inter.className} min-h-screen flex flex-col`}>
         <ClientInitAOS />
         <Header />
+        <Toaster position="top-right" />
         <main className="flex-1">{children}</main>
         <Footer />
       </body>

@@ -18,6 +18,7 @@ interface CardProps {
   price?: number;
   isPurchased?: boolean;
   isNew?: boolean;
+  handleAddToCart?: (id: number, title: string) => void;
 }
 
 export default function CourseCard({
@@ -29,6 +30,7 @@ export default function CourseCard({
   price,
   isPurchased = false,
   isNew = false,
+  handleAddToCart,
 }: CardProps) {
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
@@ -128,7 +130,14 @@ export default function CourseCard({
                 <span className="text-lg font-medium text-[#171740]">
                   ${price}
                 </span>
-                <button className="flex-1 bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors">
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    handleAddToCart?.(id, title);
+                  }}
+                  className="flex-1 bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors"
+                >
                   {buttonText}
                 </button>
               </>

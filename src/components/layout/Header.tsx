@@ -48,6 +48,21 @@ export default function Header() {
     };
   }, [dropdownOpen]);
 
+  // Gravatar blank/identicon 등 기본 이미지는 이니셜로 대체
+  const isBlankPicture = (url?: string | null) => {
+    if (!url) return true;
+    return url.includes("d=blank") || url.includes("d=identicon");
+  };
+  const getInitial = () => {
+    return (
+      user?.given_name?.[0]?.toUpperCase() ||
+      (user && (user as any).firstname?.[0]?.toUpperCase()) ||
+      (user && (user as any).username?.[0]?.toUpperCase()) ||
+      user?.email?.[0]?.toUpperCase() ||
+      "U"
+    );
+  };
+
   return (
     <header className="w-full border-b bg-gray-50">
       <div className="container mx-auto px-4 py-4 flex justify-between items-center">
@@ -129,13 +144,19 @@ export default function Header() {
                 onClick={() => setDropdownOpen((prev) => !prev)}
                 aria-label="Open user menu"
               >
-                <Image
-                  src={user?.picture || "/images/other/alt_img.jpeg"}
-                  alt="Profile"
-                  width={40}
-                  height={40}
-                  className="rounded-full border-2 border-blue-200 shadow w-10 h-10 object-cover"
-                />
+                {!user?.picture || isBlankPicture(user.picture) ? (
+                  <div className="w-10 h-10 rounded-full bg-[#717f64] flex items-center justify-center text-lg font-bold text-white border-2 border-blue-200 shadow">
+                    {getInitial()}
+                  </div>
+                ) : (
+                  <Image
+                    src={user.picture}
+                    alt="Profile"
+                    width={40}
+                    height={40}
+                    className="rounded-full border-2 border-blue-200 shadow w-10 h-10 object-cover"
+                  />
+                )}
               </button>
               {dropdownOpen && (
                 <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-50">
@@ -242,13 +263,19 @@ export default function Header() {
                     onClick={() => setDropdownOpen((prev) => !prev)}
                     aria-label="Open user menu"
                   >
-                    <Image
-                      src={user?.picture || "/images/other/alt_img.jpeg"}
-                      alt="Profile"
-                      width={40}
-                      height={40}
-                      className="rounded-full border-2 border-blue-200 shadow w-10 h-10 object-cover"
-                    />
+                    {!user?.picture || isBlankPicture(user.picture) ? (
+                      <div className="w-10 h-10 rounded-full bg-[#717f64] flex items-center justify-center text-lg font-bold text-white border-2 border-blue-200 shadow">
+                        {getInitial()}
+                      </div>
+                    ) : (
+                      <Image
+                        src={user.picture}
+                        alt="Profile"
+                        width={40}
+                        height={40}
+                        className="rounded-full border-2 border-blue-200 shadow w-10 h-10 object-cover"
+                      />
+                    )}
                   </button>
                   {dropdownOpen && (
                     <div className="absolute right-0 top-full mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-50">

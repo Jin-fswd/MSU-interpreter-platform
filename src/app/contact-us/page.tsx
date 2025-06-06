@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 
 export default function ContactPage() {
-  const { isAuthenticated, user } = useKindeBrowserClient();
+  const { user } = useKindeBrowserClient();
   const [formData, setFormData] = useState({
     name: user
       ? [user.given_name, user.family_name].filter(Boolean).join(" ")

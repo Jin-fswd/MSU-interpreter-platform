@@ -25,8 +25,7 @@ export async function POST(req: Request) {
         )
       );
 
-    if (progress.length >= 0) {
-      console.log("hit");
+    if (progress.length >= 0 && progress[0]?.last_watched_seconds) {
       return new Response(
         JSON.stringify({ resumeFrom: progress[0].last_watched_seconds }),
         { status: 200 }

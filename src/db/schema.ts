@@ -123,7 +123,7 @@ export const userProgressTable = pgTable("user_progress", {
   lesson_id: integer("lesson_id").references(() => chapterVideosTable.id),
   quiz_id: integer("quiz_id").references(() => quizzesTable.id),
   completed_at: text("completed_at").default(sql`current_timestamp`),
-  last_watched_seconds: integer("last_watched_seconds").default(0),
+  last_watched_seconds: real("last_watched_seconds").default(0),
   score: integer("score"),
   passed: integer("passed"),
 });

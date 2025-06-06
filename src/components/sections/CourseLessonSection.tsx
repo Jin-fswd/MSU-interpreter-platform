@@ -43,6 +43,7 @@ export default function CourseLessonSection({
 
     const saveProgress = async (currentTime: number, isEnded: boolean) => {
         try {
+            console.log('save hit!');
             await fetch("/api/courses/program/progress/save", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },

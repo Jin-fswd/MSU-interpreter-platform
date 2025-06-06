@@ -5,15 +5,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { HiOutlineMail } from "react-icons/hi";
 import { FaYoutube } from "react-icons/fa6";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { z, ZodError } from "zod";
 import Link from "next/link";
+import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 
 export default function ContactPage() {
+  const { user } = useKindeBrowserClient();
   const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    subject: "",
+    name: user
+      ? [user.given_name, user.family_name].filter(Boolean).join(" ")
+      : "",
+    email: user?.email || "",
+    subject: user ? "Inquiry" : "",
     message: "",
   });
   const [contactError, setContactError] = useState({
@@ -84,6 +88,19 @@ export default function ContactPage() {
       }
     }
   };
+
+  useEffect(() => {
+    if (user) {
+      setFormData((prev) => ({
+        ...prev,
+        name:
+          [user.given_name, user.family_name].filter(Boolean).join(" ") ||
+          prev.name,
+        email: user.email || prev.email,
+        subject: prev.subject || "Inquiry",
+      }));
+    }
+  }, [user]);
 
   return (
     <>

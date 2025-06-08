@@ -30,10 +30,8 @@ export default function QuizForm({
     const addQuiz = () => {
         const updated = { ...chapter };
         updated.quizzes.push({
-            id: `${Date.now()}`,
             questions: [
                 {
-                    id: `${Date.now()}-q`,
                     title: "",
                     question_type: "multiple_choice",
                     options: [],
@@ -84,7 +82,7 @@ export default function QuizForm({
     const addOption = (quizIndex: number, questionIndex: number) => {
         const updated = { ...chapter };
         updated.quizzes[quizIndex].questions[questionIndex].options.push({
-            id: `${Date.now()}`,
+            id: `temp-${Date.now()}`,
             text: "",
             isCorrect: false,
             imgUrl: "",

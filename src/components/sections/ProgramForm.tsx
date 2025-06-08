@@ -13,7 +13,6 @@ export default function ProgramForm({
     const addLesson = () => {
         const updated = { ...chapter };
         updated.lessons.push({
-            id: `${Date.now()}`,
             title: "",
             videoUrl: "",
         });

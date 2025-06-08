@@ -116,7 +116,6 @@ export async function POST(req: Request) {
 
         for (const quiz of chapter.quizzes) {
           for (const question of quiz.questions) {
-            console.log("❗ question 객체 확인:", question);
             const aQuestion = await db
               .insert(quizQuestionsTable)
               .values({

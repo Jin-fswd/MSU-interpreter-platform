@@ -1,7 +1,7 @@
 export type Quiz = {
-  id: string;
+  id?: string;
   questions: {
-    id: string;
+    id?: string;
     title: string;
     question_type: "multiple_choice" | "short_answer";
     options: {

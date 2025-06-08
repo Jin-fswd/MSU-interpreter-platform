@@ -4,7 +4,7 @@ export type Chapter = {
   title: string;
   pass_score?: number;
   lessons: {
-    id: string;
+    id?: string;
     title: string;
     videoUrl: string;
   }[];

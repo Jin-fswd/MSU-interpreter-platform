@@ -121,8 +121,8 @@ export default function AdminCourseList() {
                 </div>
             )}
 
-            <div className="border border-gray-300 bg-white rounded-md shadow-sm mb-6">
-                <div className="flex justify-end px-4 py-3 bg-gray-100 rounded-t-md ">
+            <div className="border border-gray-300 bg-white rounded-sm shadow-sm mb-6">
+                <div className="flex justify-end px-4 py-3 bg-gray-100 rounded-t-sm">
                     <div className="inline-flex rounded-md overflow-hidden border border-gray-200 bg-white shadow-sm">
                         <button
                             onClick={handleCourseAdd}
@@ -138,22 +138,22 @@ export default function AdminCourseList() {
                         key={course.id}
                         className="relative border-t-2 border-gray-200"
                     >
-                        <div className="flex items-center justify-between px-2 py-3 hover:bg-gray-50">
-                            <div className="flex items-center space-x-3">
-                                <div className="p-2 rounded-md">
+                        <div className="flex justify-between px-2 py-3 hover:bg-gray-50">
+                            <div className="flex items-start space-x-3 overflow-hidden">
+                                <div className="p-2 rounded-md flex-shrink-0">
                                     <img
                                         src={course.imageUrl}
                                         alt={`${course.title} image`}
-                                        className="w-10 h-10 object-cover rounded"
+                                        className="w-14 h-14 object-cover rounded"
                                     />
                                 </div>
-                                <div>
-                                    <div className="font-medium">{course.title}</div>
-                                    <div className="text-sm text-gray-500">{course.shortDescription}</div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="font-medium text-black line-clamp-1 break-words">{course.title}</div>
+                                    <div className="text-sm text-gray-500 line-clamp-2 break-words">{course.shortDescription}</div>
                                 </div>
                             </div>
 
-                            <div className="flex items-center space-x-2">
+                            <div className="flex flex-col items-end space-y-1 sm:flex-row sm:items-center sm:space-x-2 sm:space-y-0 ml-2 flex-shrink-0">
                                 <button
                                     onClick={() => handleCourseView(course.id)}
                                     className="border border-gray-300 text-sm px-2 py-1 rounded-md hover:bg-gray-100"

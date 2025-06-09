@@ -145,7 +145,7 @@ export default function AdminPage() {
         </nav>
       </aside>
       {/* Main Content */}
-      <main className="flex-1 p-6">
+      <main className="flex-1 p-2 md:p-6">
         {selected === "users" && (
           <div>
             <h1 className="text-2xl font-bold mb-4">User Management</h1>

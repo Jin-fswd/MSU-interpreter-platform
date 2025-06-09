@@ -3,13 +3,11 @@ import { useState, useEffect } from "react";
 import Spinner from "@/components/ui/Spinner";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useRouter } from "next/navigation";
-import AddCourse from "@/components/sections/AddCourseSection";
 import AdminCourseList from "@/components/sections/AdminCourseList";
 
 const MENU = [
   { key: "users", label: "User Management" },
-  { key: "register-course", label: "Course Registration" },
-  { key: "courses", label: "Course List" },
+  { key: "courses", label: "Course Management" },
   { key: "main", label: "Main Page Management" },
   { key: "payments", label: "Payment History" },
   { key: "tags", label: "Tag Management" },
@@ -269,11 +267,6 @@ export default function AdminPage() {
                 </div>
               )}
             </div>
-          </div>
-        )}
-        {selected === "register-course" && (
-          <div>
-            {/* <AddCourse /> */}
           </div>
         )}
         {selected === "courses" && (

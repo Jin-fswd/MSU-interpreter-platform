@@ -19,6 +19,7 @@ import { getCourseById, getChaptersWithContent, getTagsByCourseId, getQuizWithQu
 
 interface props {
     handleCloseAddCourse: () => void;
+    applyCourseChange: () => void;
     courseId?: number;
 }
 
@@ -32,7 +33,7 @@ interface ErrorMessages {
     formError?: string;
 }
 
-export default function AddCourse({ handleCloseAddCourse, courseId }: props) {
+export default function AddCourse({ handleCloseAddCourse, applyCourseChange, courseId }: props) {
     const [disableBtn, setDisableBtn] = useState(true);
     const [tags, setTags] = useState<Tag[]>([]);
     const [showPopup, setShowPopup] = useState(false);
@@ -299,8 +300,6 @@ export default function AddCourse({ handleCloseAddCourse, courseId }: props) {
         });
     }
 
-
-
     const handleUpdate = async () => {
         setDisableBtn(true);
 
@@ -371,6 +370,10 @@ export default function AddCourse({ handleCloseAddCourse, courseId }: props) {
             if (!curriculumRes.ok) throw new Error("Failed to update curriculum");
 
             console.log("✅ Course and curriculum successfully updated!");
+            if (curriculumRes.ok) {
+                applyCourseChange();
+                handleCloseAddCourse();
+            }
         } catch (error) {
             console.error("Error:", error);
             setError((prev) => ({
@@ -455,9 +458,9 @@ export default function AddCourse({ handleCloseAddCourse, courseId }: props) {
                 })
 
                 if (storeCurriculum.ok) {
-                    // 여기서 courseId 로 리다이렉트 / 혹은 이전 페이지로 리다이렉트.
-
                     console.log('course successfully created.');
+                    applyCourseChange();
+                    handleCloseAddCourse();
                 }
             } else {
                 throw new Error("Failed to create course.");

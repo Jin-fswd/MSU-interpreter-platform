@@ -5,6 +5,7 @@ import { Course } from "@/db/schema";
 import { useEffect, useState } from "react";
 import AddCourse from "@/components/sections/AddCourseSection";
 import { IoClose } from "react-icons/io5";
+import ConfirmDeleteCourse from "./ConfirmDeleteCourse";
 
 // 작은 delete 팝업 컴포넌트 만들어서 진짜 삭제하기전에 확인하기.
 
@@ -13,6 +14,7 @@ export default function AdminCourseList() {
     const [menuOpenId, setMenuOpenId] = useState<number | null>(null);
     const [courseToView, setCourseToView] = useState<number | null>(null);
     const [courseToDelete, setCourseToDelete] = useState<number | null>(null);
+    const [openAddModal, setOpenAddModal] = useState(false);
 
     useEffect(() => {
         const getCourses = async () => {
@@ -22,6 +24,11 @@ export default function AdminCourseList() {
         }
         getCourses();
     }, [])
+
+    const applyCourseChange = async () => {
+        const updatedCourses = await getAllCourses();
+        setCourses(updatedCourses);
+    };
 
     const handleCourseView = (courseId: number) => {
         setCourseToView(courseId);
@@ -33,11 +40,17 @@ export default function AdminCourseList() {
 
     const handleClosePopup = () => {
         setCourseToView(null);
+        setOpenAddModal(false);
+        setCourseToDelete(null);
+    }
+
+    const handleCourseAdd = () => {
+        setOpenAddModal(true);
     }
 
     return (
         <div className="text-black">
-            <h1 className="text-2xl font-bold mb-4">Courses List</h1>
+            <h1 className="text-2xl font-bold mb-4">Courses Management</h1>
 
             {courseToView && (
                 <div className="fixed inset-0 flex items-end md:items-center justify-center z-20 overflow-y-auto">
@@ -53,16 +66,81 @@ export default function AdminCourseList() {
                             <IoClose size={23} />
                         </button>
                         <div className="overflow-y-auto max-h-[calc(90vh-90px)]">
-                            <AddCourse handleCloseAddCourse={handleClosePopup} courseId={courseToView} />
+                            <AddCourse
+                                handleCloseAddCourse={handleClosePopup}
+                                applyCourseChange={applyCourseChange}
+                                courseId={courseToView}
+                            />
                         </div>
                     </div>
                 </div>
             )}
 
-            <div className="border border-gray-300 bg-white rounded-md px-4 py-3 shadow-sm mb-6">
+            {openAddModal && (
+                <div className="fixed inset-0 flex items-end md:items-center justify-center z-20 overflow-y-auto">
+                    <div
+                        className="absolute inset-0 bg-black opacity-50"
+                        onClick={handleClosePopup}
+                    ></div>
+                    <div className="z-30 bg-white rounded-t-lg md:rounded-lg w-full md:mx-8 max-h-[90vh] overflow-hidden relative">
+                        <button
+                            onClick={handleClosePopup}
+                            className="absolute top-3 right-4 z-50"
+                        >
+                            <IoClose size={23} />
+                        </button>
+                        <div className="overflow-y-auto max-h-[calc(90vh-90px)]">
+                            <AddCourse
+                                handleCloseAddCourse={handleClosePopup}
+                                applyCourseChange={applyCourseChange}
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {courseToDelete && (
+                <div className="fixed inset-0 flex items-end md:items-center justify-center z-20 overflow-y-auto">
+                    <div
+                        className="absolute inset-0 bg-black opacity-50"
+                        onClick={handleClosePopup}
+                    ></div>
+                    <div className="z-30 bg-white rounded-t-lg md:rounded-lg w-full md:mx-8 max-h-[90vh] overflow-hidden relative">
+                        <button
+                            onClick={handleClosePopup}
+                            className="absolute top-3 right-4 z-50"
+                        >
+                            <IoClose size={23} />
+                        </button>
+                        <div className="overflow-y-auto max-h-[calc(90vh-90px)]">
+                            <ConfirmDeleteCourse
+                                courseId={courseToDelete}
+                                handleClosePopup={handleClosePopup}
+                                applyCourseChange={applyCourseChange}
+                            />
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <div className="border border-gray-300 bg-white rounded-md shadow-sm mb-6">
+                <div className="flex justify-end px-4 py-3 bg-gray-100 rounded-t-md ">
+                    <div className="inline-flex rounded-md overflow-hidden border border-gray-200 bg-white shadow-sm">
+                        <button
+                            onClick={handleCourseAdd}
+                            className="px-4 py-3 text-sm font-medium text-gray-700 bg-white hover:bg-gray-100 hover:text-black"
+                        >
+                            ＋ New Section
+                        </button>
+                    </div>
+                </div>
+
                 {courses?.map((course: Course) => (
-                    <div key={course.id} className="relative">
-                        <div className="flex items-center justify-between px-2 py-3 hover:bg-gray-50 rounded-md">
+                    <div
+                        key={course.id}
+                        className="relative border-t-2 border-gray-200"
+                    >
+                        <div className="flex items-center justify-between px-2 py-3 hover:bg-gray-50">
                             <div className="flex items-center space-x-3">
                                 <div className="p-2 rounded-md">
                                     <img
@@ -73,9 +151,7 @@ export default function AdminCourseList() {
                                 </div>
                                 <div>
                                     <div className="font-medium">{course.title}</div>
-                                    <div className="text-sm text-gray-500">
-                                        {course.shortDescription}
-                                    </div>
+                                    <div className="text-sm text-gray-500">{course.shortDescription}</div>
                                 </div>
                             </div>
 
@@ -112,7 +188,9 @@ export default function AdminCourseList() {
                         )}
                     </div>
                 ))}
+
             </div>
+
         </div>
     );
 }

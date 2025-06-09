@@ -25,6 +25,7 @@ export async function PUT(req: NextRequest) {
       .set({
         title,
         description,
+        shortDescription: description.slice(0, 100),
         imageUrl: imagePath,
         price,
         duration,

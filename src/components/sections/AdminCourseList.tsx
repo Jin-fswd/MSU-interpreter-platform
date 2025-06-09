@@ -7,8 +7,6 @@ import AddCourse from "@/components/sections/AddCourseSection";
 import { IoClose } from "react-icons/io5";
 import ConfirmDeleteCourse from "./ConfirmDeleteCourse";
 
-// 작은 delete 팝업 컴포넌트 만들어서 진짜 삭제하기전에 확인하기.
-
 export default function AdminCourseList() {
     const [courses, setCourses] = useState<Course[] | null>(null);
     const [menuOpenId, setMenuOpenId] = useState<number | null>(null);
@@ -188,9 +186,7 @@ export default function AdminCourseList() {
                         )}
                     </div>
                 ))}
-
             </div>
-
         </div>
     );
 }

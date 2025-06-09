@@ -18,7 +18,7 @@ export default function ConfirmDeleteCourse({ courseId, handleClosePopup, applyC
             setCourse(course[0]);
         }
         fetchCourse();
-    }, [])
+    }, [courseId])
 
     const handleDeleteCourse = async () => {
         try {
@@ -45,7 +45,7 @@ export default function ConfirmDeleteCourse({ courseId, handleClosePopup, applyC
         <div className="flex flex-col gap-3 px-8 py-6">
             <div>
                 <h2 className="text-2xl font-semibold">
-                    Are you sure you want to delete the course "{course?.title}"?
+                    Are you sure you want to delete the course &quot;{course?.title}&quot;?
                 </h2>
                 <p className="text-gray-600 mt-1">
                     This action cannot be undone. Deleting this course will permanently remove all its data.

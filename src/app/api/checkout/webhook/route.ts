@@ -27,39 +27,51 @@ export async function POST(req: NextRequest) {
     console.error("Webhook signature verification failed.", error);
     return new Response("Webhook Error", { status: 400 });
   }
+  const session = event.data.object as Stripe.Checkout.Session;
 
-  // Log 저장하는 로직.
-  await db.insert(stripeLogsTable).values({
-    event_id: event.id,
-    event_type: event.type,
-    payload: JSON.stringify(event),
-  });
+  const userEmail = session.metadata?.user_email;
+  const courseIds = JSON.parse(session.metadata?.course_ids || "[]");
 
-  if (event.type === "checkout.session.completed") {
-    const session = event.data.object as Stripe.Checkout.Session;
+  if (userEmail && courseIds) {
+    const user = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.email, userEmail));
 
-    const userEmail = session.metadata?.user_email;
-    const courseIds = JSON.parse(session.metadata?.course_ids || "[]");
+    if (!user) {
+      console.error("User not found for email:", userEmail);
+      return new Response("User not found", { status: 404 });
+    }
 
-    if (userEmail && courseIds) {
-      const user = await db
-        .select()
-        .from(usersTable)
-        .where(eq(usersTable.email, userEmail));
+    const lineItems = await stripe.checkout.sessions.listLineItems(session.id);
 
-      if (!user) {
-        console.error("User not found for email:", userEmail);
-        return new Response("User not found", { status: 404 });
+    for (let i = 0; i < courseIds.length; i++) {
+      const courseId = courseIds[i];
+      const item = lineItems.data[i];
+
+      if (!item) {
+        console.warn(`No line item for courseId ${courseId}`);
+        continue;
       }
 
-      for (const courseId of courseIds) {
-        // 유저가 구매한 코스들을 user_courses 테이블에 업데이트
+      // Log 저장
+      await db.insert(stripeLogsTable).values({
+        event_id: event.id,
+        event_type: event.type,
+        user_id: user[0].id,
+        course_id: courseId,
+        amount: (item.amount_total ?? 0) / 100,
+        payload: JSON.stringify(event),
+      });
+
+      if (event.type === "checkout.session.completed") {
+        // user_courses 등록
         await db.insert(userCoursesTable).values({
           user_id: user[0].id,
           course_id: courseId,
         });
 
-        // 해당 코스의 tatal_enrolled 컬럼을 업데이트
+        // total_enrolled 증가
         await db
           .update(coursesTable)
           .set({

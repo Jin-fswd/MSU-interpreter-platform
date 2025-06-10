@@ -123,7 +123,7 @@ export const userProgressTable = pgTable("user_progress", {
   lesson_id: integer("lesson_id").references(() => chapterVideosTable.id),
   quiz_id: integer("quiz_id").references(() => quizzesTable.id),
   completed_at: text("completed_at").default(sql`current_timestamp`),
-  last_watched_seconds: integer("last_watched_seconds").default(0),
+  last_watched_seconds: real("last_watched_seconds").default(0),
   score: integer("score"),
   passed: integer("passed"),
 });
@@ -143,6 +143,13 @@ export const userAnswersTable = pgTable("user_answers", {
 export const stripeLogsTable = pgTable("stripe_logs", {
   id: serial("id").primaryKey().notNull(),
   event_id: text("event_id").notNull(),
+  user_id: integer("user_id")
+    .references(() => usersTable.id)
+    .notNull(),
+  course_id: integer("course_id")
+    .references(() => coursesTable.id)
+    .notNull(),
+  amount: real("amount").notNull(),
   event_type: text("event_type").notNull(),
   payload: text("payload").notNull(),
   createdAt: text("createdAt")

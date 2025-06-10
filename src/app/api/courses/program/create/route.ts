@@ -88,7 +88,6 @@ export async function POST(req: Request) {
 
       if (chapter.lessons && chapter.lessons.length > 0) {
         for (const [lessonIndex, lesson] of chapter.lessons.entries()) {
-          console.log("hit storing youtube video link");
           const isLocked = !(chapterIndex === 0 && lessonIndex === 0);
 
           await db.insert(chapterVideosTable).values({

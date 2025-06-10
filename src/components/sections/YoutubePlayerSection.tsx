@@ -23,6 +23,7 @@ export default function YouTubePlayerSection({
   const playerRef = useRef<YT.Player | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const isPlayerReady = useRef(false);
 
   const createPlayer = useCallback(() => {
     if (!containerRef.current) return;
@@ -41,33 +42,45 @@ export default function YouTubePlayerSection({
       },
       events: {
         onReady: (event: YT.PlayerEvent) => {
-          const duration = event.target.getDuration();
+          isPlayerReady.current = true;
+
+          const player = event.target;
+          playerRef.current = player;
+
+          const duration = player.getDuration();
           if (resumeFrom > 0 && resumeFrom < duration) {
-            event.target.cueVideoById({
+            player.cueVideoById({
               videoId,
               startSeconds: resumeFrom,
             });
           }
-        },
-        onStateChange: (event: YT.OnStateChangeEvent) => {
-          if (event.data === window.YT.PlayerState.PLAYING) {
-            intervalRef.current = setInterval(() => {
-              const currentTime = playerRef.current?.getCurrentTime();
-              if (saveProgress && currentTime) saveProgress(currentTime, false);
-            }, 4000);
-          } else if (
-            event.data === window.YT.PlayerState.PAUSED ||
-            event.data === window.YT.PlayerState.ENDED
-          ) {
-            if (intervalRef.current) clearInterval(intervalRef.current);
-            const currentTime = playerRef.current?.getCurrentTime?.();
-            if (currentTime !== undefined && saveProgress) {
-              const isEnded = event.data === window.YT.PlayerState.ENDED;
-              saveProgress(currentTime, isEnded);
+
+          player.addEventListener("onStateChange", (stateEvent: YT.OnStateChangeEvent) => {
+            const player = playerRef.current;
+            if (!player || typeof player.getCurrentTime !== "function") return;
+
+            if (stateEvent.data === window.YT.PlayerState.PLAYING) {
+              intervalRef.current = setInterval(() => {
+                const currentTime = player.getCurrentTime();
+                if (saveProgress && typeof currentTime === "number") {
+                  saveProgress(currentTime, false);
+                }
+              }, 4000);
+            } else if (
+              stateEvent.data === window.YT.PlayerState.PAUSED ||
+              stateEvent.data === window.YT.PlayerState.ENDED
+            ) {
+              if (intervalRef.current) clearInterval(intervalRef.current);
+              const currentTime = player.getCurrentTime();
+
+              if (currentTime !== undefined && saveProgress) {
+                const isEnded = stateEvent.data === window.YT.PlayerState.ENDED;
+                saveProgress(currentTime, isEnded);
+              }
             }
-          }
-        },
-      },
+          });
+        }
+      }
     });
   }, [videoId, resumeFrom]);
 
@@ -81,6 +94,7 @@ export default function YouTubePlayerSection({
         console.warn("Player destroy error:", err);
       }
       playerRef.current = null;
+      isPlayerReady.current = false;
     }
   };
 
@@ -99,8 +113,12 @@ export default function YouTubePlayerSection({
 
     const setupPlayer = () => {
       destroyPlayer();
-      createPlayer();
+
+      setTimeout(() => {
+        createPlayer();
+      }, 0);
     };
+
 
     if (!window.YT || !window.YT.Player) {
       window.onYouTubeIframeAPIReady = setupPlayer;

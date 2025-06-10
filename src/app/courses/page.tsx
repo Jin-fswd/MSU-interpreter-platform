@@ -16,15 +16,19 @@ export default function CoursesPage() {
     const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
     const [courses, setCourses] = useState<CardWithPurchaseStatus[]>([]);
     const [loading, setLoading] = useState(true);
+    const [userRole, setUserRole] = useState("customer");
 
     useEffect(() => {
         const initializeCourses = async () => {
             if (isLoading) return;
-
             try {
                 if (isAuthenticated && user?.email) {
-                    const data = await getAllCoursesWithPurchaseStatus(user.email);
-                    setCourses(data);
+                    const [courses, roleRes] = await Promise.all([
+                        getAllCoursesWithPurchaseStatus(user.email),
+                        fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`).then(res => res.json())
+                    ]);
+                    setCourses(courses);
+                    setUserRole(roleRes.role);
                 } else {
                     const data = await getAllCourses();
                     setCourses(data);
@@ -103,6 +107,7 @@ export default function CoursesPage() {
                             price={course.price}
                             isPurchased={course?.isPurchased}
                             imageSrc={course.imageUrl}
+                            userRole={userRole}
                             handleAddToCart={handleAddToCart}
                         />
                     ))}

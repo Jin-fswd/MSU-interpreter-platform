@@ -46,6 +46,7 @@ export default function Home() {
   const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
+  const [userRole, setUserRole] = useState("");
 
   useEffect(() => {
     AOS.refresh();
@@ -55,8 +56,12 @@ export default function Home() {
 
       try {
         if (isAuthenticated && user?.email) {
-          const courses = await getAllCoursesWithPurchaseStatus(user.email);
+          const [courses, roleRes] = await Promise.all([
+            getAllCoursesWithPurchaseStatus(user.email),
+            fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`).then(res => res.json())
+          ]);
           setCourses(courses);
+          setUserRole(roleRes.role);
         } else {
           const courses = await getAllCourses();
           setCourses(courses);
@@ -94,7 +99,7 @@ export default function Home() {
         {loading ? (
           <CardSectionSkeleton />
         ) : (
-          <CardSection cards={courses} />
+          <CardSection cards={courses} userRole={userRole} />
         )}
 
       </div>

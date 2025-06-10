@@ -11,9 +11,10 @@ interface CardWithPurchaseStatus extends Course {
 
 interface CardSectionProps {
   cards: CardWithPurchaseStatus[];
+  userRole: string;
 }
 
-export default function CardSection({ cards }: CardSectionProps) {
+export default function CardSection({ cards, userRole }: CardSectionProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const totalSlides = Math.ceil(cards.length / 3);
 
@@ -138,6 +139,7 @@ export default function CardSection({ cards }: CardSectionProps) {
                     isPurchased={card?.isPurchased}
                     price={card.price}
                     imageSrc={card.imageUrl}
+                    userRole={userRole}
                     handleAddToCart={handleAddToCart}
                   />
                 ))}

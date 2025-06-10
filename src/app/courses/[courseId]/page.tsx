@@ -24,6 +24,7 @@ export default function CourseDetailPage() {
     const [tags, setTags] = useState<Tag[]>([]);
     const [isExpanded, setIsExpanded] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [userRole, setUserRole] = useState("");
 
     useEffect(() => {
         const fetchData = async () => {
@@ -35,8 +36,12 @@ export default function CourseDetailPage() {
             setTags(tags);
 
             if (isAuthenticated && user?.email) {
-                const purchased = await checkUserBoughtCourse(Number(courseId), user.email);
+                const [purchased, roleRes] = await Promise.all([
+                    checkUserBoughtCourse(Number(courseId), user.email),
+                    fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`).then(res => res.json())
+                ]);
                 setHasPurchased(purchased);
+                setUserRole(roleRes.role);
             }
 
             setIsLoading(false);
@@ -132,7 +137,7 @@ export default function CourseDetailPage() {
                     </div>
 
                     <div className="border-b border-b-[#65635F]/40" />
-                    {!hasPurchased && (
+                    {(!hasPurchased && userRole !== "admin") && (
                         <>
                             <p className="text-xl font-semibold my-4">
                                 ${currentCourse.price}
@@ -167,7 +172,7 @@ export default function CourseDetailPage() {
                                     key={lesson.id}
                                     className="p-2 rounded-md border bg-white hover:bg-slate-100"
                                 >
-                                    {hasPurchased ? (
+                                    {(hasPurchased || userRole === "admin") ? (
                                         <Link
                                             href={`/courses/${courseId}/learn/${chapter.id}?lesson=${lesson.id}`}
                                             className="flex items-center gap-2"
@@ -195,7 +200,7 @@ export default function CourseDetailPage() {
                                     key={chapter.quizzes[0].id}
                                     className="p-2 rounded-md border bg-white hover:bg-slate-100"
                                 >
-                                    {hasPurchased ? (
+                                    {(hasPurchased || userRole === "admin") ? (
                                         <Link
                                             href={`/courses/${courseId}/learn/${chapter.id}?lesson=${chapter.quizzes[0].id}`}
                                             className="flex items-center gap-2"

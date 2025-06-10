@@ -18,6 +18,7 @@ interface CardProps {
   price?: number;
   isPurchased?: boolean;
   isNew?: boolean;
+  userRole: string;
   handleAddToCart?: (id: number, title: string) => void;
 }
 
@@ -30,6 +31,7 @@ export default function CourseCard({
   price,
   isPurchased = false,
   isNew = false,
+  userRole,
   handleAddToCart,
 }: CardProps) {
   const [chapters, setChapters] = useState<Chapter[]>([]);
@@ -94,7 +96,7 @@ export default function CourseCard({
             {shortDescription}
           </p>
 
-          {isPurchased && (
+          {(isPurchased || userRole === "admin") && (
             <div className="flex justify-between items-center py-3 border-t text-[#171740]">
               <div className="text-center">
                 <p className="text-lg font-semibold">{chapters.length}</p>
@@ -125,7 +127,7 @@ export default function CourseCard({
             </div>
           )}
           <div className="flex items-center gap-12">
-            {price !== undefined && !isPurchased && (
+            {(price !== undefined && !isPurchased && userRole !== "admin") && (
               <>
                 <span className="text-lg font-medium text-[#171740]">
                   ${price}

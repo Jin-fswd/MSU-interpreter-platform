@@ -61,28 +61,31 @@ export default function YouTubePlayerSection({
 
             if (stateEvent.data === window.YT.PlayerState.PLAYING) {
               intervalRef.current = setInterval(() => {
-                const currentTime = player.getCurrentTime();
-                if (saveProgress && typeof currentTime === "number") {
-                  saveProgress(currentTime, false);
-                }
+                save(player, stateEvent, duration);
               }, 4000);
             } else if (
               stateEvent.data === window.YT.PlayerState.PAUSED ||
               stateEvent.data === window.YT.PlayerState.ENDED
             ) {
               if (intervalRef.current) clearInterval(intervalRef.current);
-              const currentTime = player.getCurrentTime();
-
-              if (currentTime !== undefined && saveProgress) {
-                const isEnded = stateEvent.data === window.YT.PlayerState.ENDED;
-                saveProgress(currentTime, isEnded);
-              }
+              save(player, stateEvent, duration);
             }
           });
         }
       }
     });
   }, [videoId, resumeFrom]);
+
+  const save = (player: YT.Player, stateEvent: YT.OnStateChangeEvent, duration: number) => {
+    const currentTime = player.getCurrentTime();
+
+    if (currentTime !== undefined && saveProgress) {
+      const isEnded =
+        stateEvent.data === window.YT.PlayerState.ENDED ||
+        (duration > 0 && currentTime / duration >= 0.9);
+      saveProgress(currentTime, isEnded);
+    }
+  }
 
   const destroyPlayer = () => {
     if (playerRef.current && typeof playerRef.current.destroy === "function") {

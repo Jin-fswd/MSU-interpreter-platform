@@ -5,7 +5,6 @@ import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useRouter } from "next/navigation";
 import AdminCourseList from "@/components/sections/AdminCourseList";
 import { Button } from "@/components/ui/button";
-import { MenuIcon, XIcon } from "lucide-react";
 
 const MENU = [
   { key: "users", label: "User Management" },
@@ -58,7 +57,6 @@ export default function AdminPage() {
   const [roles, setRoles] = useState<Role[]>([]);
   const [sortKey, setSortKey] = useState<string>("id");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
-  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoading) {
@@ -134,7 +132,11 @@ export default function AdminPage() {
               <li key={item.key}>
                 <Button
                   variant={selected === item.key ? "default" : "ghost"}
-                  className={`w-full justify-start ${selected === item.key ? "bg-[#717f64] text-white" : "text-gray-700"}`}
+                  className={`w-full justify-start ${
+                    selected === item.key
+                      ? "bg-[#717f64] text-white"
+                      : "text-gray-700"
+                  }`}
                   onClick={() => setSelected(item.key)}
                 >
                   {item.label}
@@ -201,62 +203,62 @@ export default function AdminPage() {
                     {loading
                       ? [...Array(5)].map((_, i) => <UserSkeleton key={i} />)
                       : sortedUsers.map((user) => (
-                        <tr key={user.id} className="border-t">
-                          <td className="px-4 py-2">{user.id}</td>
-                          <td className="px-4 py-2">{user.firstname}</td>
-                          <td className="px-4 py-2">{user.lastname}</td>
-                          <td className="px-4 py-2">{user.email}</td>
-                          <td className="px-4 py-2">
-                            <select
-                              value={user.role_id}
-                              onChange={async (e) => {
-                                const newRoleId = Number(e.target.value);
-                                await fetch(`/api/admin/users`, {
-                                  method: "PATCH",
-                                  headers: {
-                                    "Content-Type": "application/json",
-                                  },
-                                  body: JSON.stringify({
-                                    id: user.id,
-                                    role_id: newRoleId,
-                                  }),
-                                });
-                                setUsers((prev) =>
-                                  prev.map((u) =>
-                                    u.id === user.id
-                                      ? {
-                                        ...u,
-                                        role_id: newRoleId,
-                                        roleName:
-                                          roles.find(
-                                            (r) => r.id === newRoleId
-                                          )?.name || u.roleName,
-                                      }
-                                      : u
-                                  )
-                                );
-                              }}
-                              className="border rounded px-2 py-1"
-                            >
-                              {roles.map((role) => (
-                                <option key={role.id} value={role.id}>
-                                  {role.name}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="px-4 py-2">
-                            <button
-                              className="px-3 py-1 bg-[#717f64] text-white rounded hover:bg-[#5F6A52] transition"
-                              onClick={() => {
-                                console.log("User detail:", user);
-                              }}
-                            >
-                              Detail
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                          <tr key={user.id} className="border-t">
+                            <td className="px-4 py-2">{user.id}</td>
+                            <td className="px-4 py-2">{user.firstname}</td>
+                            <td className="px-4 py-2">{user.lastname}</td>
+                            <td className="px-4 py-2">{user.email}</td>
+                            <td className="px-4 py-2">
+                              <select
+                                value={user.role_id}
+                                onChange={async (e) => {
+                                  const newRoleId = Number(e.target.value);
+                                  await fetch(`/api/admin/users`, {
+                                    method: "PATCH",
+                                    headers: {
+                                      "Content-Type": "application/json",
+                                    },
+                                    body: JSON.stringify({
+                                      id: user.id,
+                                      role_id: newRoleId,
+                                    }),
+                                  });
+                                  setUsers((prev) =>
+                                    prev.map((u) =>
+                                      u.id === user.id
+                                        ? {
+                                            ...u,
+                                            role_id: newRoleId,
+                                            roleName:
+                                              roles.find(
+                                                (r) => r.id === newRoleId
+                                              )?.name || u.roleName,
+                                          }
+                                        : u
+                                    )
+                                  );
+                                }}
+                                className="border rounded px-2 py-1"
+                              >
+                                {roles.map((role) => (
+                                  <option key={role.id} value={role.id}>
+                                    {role.name}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                            <td className="px-4 py-2">
+                              <button
+                                className="px-3 py-1 bg-[#717f64] text-white rounded hover:bg-[#5F6A52] transition"
+                                onClick={() => {
+                                  console.log("User detail:", user);
+                                }}
+                              >
+                                Detail
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
                   </tbody>
                 </table>
               </div>
@@ -269,9 +271,7 @@ export default function AdminPage() {
             </div>
           </div>
         )}
-        {selected === "courses" && (
-          <AdminCourseList />
-        )}
+        {selected === "courses" && <AdminCourseList />}
         {selected === "main" && (
           <div>
             <h1 className="text-2xl font-bold mb-4">Main Page Management</h1>

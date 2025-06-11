@@ -9,6 +9,7 @@ import Spinner from "../../components/ui/Spinner";
 import UserInfoSkeleton from "../../components/ui/UserInfoSkeleton";
 import CoursesSkeleton from "../../components/ui/CoursesSkeleton";
 import type { Course } from "@/db/schema";
+import { getAllCourses } from "@/db/queries/courses";
 
 const LANGUAGE_OPTIONS = [
   "Korean",
@@ -21,20 +22,29 @@ const LANGUAGE_OPTIONS = [
   "Other",
 ];
 
+interface CourseWithStatus extends Course {
+  isPurchased?: boolean;
+}
+
 export default function DashboardPage() {
-  const { isAuthenticated, user, isLoading } = useKindeBrowserClient();
+  const { isAuthenticated, user } = useKindeBrowserClient();
   const [courses, setCourses] = useState<Course[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState("");
   const [userInfo, setUserInfo] = useState<{ languageSpoken?: string } | null>(
     null
   );
+  const [userRole, setUserRole] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (user?.email) {
-      fetch(`/api/my-courses?email=${encodeURIComponent(user.email)}`)
+      fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`)
         .then((res) => res.json())
-        .then((data) => setCourses(data));
+        .then((data) => {
+          setUserRole(data.role);
+        })
+
       // 유저 정보 조회
       fetch(`/api/user-info?email=${encodeURIComponent(user.email)}`)
         .then((res) => res.json())
@@ -44,6 +54,25 @@ export default function DashboardPage() {
         });
     }
   }, [user?.email]);
+
+  useEffect(() => {
+    const fetchCourse = async () => {
+      if (userRole === "admin") {
+        const courses = await getAllCourses();
+        setCourses(courses);
+        setIsLoading(false);
+      } else if (user?.email) {
+        fetch(`/api/my-courses?email=${encodeURIComponent(user.email)}`)
+          .then((res) => res.json())
+          .then((data) => {
+            const purchasedCourses = data.filter((c: CourseWithStatus) => c.isPurchased);
+            setCourses(purchasedCourses);
+            setIsLoading(false);
+          })
+      }
+    }
+    fetchCourse();
+  }, [userRole])
 
   const handleLanguageSubmit = async () => {
     if (!selectedLanguage || !user?.email) return;
@@ -80,9 +109,6 @@ export default function DashboardPage() {
   if (isLoading) {
     return (
       <>
-        <div className="fixed inset-0 flex items-center justify-center z-50">
-          <Spinner />
-        </div>
         <div className="max-w-5xl mx-auto p-8">
           <h1 className="text-2xl font-bold mb-6">My Dashboard</h1>
           <div className="flex flex-col md:flex-row gap-8 items-stretch">
@@ -106,7 +132,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto p-8 min-h-screen">
+    <div className="max-w-5xl mx-auto p-8 min-h-screen text-black">
       <h1 className="text-2xl font-bold mb-6">My Dashboard</h1>
       {/* 언어 선택 모달 */}
       {showModal && (
@@ -219,6 +245,7 @@ export default function DashboardPage() {
                   imageSrc={course.imageUrl}
                   buttonText="Enroll"
                   isPurchased={true}
+                  userRole={userRole}
                 />
               ))}
             </div>

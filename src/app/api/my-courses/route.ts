@@ -18,7 +18,5 @@ export async function GET(req: NextRequest) {
   const courses = (await getAllCoursesWithPurchaseStatus(
     email
   )) as CourseWithStatus[];
-  // 구매한 강의만 필터링
-  const purchasedCourses = courses.filter((c) => c.isPurchased);
-  return NextResponse.json(purchasedCourses);
+  return NextResponse.json(courses);
 }

@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import CourseCard from "../../components/ui/CourseCard";
 import Image from "next/image";
-import Spinner from "../../components/ui/Spinner";
 import UserInfoSkeleton from "../../components/ui/UserInfoSkeleton";
 import CoursesSkeleton from "../../components/ui/CoursesSkeleton";
 import type { Course } from "@/db/schema";

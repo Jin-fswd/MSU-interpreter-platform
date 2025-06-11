@@ -3,12 +3,12 @@ import { useState, useEffect } from "react";
 import Spinner from "@/components/ui/Spinner";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useRouter } from "next/navigation";
-import AddCourse from "@/components/sections/AddCourseSection";
+import AdminCourseList from "@/components/sections/AdminCourseList";
+import { Button } from "@/components/ui/button";
 
 const MENU = [
   { key: "users", label: "User Management" },
-  { key: "register-course", label: "Course Registration" },
-  { key: "courses", label: "Course List" },
+  { key: "courses", label: "Course Management" },
   { key: "main", label: "Main Page Management" },
   { key: "payments", label: "Payment History" },
   { key: "tags", label: "Tag Management" },
@@ -121,33 +121,33 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen flex bg-gray-50">
-      {/* Sidebar */}
-      <aside className="w-64 bg-white border-r shadow-sm flex flex-col">
+    <div className="min-h-screen flex flex-col md:flex-row bg-gray-50">
+      <aside className="w-full md:w-64 bg-white border-r shadow-sm">
         <div className="p-6 text-2xl font-bold text-[#717f64] border-b">
           Admin
         </div>
-        <nav className="flex-1 p-4">
+        <nav className="p-4">
           <ul className="space-y-2">
             {MENU.map((item) => (
               <li key={item.key}>
-                <button
-                  className={`w-full text-left px-4 py-2 rounded-lg font-medium transition ${
+                <Button
+                  variant={selected === item.key ? "default" : "ghost"}
+                  className={`w-full justify-start ${
                     selected === item.key
                       ? "bg-[#717f64] text-white"
-                      : "text-gray-700 hover:bg-gray-100"
+                      : "text-gray-700"
                   }`}
                   onClick={() => setSelected(item.key)}
                 >
                   {item.label}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
         </nav>
       </aside>
       {/* Main Content */}
-      <main className="flex-1 p-10">
+      <main className="flex-1 p-2 md:p-6">
         {selected === "users" && (
           <div>
             <h1 className="text-2xl font-bold mb-4">User Management</h1>
@@ -271,17 +271,7 @@ export default function AdminPage() {
             </div>
           </div>
         )}
-        {selected === "register-course" && (
-          <div>
-            <AddCourse />
-          </div>
-        )}
-        {selected === "courses" && (
-          <div>
-            <h1 className="text-2xl font-bold mb-4">Course List</h1>
-            <p className="text-gray-600">View and manage all courses.</p>
-          </div>
-        )}
+        {selected === "courses" && <AdminCourseList />}
         {selected === "main" && (
           <div>
             <h1 className="text-2xl font-bold mb-4">Main Page Management</h1>

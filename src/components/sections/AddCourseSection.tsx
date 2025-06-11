@@ -15,6 +15,13 @@ import { IoClose } from "react-icons/io5";
 import { CiCircleCheck, CiCircleRemove } from "react-icons/ci";
 import { Chapter } from "@/types/Chapter";
 import Image from "next/image";
+import { getCourseById, getChaptersWithContent, getTagsByCourseId, getQuizWithQuestionsAndOptions } from "@/db/queries/courses";
+
+interface props {
+    handleCloseAddCourse: () => void;
+    applyCourseChange: () => void;
+    courseId?: number;
+}
 
 interface ErrorMessages {
     courseName?: string;
@@ -26,7 +33,7 @@ interface ErrorMessages {
     formError?: string;
 }
 
-export default function AddCourse() {
+export default function AddCourse({ handleCloseAddCourse, applyCourseChange, courseId }: props) {
     const [disableBtn, setDisableBtn] = useState(true);
     const [tags, setTags] = useState<Tag[]>([]);
     const [showPopup, setShowPopup] = useState(false);
@@ -34,7 +41,7 @@ export default function AddCourse() {
     const [selectedType, setSelectedType] = useState<"program" | "quiz" | "">("");
     const [formData, setFormData] = useState<{
         courseName: string;
-        fileUrl: File | null;
+        fileUrl: string | File | null;
         courseDescription: string;
         courseTags: string[];
         price: number;
@@ -89,11 +96,80 @@ export default function AddCourse() {
         const loadData = async () => {
             await fetchTags();
 
+            if (courseId) {
+                const [courseArr, chapterData, tagData] = await Promise.all([
+                    getCourseById(courseId),
+                    getChaptersWithContent(courseId),
+                    getTagsByCourseId(courseId),
+                ]);
+
+                const course = courseArr[0];
+
+                setFormData({
+                    courseName: course.title,
+                    fileUrl: course.imageUrl,
+                    courseDescription: course.description,
+                    courseTags: tagData.map(tag => String(tag.id)),
+                    price: course.price,
+                    duration: course.duration,
+                });
+
+                const initializeChapters = await Promise.all(
+                    chapterData.map(async (chapter) => {
+                        const quizzes = await Promise.all(
+                            chapter.quizzes.map(async (quiz) => {
+                                const fullQuiz = await getQuizWithQuestionsAndOptions(quiz.id);
+                                return {
+                                    id: String(quiz.id),
+                                    duration: quiz.duration,
+                                    questions: fullQuiz?.questions.map((question) => ({
+                                        id: String(question.id),
+                                        title: question.question_text,
+                                        question_type: question.question_type as "multiple_choice" | "short_answer",
+                                        options: question.options.map((option) => ({
+                                            id: String(option.id),
+                                            text: option.option_text ?? "",
+                                            isCorrect: !!option.is_correct,
+                                            imgUrl: option.question_imgUrl ?? "",
+                                        })),
+                                    })) || [],
+                                };
+                            })
+                        );
+
+                        return {
+                            id: String(chapter.id),
+                            title: chapter.title,
+                            order: chapter.order,
+                            lessons: chapter.lessons.map((lesson) => ({
+                                id: String(lesson.id),
+                                title: lesson.title,
+                                videoUrl: lesson.video_link,
+                            })),
+                            quizzes,
+                        };
+                    })
+                );
+
+                setChapters(initializeChapters);
+
+                const hasQuizzes = initializeChapters.some((c) => c.quizzes.length > 0);
+                const hasLessons = initializeChapters.some((c) => c.lessons.length > 0);
+
+                if (hasQuizzes) {
+                    setSelectedType("quiz");
+                    setShowSummary(true);
+                } else if (hasLessons) {
+                    setSelectedType("program");
+                    setShowSummary(true);
+                }
+            }
+
             setDisableBtn(false);
         };
 
         loadData().catch(console.error);
-    }, [])
+    }, []);
 
     const validateForm = () => {
         let isValid = true;
@@ -208,6 +284,108 @@ export default function AddCourse() {
         return updatedChapters;
     };
 
+    function mergeDuplicateQuizzes(chapters: Chapter[]): Chapter[] {
+        return chapters.map((chapter) => {
+            if (chapter.quizzes.length <= 1) return chapter;
+
+            const baseQuiz = chapter.quizzes[0];
+            for (let i = 1; i < chapter.quizzes.length; i++) {
+                baseQuiz.questions.push(...chapter.quizzes[i].questions);
+            }
+
+            return {
+                ...chapter,
+                quizzes: [baseQuiz],
+            };
+        });
+    }
+
+    const handleUpdate = async () => {
+        setDisableBtn(true);
+
+        if (!validateForm()) {
+            setDisableBtn(false);
+            return;
+        }
+
+        try {
+            let uploadedFilePath = "";
+
+            // 썸네일 파일 업로드
+            if (formData.fileUrl instanceof File) {
+                const fileForm = new FormData();
+                fileForm.append("file", formData.fileUrl);
+
+                const uploadRes = await fetch("/api/courses/uploads", {
+                    method: "POST",
+                    body: fileForm,
+                });
+
+                const uploadData = await uploadRes.json();
+                uploadedFilePath = uploadData.filePath;
+            } else if (typeof formData.fileUrl === "string") {
+                uploadedFilePath = formData.fileUrl;
+            }
+
+            // 기본 코스 정보 업데이트
+            const formDataWithFilePath = new FormData();
+            Object.entries(formData).forEach(([key, value]) => {
+                if (Array.isArray(value)) {
+                    value.forEach((v) => {
+                        formDataWithFilePath.append(key, v);
+                    });
+                } else if (value instanceof Date) {
+                    formDataWithFilePath.append(key, value.toISOString());
+                } else if (value !== null && value !== undefined) {
+                    formDataWithFilePath.append(key, value.toString());
+                }
+            });
+            formDataWithFilePath.append("imagePath", uploadedFilePath);
+            formDataWithFilePath.append("courseId", String(courseId));
+
+            const updateRes = await fetch("/api/courses/update", {
+                method: "PUT",
+                body: formDataWithFilePath,
+            });
+
+            if (!updateRes.ok) throw new Error("Failed to update course");
+
+            const processedChapters = await uploadBlobImagesInChapters(chapters);
+
+            const mergedChapters = mergeDuplicateQuizzes(processedChapters);
+
+            // 커리큘럼 업데이트 요청
+            const curriculumRes = await fetch("/api/courses/program/update", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    courseId,
+                    chapters: mergedChapters,
+                    duration: formData.duration,
+                }),
+            });
+
+            if (!curriculumRes.ok) throw new Error("Failed to update curriculum");
+
+            console.log("✅ Course and curriculum successfully updated!");
+            if (curriculumRes.ok) {
+                applyCourseChange();
+                handleCloseAddCourse();
+            }
+        } catch (error) {
+            console.error("Error:", error);
+            setError((prev) => ({
+                ...prev,
+                formError:
+                    error instanceof Error ? error.message : "Failed to update course",
+            }));
+        } finally {
+            setDisableBtn(false);
+        }
+    };
+
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -280,9 +458,9 @@ export default function AddCourse() {
                 })
 
                 if (storeCurriculum.ok) {
-                    // 여기서 courseId 로 리다이렉트 / 혹은 이전 페이지로 리다이렉트.
-
                     console.log('course successfully created.');
+                    applyCourseChange();
+                    handleCloseAddCourse();
                 }
             } else {
                 throw new Error("Failed to create course.");
@@ -388,6 +566,7 @@ export default function AddCourse() {
                             fileUrl={formData.fileUrl}
                             onImageSelect={handleImageSelect}
                         />
+
                     </div>
                     <div className="flex flex-col flex-1 gap-2">
                         <label htmlFor="courseDescription">
@@ -589,17 +768,29 @@ export default function AddCourse() {
                         )}
                     </div>
                     <div className="w-full flex flex-col md:flex-row gap-2 mt-4">
-                        <Button
-                            type="submit"
-                            disabled={disableBtn}
-                            className="w-full h-full md:w-1/2 rounded-full bg-[#7a8468] hover:bg-[#5F6A52] font-semibold md:text-xl py-2 md:py-4"
-                        >
-                            Create Course
-                        </Button>
+                        {courseId ? (
+                            <Button
+                                type="button"
+                                onClick={handleUpdate}
+                                disabled={disableBtn}
+                                className="w-full h-full md:w-1/2 rounded-full bg-[#7a8468] hover:bg-[#5F6A52] font-semibold md:text-xl py-2 md:py-4"
+                            >
+                                Update Course
+                            </Button>
+                        ) : (
+                            <Button
+                                type="submit"
+                                disabled={disableBtn}
+                                className="w-full h-full md:w-1/2 rounded-full bg-[#7a8468] hover:bg-[#5F6A52] font-semibold md:text-xl py-2 md:py-4"
+                            >
+                                Create Course
+                            </Button>
+                        )}
                         {/* 이전 페이지로 돌아가는 로직 필요. */}
                         <Button
                             type="button"
                             variant="outline"
+                            onClick={handleCloseAddCourse}
                             disabled={disableBtn}
                             className="w-full h-full md:w-1/2 rounded-full border-primary-green text-primary-green hover:bg-[#7a8468] hover:text-white font-semibold md:text-xl py-2 md:py-4"
                         >

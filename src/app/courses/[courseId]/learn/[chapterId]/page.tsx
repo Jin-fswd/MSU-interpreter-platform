@@ -41,8 +41,12 @@ export default function LessonPage() {
     useEffect(() => {
         const fetchData = async () => {
             if (isAuthenticated && user?.email) {
-                const purchased = await checkUserBoughtCourse(Number(courseId), user.email);
-                if (!purchased) {
+                const [purchased, roleRes] = await Promise.all([
+                    checkUserBoughtCourse(Number(courseId), user.email),
+                    fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`).then(res => res.json())
+                ]);
+
+                if (!purchased && roleRes.role !== "admin") {
                     router.push(`/courses/${courseId}`);
                 }
             }
@@ -67,7 +71,7 @@ export default function LessonPage() {
                     ...question,
                     options: question.options.map((opt) => ({
                         ...opt,
-                        option_text: opt.option_text ?? "", // null → 빈 문자열 처리
+                        option_text: opt.option_text ?? "",
                     })),
                 }));
                 setQuiz(normalizedQuestions);

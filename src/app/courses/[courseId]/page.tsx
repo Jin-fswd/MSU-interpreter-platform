@@ -14,6 +14,7 @@ import { FaYoutube } from "react-icons/fa";
 import { MdQuiz } from "react-icons/md";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { checkUserBoughtCourse } from "@/db/queries/courses";
+import { toast } from "sonner"
 
 export default function CourseDetailPage() {
     const { isAuthenticated, user } = useKindeBrowserClient();
@@ -48,6 +49,45 @@ export default function CourseDetailPage() {
         };
         fetchData();
     }, [courseId, user]);
+
+    const handleAddToCart = (id: number, title: string) => {
+        let toastTitle = '';
+        let toastDescription = '';
+
+        const cartRaw = localStorage.getItem("cart");
+        const cartArr: number[] = cartRaw ? JSON.parse(cartRaw) : [];
+
+        const existing = cartArr.includes(id);
+
+        if (existing) {
+            toastTitle = "Already in the cart.";
+            toastDescription = `${title} is already in your cart.`;
+        } else {
+            cartArr.push(id);
+            localStorage.setItem("cart", JSON.stringify(cartArr));
+
+            toastTitle = "Added to the cart.";
+            toastDescription = `${title} has been added to your cart.`;
+
+            toast(toastTitle, {
+                description: toastDescription,
+                action: {
+                    label: "Undo",
+                    onClick: () => {
+                        const updatedCart = cartArr.filter((item) => item !== id);
+                        localStorage.setItem("cart", JSON.stringify(updatedCart));
+                        toast("Removed from cart", {
+                            description: `${title} has been removed from your cart.`,
+                        });
+                    },
+                },
+            });
+            return;
+        }
+        toast(toastTitle, {
+            description: toastDescription,
+        });
+    };
 
     if (isLoading) {
         return (
@@ -142,7 +182,10 @@ export default function CourseDetailPage() {
                             <p className="text-xl font-semibold my-4">
                                 ${currentCourse.price}
                             </p>
-                            <Button className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4">
+                            <Button
+                                onClick={() => handleAddToCart(currentCourse.id, currentCourse.title)}
+                                className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4"
+                            >
                                 <IoCartOutline className="mr-2" />
                                 ADD TO CART
                             </Button>

@@ -28,6 +28,7 @@ export default function LessonPage() {
     const [timeLeft, setTimeLeft] = useState<number>(0);
     const [timerStarted, setTimerStarted] = useState<boolean>(false);
     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+    const [userProgress, setUserProgress] = useState<Record<number, boolean>>({});
 
     const router = useRouter();
 
@@ -43,7 +44,7 @@ export default function LessonPage() {
             if (isAuthenticated && user?.email) {
                 const [purchased, roleRes] = await Promise.all([
                     checkUserBoughtCourse(Number(courseId), user.email),
-                    fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`).then(res => res.json())
+                    fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`).then(res => res.json()),
                 ]);
 
                 if (!purchased && roleRes.role !== "admin") {
@@ -52,6 +53,24 @@ export default function LessonPage() {
             }
 
             const chapters = await getChaptersWithContent(Number(courseId));
+
+            const lessonIds = chapters.flatMap(ch => ch.lessons.map(l => l.id));
+            const quizIds = chapters.flatMap(ch => ch.quizzes.map(q => q.id));
+
+            const progressRes = await fetch("/api/user-progress", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    email: user?.email,
+                    lessonIds,
+                    quizIds,
+                }),
+            });
+            const progress = await progressRes.json();
+
+            console.log(progress);
+
+            setUserProgress(progress)
 
             const allItems = chapters.flatMap(chapter => [
                 ...(chapter.lessons || []),
@@ -175,6 +194,7 @@ export default function LessonPage() {
                             key={chapter.id}
                             chapter={chapter}
                             chapterIndex={chapterIndex}
+                            userProgress={userProgress}
                             lessonId={lessonId ?? ""}
                             courseId={courseId ?? ""}
                         />

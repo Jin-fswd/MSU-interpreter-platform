@@ -5,6 +5,7 @@ import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useRouter } from "next/navigation";
 import AdminCourseList from "@/components/sections/AdminCourseList";
 import AdminLinkedInRecommendations from "@/components/sections/AdminLinkedInRecommendations";
+import AdminPaymentHistory from "@/components/sections/AdminPaymentHistory";
 import { Button } from "@/components/ui/button";
 
 const MENU = [
@@ -375,7 +376,7 @@ export default function AdminPage() {
         {selected === "payments" && (
           <div>
             <h1 className="text-2xl font-bold mb-4">Payment History</h1>
-            <p className="text-gray-600">View all payment history.</p>
+            <AdminPaymentHistory />
           </div>
         )}
         {selected === "tags" && (

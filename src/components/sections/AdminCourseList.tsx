@@ -4,15 +4,19 @@ import { getAllCourses } from "@/db/queries/courses";
 import { Course } from "@/db/schema";
 import { useEffect, useState } from "react";
 import AddCourse from "@/components/sections/AddCourseSection";
-import { IoClose } from "react-icons/io5";
+import { IoClose, IoPersonOutline } from "react-icons/io5";
 import ConfirmDeleteCourse from "./ConfirmDeleteCourse";
 import AdminCourseListSkeleton from "./AdminCourseListSkeleton";
+import CourseEnrollments from "./CourseEnrollments";
 
 export default function AdminCourseList() {
   const [courses, setCourses] = useState<Course[] | null>(null);
   const [menuOpenId, setMenuOpenId] = useState<number | null>(null);
   const [courseToView, setCourseToView] = useState<number | null>(null);
   const [courseToDelete, setCourseToDelete] = useState<number | null>(null);
+  const [courseToViewEnrollments, setCourseToViewEnrollments] = useState<
+    number | null
+  >(null);
   const [openAddModal, setOpenAddModal] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -43,15 +47,21 @@ export default function AdminCourseList() {
     setCourseToView(null);
     setOpenAddModal(false);
     setCourseToDelete(null);
+    setCourseToViewEnrollments(null);
   };
 
   const handleCourseAdd = () => {
     setOpenAddModal(true);
   };
 
+  const handleViewEnrollments = (courseId: number) => {
+    setCourseToViewEnrollments(courseId);
+    setMenuOpenId(null);
+  };
+
   return (
     <div className="text-black">
-      <h1 className="text-2xl font-bold mb-4">Courses Management</h1>
+      <h1 className="text-2xl font-bold mb-4">Course Management</h1>
 
       {courseToView && (
         <div className="fixed inset-0 flex items-end md:items-center justify-center z-20 overflow-y-auto">
@@ -124,6 +134,28 @@ export default function AdminCourseList() {
         </div>
       )}
 
+      {courseToViewEnrollments && (
+        <div className="fixed inset-0 flex items-end md:items-center justify-center z-20 overflow-y-auto">
+          <div
+            className="absolute inset-0 bg-black opacity-50"
+            onClick={handleClosePopup}
+          ></div>
+          <div className="z-30 bg-white rounded-t-lg md:rounded-lg w-full md:mx-8 max-h-[90vh] overflow-hidden relative">
+            <div className="overflow-y-auto max-h-[calc(90vh-90px)]">
+              <CourseEnrollments
+                courseId={courseToViewEnrollments}
+                courseTitle={
+                  courses?.find((c) => c.id === courseToViewEnrollments)
+                    ?.title || ""
+                }
+                onClose={handleClosePopup}
+                onEnrollmentChange={applyCourseChange}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
       {isLoading ? (
         <AdminCourseListSkeleton />
       ) : (
@@ -167,6 +199,15 @@ export default function AdminCourseList() {
                     <div className="text-sm text-gray-500 line-clamp-2 break-words">
                       {course.shortDescription}
                     </div>
+                    <div className="flex items-center gap-2 mt-2">
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
+                        <IoPersonOutline size={12} className="mr-1" />
+                        {course.total_enrolled} enrolled
+                      </span>
+                      <span className="text-xs text-gray-500">
+                        ${course.price}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -189,7 +230,14 @@ export default function AdminCourseList() {
               </div>
 
               {menuOpenId === course.id && (
-                <div className="absolute right-4 top-14 z-10 bg-white border border-gray-300 rounded shadow-md w-32">
+                <div className="absolute right-4 top-14 z-10 bg-white border border-gray-300 rounded shadow-md w-40">
+                  <button
+                    onClick={() => handleViewEnrollments(course.id)}
+                    className="w-full text-left px-4 py-2 text-sm text-blue-600 hover:bg-gray-100 flex items-center"
+                  >
+                    <IoPersonOutline size={16} className="mr-2" />
+                    View Members
+                  </button>
                   <button
                     onClick={() => {
                       handleCourseDelete(course.id);

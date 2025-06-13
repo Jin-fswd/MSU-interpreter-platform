@@ -62,13 +62,27 @@ export async function generateCertificatePDF(
       decorativeFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     }
 
+    // 한글 포함 여부 확인 (사용자가 영문 이름을 입력했지만 혹시 모를 경우를 대비)
+    const hasKorean = /[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(data.userName);
+
+    // 한글이 포함된 경우 기본 폰트 사용, 아니면 decorative 폰트 사용
+    const nameFont = hasKorean ? font : decorativeFont;
+    const fontSize = hasKorean ? 48 : 58;
+
+    console.log("Font selection for name:", {
+      userName: data.userName,
+      hasKorean,
+      fontUsed: hasKorean ? "Helvetica" : "CinzelDecorative",
+      fontSize,
+    });
+
     // 수료자 이름 추가 (425를 중심으로 정렬)
-    const nameWidth = decorativeFont.widthOfTextAtSize(data.userName, 58);
+    const nameWidth = nameFont.widthOfTextAtSize(data.userName, fontSize);
     page.drawText(data.userName, {
       x: 425 - nameWidth / 2, // 425를 중심으로 텍스트가 좌우로 퍼지게 정렬
       y: 320, // Y 좌표 (테스트에서 조정한 값)
-      size: 58, // 글자 크기 (테스트와 동일)
-      font: decorativeFont, // Cinzel Decorative 폰트 사용
+      size: fontSize, // 글자 크기
+      font: nameFont, // 폰트 선택
       color: rgb(0.2, 0.2, 0.2), // 검은색
     });
 

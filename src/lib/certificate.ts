@@ -7,14 +7,16 @@ import {
   chapterVideosTable,
   courseChapterTable,
   usersTable,
+  rolesTable,
 } from "@/db/schema";
 import { eq, and, inArray } from "drizzle-orm";
-import { generateCertificatePDF } from "./pdf-generator.js";
+import { generateCertificatePDF } from "@/lib/pdf-generator";
 
 // 수료증 발급 자격 체크
 export async function checkCertificateEligibility(
   userId: number,
-  courseId: number
+  courseId: number,
+  userEmail?: string
 ) {
   try {
     // 1. 코스가 수료증 발급 가능한지 체크
@@ -27,46 +29,79 @@ export async function checkCertificateEligibility(
     if (!course[0] || !course[0].certificate_enabled) {
       return {
         eligible: false,
-        reason: "이 코스는 수료증 발급이 지원되지 않습니다.",
+        reason: "This course does not support certificate issuance.",
       };
     }
 
-    // 2. 사용자가 이 코스에 등록되어 있는지 체크
-    const userCourse = await db
-      .select()
-      .from(userCoursesTable)
-      .where(
-        and(
-          eq(userCoursesTable.user_id, userId),
-          eq(userCoursesTable.course_id, courseId)
+    // 2. 사용자 권한 확인 (관리자인지 체크)
+    let isAdmin = false;
+    if (userEmail) {
+      try {
+        const user = await db
+          .select({ role_id: usersTable.role_id })
+          .from(usersTable)
+          .where(eq(usersTable.email, userEmail))
+          .limit(1);
+
+        if (user[0]) {
+          // role_id가 1이면 admin (roles 테이블 확인 필요)
+          const role = await db
+            .select({ name: rolesTable.name })
+            .from(rolesTable)
+            .where(eq(rolesTable.id, user[0].role_id))
+            .limit(1);
+
+          isAdmin = role[0]?.name === "admin";
+        }
+      } catch (error) {
+        console.log("Could not check user role:", error);
+      }
+    }
+
+    // 3. 사용자가 이 코스에 등록되어 있는지 체크 (관리자는 제외)
+    let userCourse;
+    if (!isAdmin) {
+      userCourse = await db
+        .select()
+        .from(userCoursesTable)
+        .where(
+          and(
+            eq(userCoursesTable.user_id, userId),
+            eq(userCoursesTable.course_id, courseId)
+          )
         )
-      )
-      .limit(1);
+        .limit(1);
 
-    if (!userCourse[0]) {
-      return {
-        eligible: false,
-        reason: "이 코스에 등록되어 있지 않습니다.",
-      };
+      if (!userCourse[0]) {
+        return {
+          eligible: false,
+          reason: "You are not enrolled in this course.",
+        };
+      }
+    } else {
+      // 관리자의 경우 가상의 userCourse 생성
+      userCourse = [{ id: -1 }]; // 임시 ID
     }
 
-    // 3. 이미 수료증이 발급되었는지 체크
-    const existingCertificate = await db
-      .select()
-      .from(userCertificatesTable)
-      .where(eq(userCertificatesTable.user_course_id, userCourse[0].id))
-      .limit(1);
+    // 4. 이미 수료증이 발급되었는지 체크 (관리자가 아닌 경우만)
+    if (!isAdmin) {
+      const existingCertificate = await db
+        .select()
+        .from(userCertificatesTable)
+        .where(eq(userCertificatesTable.user_course_id, userCourse[0].id))
+        .limit(1);
 
-    if (existingCertificate[0]) {
-      return {
-        eligible: false,
-        reason: "이미 수료증이 발급되었습니다.",
-        certificateUrl: existingCertificate[0].certificate_url,
-        certificateId: existingCertificate[0].CIN,
-      };
+      if (existingCertificate[0]) {
+        return {
+          eligible: false,
+          reason: "Certificate has already been issued.",
+          certificateUrl: existingCertificate[0].certificate_url,
+          certificateId: existingCertificate[0].CIN,
+        };
+      }
     }
 
-    // 4. 코스의 모든 비디오 가져오기
+    // 5. 코스의 모든 비디오 가져오기
     const allVideos = await db
       .select({ id: chapterVideosTable.id })
       .from(chapterVideosTable)
@@ -76,16 +111,21 @@ export async function checkCertificateEligibility(
       )
       .where(eq(courseChapterTable.course_id, courseId));
 
+    console.log(
+      "All videos for course:",
+      allVideos.map((v) => v.id)
+    );
+
     if (allVideos.length === 0) {
       return {
         eligible: false,
-        reason: "이 코스에는 비디오가 없습니다.",
+        reason: "This course does not have any videos.",
       };
     }
 
-    // 5. 사용자가 완료한 비디오 체크 (passed = 1)
+    // 6. 사용자가 완료한 비디오 체크 (passed = 1)
     const completedVideos = await db
-      .select()
+      .selectDistinct({ lesson_id: userProgressTable.lesson_id })
       .from(userProgressTable)
       .where(
         and(
@@ -98,14 +138,40 @@ export async function checkCertificateEligibility(
         )
       );
 
+    console.log(
+      "Completed videos:",
+      completedVideos.map((v) => ({ lessonId: v.lesson_id }))
+    );
+
     const completionRate = completedVideos.length / allVideos.length;
     const isAllCompleted = completionRate === 1;
+
+    console.log("Certificate eligibility check:", {
+      courseId,
+      userId,
+      userEmail,
+      isAdmin,
+      allVideosCount: allVideos.length,
+      completedVideosCount: completedVideos.length,
+      completionRate,
+      isAllCompleted,
+      certificateEnabled: course[0].certificate_enabled,
+    });
+
+    // 관리자의 경우 수료증 기능을 비활성화
+    if (isAdmin) {
+      return {
+        eligible: false,
+        reason: "Administrators cannot receive certificates.",
+        isAdmin: true,
+      };
+    }
 
     return {
       eligible: isAllCompleted,
       reason: isAllCompleted
-        ? "수료증 발급 조건을 만족합니다."
-        : `${completedVideos.length}/${allVideos.length} 비디오 완료. 모든 비디오를 완료해야 합니다.`,
+        ? "Certificate issuance conditions are met."
+        : `${completedVideos.length}/${allVideos.length} videos completed. All videos must be completed.`,
       completionRate,
       completedCount: completedVideos.length,
       totalCount: allVideos.length,
@@ -115,13 +181,18 @@ export async function checkCertificateEligibility(
     console.error("Certificate eligibility check error:", error);
     return {
       eligible: false,
-      reason: "수료증 발급 조건 확인 중 오류가 발생했습니다.",
+      reason:
+        "An error occurred while checking certificate issuance conditions.",
     };
   }
 }
 
 // 수료증 발급
-export async function issueCertificate(userId: number, courseId: number) {
+export async function issueCertificate(
+  userId: number,
+  courseId: number,
+  certificateName?: string
+) {
   try {
     // 1. 발급 자격 재확인
     const eligibility = await checkCertificateEligibility(userId, courseId);
@@ -141,28 +212,52 @@ export async function issueCertificate(userId: number, courseId: number) {
     ]);
 
     if (!user[0] || !course[0]) {
-      throw new Error("사용자 또는 코스 정보를 찾을 수 없습니다.");
+      throw new Error("Could not find user or course information.");
     }
+
+    console.log("User data for certificate:", {
+      firstname: user[0].firstname,
+      lastname: user[0].lastname,
+      email: user[0].email,
+      certificateName: certificateName,
+    });
 
     // 3. CIN (Certificate Identification Number) 생성
     const CIN = generateCIN(userId, courseId);
 
-    // 4. PDF 수료증 생성
+    // 4. 수료증에 표시할 이름 결정
+    let displayName = certificateName;
+    if (!displayName) {
+      // certificateName이 없으면 기존 로직 사용
+      const firstName = user[0].firstname || "";
+      const lastName = user[0].lastname || "";
+      const fullName = `${firstName} ${lastName}`.trim();
+
+      // 한글이 포함된 경우 이메일 로컬 부분 사용
+      if (/[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(fullName)) {
+        displayName = user[0].email.split("@")[0] || "Certificate Holder";
+      } else {
+        displayName = fullName || "Certificate Holder";
+      }
+    }
+
+    // 5. PDF 수료증 생성
     const certificateUrl = await generateCertificatePDF({
-      userName: `${user[0].firstname} ${user[0].lastname}`,
+      userName: displayName,
       userEmail: user[0].email,
       courseName: course[0].title,
       completionDate: new Date().toISOString().split("T")[0],
       CIN,
     });
 
-    // 5. DB에 수료증 정보 저장
+    // 6. DB에 수료증 정보 저장
     const certificate = await db
       .insert(userCertificatesTable)
       .values({
         user_course_id: eligibility.userCourseId!,
         CIN,
         certificate_url: certificateUrl,
+        certificate_name: certificateName, // 사용자가 입력한 영문 이름 저장
       })
       .returning();
 
@@ -171,6 +266,7 @@ export async function issueCertificate(userId: number, courseId: number) {
       certificate: certificate[0],
       certificateUrl,
       CIN,
+      displayName,
     };
   } catch (error) {
     console.error("Certificate issuance error:", error);
@@ -212,7 +308,8 @@ export async function autoCheckAndIssueCertificate(
     );
 
     if (eligibility.eligible) {
-      // 3. 자동으로 수료증 발급
+      // 3. 자동으로 수료증 발급 (certificateName 없이)
+      // 자동 발급의 경우 기존 이름 로직 사용
       return await issueCertificate(userId, courseInfo[0].courseId);
     }
 

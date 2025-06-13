@@ -6,23 +6,55 @@ import {
 
 export async function POST(request: NextRequest) {
   try {
-    const { userId, courseId } = await request.json();
+    const body = await request.json();
+    const { courseId, userEmail, certificateName } = body;
 
-    if (!userId || !courseId) {
+    if (!courseId || !userEmail) {
       return NextResponse.json(
-        { error: "사용자 ID와 코스 ID가 필요합니다." },
+        { error: "courseId and userEmail are required." },
         { status: 400 }
       );
     }
 
+    // certificateName 유효성 검사 (영문, 숫자, 공백만 허용)
+    if (certificateName && !/^[a-zA-Z0-9\s]+$/.test(certificateName)) {
+      return NextResponse.json(
+        {
+          error:
+            "Certificate name can only contain English letters, numbers, and spaces.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // 이메일로 사용자 ID 찾기
+    const { db } = await import("@/lib/db");
+    const { usersTable } = await import("@/db/schema");
+    const { eq } = await import("drizzle-orm");
+
+    const user = await db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.email, userEmail))
+      .limit(1);
+
+    if (!user[0]) {
+      return NextResponse.json({ error: "User not found." }, { status: 404 });
+    }
+
     // 수료증 발급
-    const result = await issueCertificate(userId, courseId);
+    const result = await issueCertificate(
+      user[0].id,
+      parseInt(courseId),
+      certificateName
+    );
 
     return NextResponse.json({
       success: true,
-      message: "수료증이 성공적으로 발급되었습니다.",
+      message: "Certificate has been successfully issued.",
       certificateUrl: result.certificateUrl,
       CIN: result.CIN,
+      displayName: result.displayName,
     });
   } catch (error) {
     console.error("Certificate generation error:", error);
@@ -31,7 +63,7 @@ export async function POST(request: NextRequest) {
         error:
           error instanceof Error
             ? error.message
-            : "수료증 발급 중 오류가 발생했습니다.",
+            : "An error occurred while issuing the certificate.",
       },
       { status: 500 }
     );
@@ -41,20 +73,39 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const userId = searchParams.get("userId");
+    const userEmail = searchParams.get("userEmail");
     const courseId = searchParams.get("courseId");
 
-    if (!userId || !courseId) {
+    if (!userEmail || !courseId) {
       return NextResponse.json(
-        { error: "사용자 ID와 코스 ID가 필요합니다." },
+        { error: "사용자 이메일과 코스 ID가 필요합니다." },
         { status: 400 }
+      );
+    }
+
+    // 이메일로 사용자 ID 찾기
+    const { db } = await import("@/lib/db");
+    const { usersTable } = await import("@/db/schema");
+    const { eq } = await import("drizzle-orm");
+
+    const user = await db
+      .select({ id: usersTable.id })
+      .from(usersTable)
+      .where(eq(usersTable.email, userEmail))
+      .limit(1);
+
+    if (!user[0]) {
+      return NextResponse.json(
+        { error: "사용자를 찾을 수 없습니다." },
+        { status: 404 }
       );
     }
 
     // 수료증 발급 자격 체크
     const eligibility = await checkCertificateEligibility(
-      parseInt(userId),
-      parseInt(courseId)
+      user[0].id,
+      parseInt(courseId),
+      userEmail
     );
 
     return NextResponse.json(eligibility);

@@ -42,6 +42,7 @@ export const userCertificatesTable = pgTable("user_certificates", {
   issued_date: text("issued_date")
     .notNull()
     .default(sql`current_timestamp`),
+  certificate_name: text("certificate_name"),
 });
 
 export const coursesTable = pgTable("courses", {

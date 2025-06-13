@@ -4,6 +4,7 @@ import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import CourseCard from "../../components/ui/CourseCard";
+import CertificateCard from "../../components/ui/CertificateCard";
 import Image from "next/image";
 import UserInfoSkeleton from "../../components/ui/UserInfoSkeleton";
 import CoursesSkeleton from "../../components/ui/CoursesSkeleton";
@@ -25,9 +26,21 @@ interface CourseWithStatus extends Course {
   isPurchased?: boolean;
 }
 
+interface Certificate {
+  id: number;
+  CIN: string;
+  certificate_url: string;
+  issued_date: string;
+  certificate_name: string | null;
+  courseName: string;
+  courseId: number;
+  courseImageUrl: string;
+}
+
 export default function DashboardPage() {
   const { isAuthenticated, user } = useKindeBrowserClient();
   const [courses, setCourses] = useState<Course[]>([]);
+  const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState("");
   const [userInfo, setUserInfo] = useState<{ languageSpoken?: string } | null>(
@@ -35,6 +48,7 @@ export default function DashboardPage() {
   );
   const [userRole, setUserRole] = useState("");
   const [isLoading, setIsLoading] = useState(true);
+  const [certificatesLoading, setCertificatesLoading] = useState(true);
 
   useEffect(() => {
     if (user?.email) {
@@ -42,7 +56,7 @@ export default function DashboardPage() {
         .then((res) => res.json())
         .then((data) => {
           setUserRole(data.role);
-        })
+        });
 
       // 유저 정보 조회
       fetch(`/api/user-info?email=${encodeURIComponent(user.email)}`)
@@ -64,14 +78,40 @@ export default function DashboardPage() {
         fetch(`/api/my-courses?email=${encodeURIComponent(user.email)}`)
           .then((res) => res.json())
           .then((data) => {
-            const purchasedCourses = data.filter((c: CourseWithStatus) => c.isPurchased);
+            const purchasedCourses = data.filter(
+              (c: CourseWithStatus) => c.isPurchased
+            );
             setCourses(purchasedCourses);
             setIsLoading(false);
-          })
+          });
       }
-    }
+    };
     fetchCourse();
-  }, [userRole])
+  }, [userRole]);
+
+  // 수료증 데이터 가져오기
+  useEffect(() => {
+    const fetchCertificates = async () => {
+      if (user?.email) {
+        setCertificatesLoading(true);
+        try {
+          const response = await fetch(
+            `/api/my-certificates?email=${encodeURIComponent(user.email)}`
+          );
+          if (response.ok) {
+            const data = await response.json();
+            setCertificates(data);
+          }
+        } catch (error) {
+          console.error("Failed to fetch certificates:", error);
+        } finally {
+          setCertificatesLoading(false);
+        }
+      }
+    };
+
+    fetchCertificates();
+  }, [user?.email]);
 
   const handleLanguageSubmit = async () => {
     if (!selectedLanguage || !user?.email) return;
@@ -228,27 +268,94 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
-        {/* My Courses */}
-        <div className="md:w-2/3 w-full">
-          <div className="font-semibold text-lg mb-2">My Courses</div>
-          {courses.length === 0 ? (
-            <div className="text-gray-500">No courses registered.</div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {courses.map((course) => (
-                <CourseCard
-                  key={course.id}
-                  id={course.id}
-                  title={course.title}
-                  shortDescription={course.description}
-                  imageSrc={course.imageUrl}
-                  buttonText="Enroll"
-                  isPurchased={true}
-                  userRole={userRole}
+
+        {/* Content Area */}
+        <div className="md:w-2/3 w-full space-y-8">
+          {/* My Courses */}
+          <div>
+            <div className="font-semibold text-lg mb-2">My Courses</div>
+            {courses.length === 0 ? (
+              <div className="text-gray-500">No courses registered.</div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {courses.map((course) => (
+                  <CourseCard
+                    key={course.id}
+                    id={course.id}
+                    title={course.title}
+                    shortDescription={course.description}
+                    imageSrc={course.imageUrl}
+                    buttonText="Enroll"
+                    isPurchased={true}
+                    userRole={userRole}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* My Certificates */}
+          <div>
+            <div className="font-semibold text-lg mb-2 flex items-center gap-2">
+              <svg
+                className="w-5 h-5 text-green-600"
+                fill="currentColor"
+                viewBox="0 0 20 20"
+              >
+                <path
+                  fillRule="evenodd"
+                  d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                  clipRule="evenodd"
                 />
-              ))}
+              </svg>
+              My Certificates
             </div>
-          )}
+            {certificatesLoading ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {[...Array(2)].map((_, i) => (
+                  <div
+                    key={i}
+                    className="bg-gray-200 rounded-lg h-64 animate-pulse"
+                  ></div>
+                ))}
+              </div>
+            ) : certificates.length === 0 ? (
+              <div className="text-gray-500 p-6 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300 text-center">
+                <svg
+                  className="w-12 h-12 text-gray-400 mx-auto mb-2"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={1}
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+                  />
+                </svg>
+                <p>No certificates issued yet.</p>
+                <p className="text-sm mt-1">
+                  Complete courses to earn certificates.
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {certificates.map((certificate) => (
+                  <CertificateCard
+                    key={certificate.id}
+                    id={certificate.id}
+                    CIN={certificate.CIN}
+                    certificate_url={certificate.certificate_url}
+                    issued_date={certificate.issued_date}
+                    certificate_name={certificate.certificate_name}
+                    courseName={certificate.courseName}
+                    courseImageUrl={certificate.courseImageUrl}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
       {/* 모든 카드 아래, 대시보드 하단에 버튼 */}

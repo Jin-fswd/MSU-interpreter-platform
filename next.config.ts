@@ -12,6 +12,11 @@ const nextConfig: NextConfig = {
       "i4.ytimg.com",
       "lh3.googleusercontent.com",
       "gravatar.com",
+      "media.licdn.com",
+      "static.licdn.com",
+      "media-exp1.licdn.com",
+      "media-exp2.licdn.com",
+      "cdn.lynda.com",
     ],
   },
   // 환경 변수 설정

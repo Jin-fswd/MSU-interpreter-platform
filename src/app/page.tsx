@@ -4,43 +4,17 @@ import { useEffect, useState } from "react";
 import HeroSection from "@/components/sections/HeroSection";
 import CardSection from "@/components/sections/CardSection";
 import CardSectionSkeleton from "@/components/sections/CardSectionSkeleton";
-import QuoteSection from "@/components/sections/QuoteSection";
 import VideoSectionWrapper from "@/components/sections/VideoSectionWrapper";
-import FeatureSection from "@/components/sections/FeatureSection";
+import LinkedInRecommendationsSection from "@/components/sections/LinkedInRecommendationsSection";
 import Link from "next/link";
 import AOS from "aos";
 import Image from "next/image";
-import { getAllCourses, getAllCoursesWithPurchaseStatus } from "@/db/queries/courses";
+import {
+  getAllCourses,
+  getAllCoursesWithPurchaseStatus,
+} from "@/db/queries/courses";
 import { Course } from "@/db/schema";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
-
-// 기능 카드 데이터
-const featureData = [
-  {
-    id: 1,
-    title: "Lorem ipsum",
-    description:
-      "Nam in velit malesuada, porta erat a, vestibulum orci. In ac nibh malesuada, volutpat metus ac, laoreet erat.",
-  },
-  {
-    id: 2,
-    title: "Lorem ipsum",
-    description:
-      "Nam in velit malesuada, porta erat a, vestibulum orci. In ac nibh malesuada, volutpat metus ac, laoreet erat.",
-  },
-  {
-    id: 3,
-    title: "Lorem ipsum",
-    description:
-      "Nam in velit malesuada, porta erat a, vestibulum orci. In ac nibh malesuada, volutpat metus ac, laoreet erat.",
-  },
-  {
-    id: 4,
-    title: "Lorem ipsum",
-    description:
-      "Nam in velit malesuada, porta erat a, vestibulum orci. In ac nibh malesuada, volutpat metus ac, laoreet erat.",
-  },
-];
 
 export default function Home() {
   const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
@@ -58,7 +32,9 @@ export default function Home() {
         if (isAuthenticated && user?.email) {
           const [courses, roleRes] = await Promise.all([
             getAllCoursesWithPurchaseStatus(user.email),
-            fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`).then(res => res.json())
+            fetch(
+              `/api/user-role?email=${encodeURIComponent(user.email)}`
+            ).then((res) => res.json()),
           ]);
           setCourses(courses);
           setUserRole(roleRes.role);
@@ -101,22 +77,6 @@ export default function Home() {
         ) : (
           <CardSection cards={courses} userRole={userRole} />
         )}
-
-      </div>
-
-      {/* 인용구 섹션 */}
-      <div
-        data-aos="fade-up"
-        data-aos-duration="800"
-        data-aos-delay="100"
-        className="bg-white"
-      >
-        <QuoteSection
-          quoteText="Lorem ipsum dolor sit amet, consectetur adipiscing elit."
-          authorName="Jennifer Rowlands"
-          authorTitle="Chief Design Office, uxtoast"
-          authorImageSrc="/images/other/imsi.png"
-        />
       </div>
 
       {/* Mason the Interpreter Videos Section Header */}
@@ -168,14 +128,14 @@ export default function Home() {
         />
       </div>
 
-      {/* 기능 섹션 */}
+      {/* LinkedIn 추천 섹션 */}
       <div
         data-aos="fade-up"
         data-aos-duration="800"
         data-aos-delay="100"
         className="bg-white"
       >
-        <FeatureSection features={featureData} />
+        <LinkedInRecommendationsSection />
       </div>
     </div>
   );

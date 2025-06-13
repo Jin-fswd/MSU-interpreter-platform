@@ -4,6 +4,7 @@ import Spinner from "@/components/ui/Spinner";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useRouter } from "next/navigation";
 import AdminCourseList from "@/components/sections/AdminCourseList";
+import AdminLinkedInRecommendations from "@/components/sections/AdminLinkedInRecommendations";
 import { Button } from "@/components/ui/button";
 
 const MENU = [
@@ -368,7 +369,7 @@ export default function AdminPage() {
         {selected === "main" && (
           <div>
             <h1 className="text-2xl font-bold mb-4">Main Page Management</h1>
-            <p className="text-gray-600">Manage main page content.</p>
+            <AdminLinkedInRecommendations />
           </div>
         )}
         {selected === "payments" && (

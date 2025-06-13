@@ -31,8 +31,8 @@ export async function DELETE(request: NextRequest) {
           try {
             await fs.unlink(filePath);
             console.log("Deleted PDF file:", filePath);
-          } catch (error) {
-            console.log("Could not delete PDF file:", filePath);
+          } catch (fileError) {
+            console.log("Could not delete PDF file:", filePath, fileError);
           }
         }
       }
@@ -64,8 +64,8 @@ export async function DELETE(request: NextRequest) {
           try {
             await fs.unlink(filePath);
             console.log("Deleted PDF file:", filePath);
-          } catch (error) {
-            console.log("Could not delete PDF file:", filePath);
+          } catch (fileError) {
+            console.log("Could not delete PDF file:", filePath, fileError);
           }
         }
       }

@@ -37,9 +37,15 @@ export default function LessonPage() {
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [timerStarted, setTimerStarted] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-  const [certificateEligibility, setCertificateEligibility] =
-    useState<any>(null);
-  const [isCheckingCertificate, setIsCheckingCertificate] = useState(false);
+  const [certificateEligibility, setCertificateEligibility] = useState<{
+    eligible: boolean;
+    reason: string;
+    certificateUrl?: string;
+    certificateId?: string;
+    completedCount?: number;
+    totalCount?: number;
+    isAdmin?: boolean;
+  } | null>(null);
   const [isGeneratingCertificate, setIsGeneratingCertificate] = useState(false);
   const [certificateName, setCertificateName] = useState("");
   const [showNameInput, setShowNameInput] = useState(false);
@@ -181,7 +187,6 @@ export default function LessonPage() {
   const checkCertificateEligibility = async () => {
     if (!user?.email) return;
 
-    setIsCheckingCertificate(true);
     try {
       const response = await fetch(
         `/api/certificates/generate?courseId=${courseId}&userEmail=${encodeURIComponent(
@@ -193,8 +198,6 @@ export default function LessonPage() {
       setCertificateEligibility(data);
     } catch (error) {
       console.error("Error checking certificate eligibility:", error);
-    } finally {
-      setIsCheckingCertificate(false);
     }
   };
 

@@ -1,7 +1,6 @@
 import Image from "next/image";
 
 interface CertificateCardProps {
-  id: number;
   CIN: string;
   certificate_url: string;
   issued_date: string;
@@ -11,7 +10,6 @@ interface CertificateCardProps {
 }
 
 export default function CertificateCard({
-  id,
   CIN,
   certificate_url,
   issued_date,

@@ -344,7 +344,6 @@ export default function DashboardPage() {
                 {certificates.map((certificate) => (
                   <CertificateCard
                     key={certificate.id}
-                    id={certificate.id}
                     CIN={certificate.CIN}
                     certificate_url={certificate.certificate_url}
                     issued_date={certificate.issued_date}

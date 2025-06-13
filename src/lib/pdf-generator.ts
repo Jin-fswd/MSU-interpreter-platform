@@ -55,9 +55,10 @@ export async function generateCertificatePDF(
       );
       const fontBytes = await fs.readFile(fontPath);
       decorativeFont = await pdfDoc.embedFont(fontBytes);
-    } catch (error) {
+    } catch (fontError) {
       console.log(
-        "Cinzel Decorative 폰트를 찾을 수 없어 기본 폰트를 사용합니다."
+        "Cinzel Decorative 폰트를 찾을 수 없어 기본 폰트를 사용합니다.",
+        fontError
       );
       decorativeFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     }
@@ -216,7 +217,8 @@ export async function generateTestCertificatePDF(): Promise<string> {
       );
       const fontBytes = await fs.readFile(fontPath);
       testFont = await pdfDoc.embedFont(fontBytes);
-    } catch (error) {
+    } catch (fontError) {
+      console.log("Test font loading failed, using default:", fontError);
       testFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     }
 

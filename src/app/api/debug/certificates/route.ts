@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import {
   userCertificatesTable,
@@ -8,7 +8,7 @@ import {
 } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     // 모든 수료증 발급 기록 조회
     const certificates = await db.select().from(userCertificatesTable);

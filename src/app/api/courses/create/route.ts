@@ -10,6 +10,7 @@ export async function POST(req: Request) {
     const coursePrice = formData.get("price") as string;
     const courseDuration = formData.get("duration") as string;
     const courseThumbnail = formData.get("imagePath") as string;
+    const certificateEnabled = formData.get("certificateEnabled") as string;
 
     // 빠진 필드 있는지 확인.
     if (
@@ -43,6 +44,7 @@ export async function POST(req: Request) {
         imageUrl: courseThumbnail,
         price: Number(coursePrice),
         duration: Number(courseDuration),
+        certificate_enabled: certificateEnabled === "true" ? 1 : 0,
       })
       .returning({ id: coursesTable.id });
 

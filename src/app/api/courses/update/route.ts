@@ -14,6 +14,7 @@ export async function PUT(req: NextRequest) {
     const imagePath = formData.get("imagePath") as string;
     const price = Number(formData.get("price"));
     const duration = Number(formData.get("duration"));
+    const certificateEnabled = formData.get("certificateEnabled") as string;
     const tagIds = formData.getAll("courseTags").map((id) => Number(id));
 
     if (!courseId || !title || !description || !imagePath) {
@@ -29,6 +30,7 @@ export async function PUT(req: NextRequest) {
         imageUrl: imagePath,
         price,
         duration,
+        certificate_enabled: certificateEnabled === "true" ? 1 : 0,
       })
       .where(eq(coursesTable.id, courseId));
 

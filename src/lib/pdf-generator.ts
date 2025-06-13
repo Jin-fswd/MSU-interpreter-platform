@@ -1,0 +1,268 @@
+import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import fs from "fs/promises";
+import path from "path";
+import fontkit from "@pdf-lib/fontkit";
+
+export interface CertificateData {
+  userName: string;
+  userEmail: string;
+  courseName: string;
+  completionDate: string;
+  CIN: string;
+}
+
+export async function generateCertificatePDF(
+  data: CertificateData
+): Promise<string> {
+  try {
+    // PDF 문서 생성
+    const pdfDoc = await PDFDocument.create();
+    pdfDoc.registerFontkit(fontkit);
+
+    // 템플릿 이미지 로드
+    const templatePath = path.join(
+      process.cwd(),
+      "public",
+      "templates",
+      "certificate-template.png"
+    );
+    const templateImageBytes = await fs.readFile(templatePath);
+    const templateImage = await pdfDoc.embedPng(templateImageBytes);
+
+    // A4 landscape 페이지 생성
+    const page = pdfDoc.addPage([842, 595]);
+    const { width, height } = page.getSize();
+
+    // 템플릿 이미지를 페이지 전체에 그리기
+    page.drawImage(templateImage, {
+      x: 0,
+      y: 0,
+      width: width,
+      height: height,
+    });
+
+    // 폰트 설정
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+    // Cinzel Decorative 폰트 로드 (폰트 파일이 있는 경우)
+    let decorativeFont;
+    try {
+      const fontPath = path.join(
+        process.cwd(),
+        "public",
+        "fonts",
+        "CinzelDecorative-Regular.ttf"
+      );
+      const fontBytes = await fs.readFile(fontPath);
+      decorativeFont = await pdfDoc.embedFont(fontBytes);
+    } catch (fontError) {
+      console.log(
+        "Cinzel Decorative 폰트를 찾을 수 없어 기본 폰트를 사용합니다.",
+        fontError
+      );
+      decorativeFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    }
+
+    // 한글 포함 여부 확인 (사용자가 영문 이름을 입력했지만 혹시 모를 경우를 대비)
+    const hasKorean = /[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(data.userName);
+
+    // 한글이 포함된 경우 기본 폰트 사용, 아니면 decorative 폰트 사용
+    const nameFont = hasKorean ? font : decorativeFont;
+    const fontSize = hasKorean ? 48 : 58;
+
+    console.log("Font selection for name:", {
+      userName: data.userName,
+      hasKorean,
+      fontUsed: hasKorean ? "Helvetica" : "CinzelDecorative",
+      fontSize,
+    });
+
+    // 수료자 이름 추가 (425를 중심으로 정렬)
+    const nameWidth = nameFont.widthOfTextAtSize(data.userName, fontSize);
+    page.drawText(data.userName, {
+      x: 425 - nameWidth / 2, // 425를 중심으로 텍스트가 좌우로 퍼지게 정렬
+      y: 320, // Y 좌표 (테스트에서 조정한 값)
+      size: fontSize, // 글자 크기
+      font: nameFont, // 폰트 선택
+      color: rgb(0.2, 0.2, 0.2), // 검은색
+    });
+
+    // CIN (Certificate Identification Number) 추가
+    page.drawText(data.CIN, {
+      x: width - 250, // 우하단 위치 (템플릿에 맞춰 조정)
+      y: 80, // 하단에서 80px 위
+      size: 8,
+      font: font,
+      color: rgb(0.4, 0.4, 0.4),
+    });
+
+    // 완료 날짜 추가 (DATE OF ISSUE 부분)
+    page.drawText(data.completionDate, {
+      x: 425, // 고정 위치 (테스트에서 조정한 값)
+      y: 172, // 고정 위치 (테스트에서 조정한 값)
+      size: 12, // 날짜 글자 크기
+      font: font,
+      color: rgb(0.4, 0.4, 0.4),
+    });
+
+    // PDF 바이트 생성
+    const pdfBytes = await pdfDoc.save();
+
+    // 파일 저장
+    const fileName = `certificate_${data.CIN}.pdf`;
+    const filePath = path.join(
+      process.cwd(),
+      "public",
+      "certificates",
+      fileName
+    );
+
+    // certificates 디렉토리가 없으면 생성
+    const certificatesDir = path.join(process.cwd(), "public", "certificates");
+    try {
+      await fs.access(certificatesDir);
+    } catch {
+      await fs.mkdir(certificatesDir, { recursive: true });
+    }
+
+    // 파일 저장
+    await fs.writeFile(filePath, pdfBytes);
+
+    // 공개 URL 반환
+    return `/certificates/${fileName}`;
+  } catch (error) {
+    console.error("PDF generation error:", error);
+    throw new Error("수료증 PDF 생성 중 오류가 발생했습니다.");
+  }
+}
+
+// 위치 조정을 위한 테스트 함수 (개발용)
+export async function generateTestCertificatePDF(): Promise<string> {
+  try {
+    const pdfDoc = await PDFDocument.create();
+    pdfDoc.registerFontkit(fontkit);
+
+    // 템플릿 이미지 로드
+    const templatePath = path.join(
+      process.cwd(),
+      "public",
+      "templates",
+      "certificate-template.png"
+    );
+    const templateImageBytes = await fs.readFile(templatePath);
+    const templateImage = await pdfDoc.embedPng(templateImageBytes);
+
+    const page = pdfDoc.addPage([842, 595]);
+    const { width, height } = page.getSize();
+
+    // 템플릿 이미지 그리기
+    page.drawImage(templateImage, {
+      x: 0,
+      y: 0,
+      width: width,
+      height: height,
+    });
+
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+    // 격자 그리기 (위치 찾기용)
+    for (let x = 0; x < width; x += 50) {
+      page.drawLine({
+        start: { x, y: 0 },
+        end: { x, y: height },
+        thickness: 0.5,
+        color: rgb(0.8, 0.8, 0.8),
+      });
+
+      // X 좌표 표시
+      if (x % 100 === 0) {
+        page.drawText(x.toString(), {
+          x: x + 2,
+          y: height - 20,
+          size: 8,
+          font,
+          color: rgb(0.5, 0.5, 0.5),
+        });
+      }
+    }
+
+    for (let y = 0; y < height; y += 50) {
+      page.drawLine({
+        start: { x: 0, y },
+        end: { x: width, y },
+        thickness: 0.5,
+        color: rgb(0.8, 0.8, 0.8),
+      });
+
+      // Y 좌표 표시
+      if (y % 100 === 0) {
+        page.drawText(y.toString(), {
+          x: 5,
+          y: y + 2,
+          size: 8,
+          font,
+          color: rgb(0.5, 0.5, 0.5),
+        });
+      }
+    }
+
+    // Cinzel Decorative 폰트 로드 (테스트용)
+    let testFont;
+    try {
+      const fontPath = path.join(
+        process.cwd(),
+        "public",
+        "fonts",
+        "CinzelDecorative-Regular.ttf"
+      );
+      const fontBytes = await fs.readFile(fontPath);
+      testFont = await pdfDoc.embedFont(fontBytes);
+    } catch (fontError) {
+      console.log("Test font loading failed, using default:", fontError);
+      testFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    }
+
+    // 테스트 텍스트 (영문으로 변경) - 400을 중심으로 정렬
+    const testName = "JANE M. Doe";
+    const testNameWidth = testFont.widthOfTextAtSize(testName, 58);
+    page.drawText(testName, {
+      x: 425 - testNameWidth / 2, // 400을 중심으로 텍스트가 좌우로 퍼지게 정렬
+      y: 320, // Y 좌표
+      size: 58,
+      font: testFont, // Cinzel Decorative 폰트 사용
+      color: rgb(1, 0, 0), // 빨간색으로 표시
+    });
+
+    // 테스트 날짜 추가
+    const testDate = "2024-01-15";
+    page.drawText(testDate, {
+      x: 425, // 고정 위치 (실제 수료증과 동일)
+      y: 172, // 고정 위치 (실제 수료증과 동일)
+      size: 12, // 날짜 글자 크기
+      font: font,
+      color: rgb(0, 0, 1), // 파란색으로 표시 (테스트용)
+    });
+
+    const pdfBytes = await pdfDoc.save();
+    const fileName = "test_certificate.pdf";
+    const filePath = path.join(
+      process.cwd(),
+      "public",
+      "certificates",
+      fileName
+    );
+
+    const certificatesDir = path.join(process.cwd(), "public", "certificates");
+    try {
+      await fs.access(certificatesDir);
+    } catch {
+      await fs.mkdir(certificatesDir, { recursive: true });
+    }
+
+    await fs.writeFile(filePath, pdfBytes);
+    return `/certificates/${fileName}`;
+  } catch (error) {
+    console.error("Test PDF generation error:", error);
+    throw error;
+  }
+}

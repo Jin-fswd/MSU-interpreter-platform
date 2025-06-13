@@ -1,4 +1,4 @@
-'use client';
+"use client";
 
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useParams, useSearchParams } from "next/navigation";
@@ -8,233 +8,422 @@ import { useState, useEffect } from "react";
 import { Lesson } from "@/db/schema";
 import { ChapterWithContent } from "@/types/ChapterWContent";
 import { checkUserBoughtCourse } from "@/db/queries/courses";
-import { getQuizWithQuestionsAndOptions, getChaptersWithContent, getLessonByChapterId } from "@/db/queries/courses";
+import {
+  getQuizWithQuestionsAndOptions,
+  getChaptersWithContent,
+  getLessonByChapterId,
+} from "@/db/queries/courses";
 import CourseLessonSection from "@/components/sections/CourseLessonSection";
 import CourseQuizSection from "@/components/sections/CourseQuizSection";
 import CourseContentSection from "@/components/sections/CourseContentSection";
 import QuizResultSection from "@/components/sections/QuizResultSection";
 import { QuizWithOptions } from "@/types/QuizWOptions";
+import { Button } from "@/components/ui/button";
 
 export default function LessonPage() {
-    const { isAuthenticated, user } = useKindeBrowserClient();
-    const [lesson, setLesson] = useState<Lesson[]>([]);
-    const [quiz, setQuiz] = useState<QuizWithOptions[]>([]);
-    const [chaptersWithContent, setChaptersWithContent] = useState<ChapterWithContent[]>([]);
-    const [isLoading, setIsLoading] = useState(true);
-    const [isLesson, setIsLesson] = useState<boolean | undefined>(true);
-    const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-    const [userAnswers, setUserAnswers] = useState<{ [questionId: number]: string | string[] }>({});
-    const [quizResult, setQuizResult] = useState();
-    const [timeLeft, setTimeLeft] = useState<number>(0);
-    const [timerStarted, setTimerStarted] = useState<boolean>(false);
-    const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-    const [userProgress, setUserProgress] = useState<Record<number, boolean>>({});
+  const { isAuthenticated, user } = useKindeBrowserClient();
+  const [lesson, setLesson] = useState<Lesson[]>([]);
+  const [quiz, setQuiz] = useState<QuizWithOptions[]>([]);
+  const [chaptersWithContent, setChaptersWithContent] = useState<
+    ChapterWithContent[]
+  >([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLesson, setIsLesson] = useState<boolean | undefined>(true);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [userAnswers, setUserAnswers] = useState<{
+    [questionId: number]: string | string[];
+  }>({});
+  const [quizResult, setQuizResult] = useState();
+  const [timeLeft, setTimeLeft] = useState<number>(0);
+  const [timerStarted, setTimerStarted] = useState<boolean>(false);
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [userProgress, setUserProgress] = useState<Record<number, boolean>>({});
+  const [certificateEligibility, setCertificateEligibility] = useState<{
+    eligible: boolean;
+    reason: string;
+    certificateUrl?: string;
+    certificateId?: string;
+    completedCount?: number;
+    totalCount?: number;
+    isAdmin?: boolean;
+  } | null>(null);
+  const [isGeneratingCertificate, setIsGeneratingCertificate] = useState(false);
+  const [certificateName, setCertificateName] = useState("");
+  const [showNameInput, setShowNameInput] = useState(false);
 
-    const router = useRouter();
+  const router = useRouter();
 
-    const params = useParams();
-    const searchParams = useSearchParams();
+  const params = useParams();
+  const searchParams = useSearchParams();
 
-    const courseId = Array.isArray(params.courseId) ? params.courseId[0] : params.courseId;
-    const chapterId = params.chapterId;
-    const lessonId = searchParams.get('lesson');
+  const courseId = Array.isArray(params.courseId)
+    ? params.courseId[0]
+    : params.courseId;
+  const chapterId = params.chapterId;
+  const lessonId = searchParams.get("lesson");
 
-    useEffect(() => {
-        const fetchData = async () => {
-            if (isAuthenticated && user?.email) {
-                const [purchased, roleRes] = await Promise.all([
-                    checkUserBoughtCourse(Number(courseId), user.email),
-                    fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`).then(res => res.json()),
-                ]);
+  useEffect(() => {
+    const fetchData = async () => {
+      if (isAuthenticated && user?.email) {
+        const [purchased, roleRes] = await Promise.all([
+          checkUserBoughtCourse(Number(courseId), user.email),
+          fetch(`/api/user-role?email=${encodeURIComponent(user.email)}`).then(
+            (res) => res.json()
+          ),
+        ]);
 
-                if (!purchased && roleRes.role !== "admin") {
-                    router.push(`/courses/${courseId}`);
-                }
-            }
-
-            const chapters = await getChaptersWithContent(Number(courseId));
-
-            const lessonIds = chapters.flatMap(ch => ch.lessons.map(l => l.id));
-            const quizIds = chapters.flatMap(ch => ch.quizzes.map(q => q.id));
-
-            const progressRes = await fetch("/api/user-progress", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    email: user?.email,
-                    lessonIds,
-                    quizIds,
-                }),
-            });
-            const progress = await progressRes.json();
-
-            console.log(progress);
-
-            setUserProgress(progress)
-
-            const allItems = chapters.flatMap(chapter => [
-                ...(chapter.lessons || []),
-                ...(chapter.quizzes || []),
-            ]);
-
-            const current = allItems.find(item => item.id === Number(lessonId));
-            const isLesson = current && "video_link" in current;
-
-            let lesson: Lesson[] = [];
-            if (isLesson) {
-                const lessons = await getLessonByChapterId(Number(chapterId));
-                lesson = lessons.filter(a => a.id === Number(lessonId));
-            } else {
-                const quizData = await getQuizWithQuestionsAndOptions(Number(lessonId));
-                const normalizedQuestions = (quizData?.questions ?? []).map((question) => ({
-                    ...question,
-                    options: question.options.map((opt) => ({
-                        ...opt,
-                        option_text: opt.option_text ?? "",
-                    })),
-                }));
-                setQuiz(normalizedQuestions);
-                setTimeLeft((Number(quizData?.duration ?? 0)) * 60);
-            }
-
-            setChaptersWithContent(chapters);
-            setLesson(lesson);
-            setIsLesson(isLesson);
-            setIsLoading(false);
-            setTimerStarted(true);
-        };
-
-        fetchData();
-    }, [courseId, chapterId, lessonId, isAuthenticated, router, user?.email]);
-
-    useEffect(() => {
-        if (timeLeft <= 0 || !timerStarted) return;
-
-        const interval = setInterval(() => {
-            setTimeLeft(prev => {
-                if (prev <= 1) {
-                    clearInterval(interval);
-                    handleTimeExpired(); // 시간 초과시, 자동 서브밋
-                    return 0;
-                }
-                return prev - 1;
-            });
-        }, 1000);
-
-        return () => clearInterval(interval);
-    }, [timeLeft, timerStarted]);
-
-    const handleTimeExpired = async () => {
-        await submitQuiz();
-    };
-
-    const nextQuestion = async () => {
-        if (currentQuestionIndex < quiz.length - 1) {
-            setCurrentQuestionIndex((prev) => prev + 1);
-        } else {
-            await submitQuiz();
+        if (!purchased && roleRes.role !== "admin") {
+          router.push(`/courses/${courseId}`);
         }
+      }
+
+      const chapters = await getChaptersWithContent(Number(courseId));
+
+      const allItems = chapters.flatMap((chapter) => [
+        ...(chapter.lessons || []),
+        ...(chapter.quizzes || []),
+      ]);
+
+      const current = allItems.find((item) => item.id === Number(lessonId));
+      const isLesson = current && "video_link" in current;
+
+      let lesson: Lesson[] = [];
+      if (isLesson) {
+        const lessons = await getLessonByChapterId(Number(chapterId));
+        lesson = lessons.filter((a) => a.id === Number(lessonId));
+      } else {
+        const quizData = await getQuizWithQuestionsAndOptions(Number(lessonId));
+        const normalizedQuestions = (quizData?.questions ?? []).map(
+          (question) => ({
+            ...question,
+            options: question.options.map((opt) => ({
+              ...opt,
+              option_text: opt.option_text ?? "",
+            })),
+          })
+        );
+        setQuiz(normalizedQuestions);
+        setTimeLeft(Number(quizData?.duration ?? 0) * 60);
+      }
+
+      setChaptersWithContent(chapters);
+      setLesson(lesson);
+      setIsLesson(isLesson);
+      setIsLoading(false);
+      setTimerStarted(true);
+
+      // 수료증 자격 확인
+      if (user?.email) {
+        checkCertificateEligibility();
+      }
+
+      // 사용자 진행 상황 가져오기
+      if (user?.email) {
+        fetchUserProgress();
+      }
     };
 
-    const submitQuiz = async () => {
-        setIsSubmitting(true);
-        const res = await fetch("/api/courses/program/quiz/submit", {
-            method: 'POST',
-            body: JSON.stringify({
-                answers: userAnswers,
-                quizId: lessonId,
-                userEmail: user?.email,
-                chapterId,
-            })
-        })
+    fetchData();
+  }, [courseId, chapterId, lessonId, isAuthenticated, router, user?.email]);
 
-        const data = await res.json();
+  useEffect(() => {
+    if (timeLeft <= 0 || !timerStarted) return;
 
-        setQuizResult(data);
-        setIsSubmitting(false);
+    const interval = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          handleTimeExpired(); // 시간 초과시, 자동 서브밋
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [timeLeft, timerStarted]);
+
+  const handleTimeExpired = async () => {
+    await submitQuiz();
+  };
+
+  const nextQuestion = async () => {
+    if (currentQuestionIndex < quiz.length - 1) {
+      setCurrentQuestionIndex((prev) => prev + 1);
+    } else {
+      await submitQuiz();
+    }
+  };
+
+  const submitQuiz = async () => {
+    setIsSubmitting(true);
+    const res = await fetch("/api/courses/program/quiz/submit", {
+      method: "POST",
+      body: JSON.stringify({
+        answers: userAnswers,
+        quizId: lessonId,
+        userEmail: user?.email,
+        chapterId,
+      }),
+    });
+
+    const data = await res.json();
+
+    setQuizResult(data);
+    setIsSubmitting(false);
+  };
+
+  // multiple_choice 문제 핸들러
+  const handleCheckboxChange = (questionId: number, option_text: string) => {
+    setUserAnswers((prev) => ({
+      ...prev,
+      [questionId]: option_text,
+    }));
+  };
+
+  // short_answer 문제 핸들러
+  const handleTextChange = (questionId: number, value: string) => {
+    setUserAnswers((prev) => ({
+      ...prev,
+      [questionId]: value,
+    }));
+  };
+
+  // 사용자 진행 상황 가져오기
+  const fetchUserProgress = async () => {
+    if (!user?.email) return;
+
+    try {
+      const response = await fetch(
+        `/api/user-progress?courseId=${courseId}&userEmail=${encodeURIComponent(
+          user.email
+        )}`
+      );
+      const data = await response.json();
+      setUserProgress(data.progress || {});
+    } catch (error) {
+      console.error("Error fetching user progress:", error);
+    }
+  };
+
+  // 수료증 자격 확인
+  const checkCertificateEligibility = async () => {
+    if (!user?.email) return;
+
+    try {
+      const response = await fetch(
+        `/api/certificates/generate?courseId=${courseId}&userEmail=${encodeURIComponent(
+          user.email
+        )}`
+      );
+      const data = await response.json();
+      console.log("Certificate eligibility data:", data);
+      setCertificateEligibility(data);
+    } catch (error) {
+      console.error("Error checking certificate eligibility:", error);
+    }
+  };
+
+  // 수료증 발급/다운로드
+  const handleCertificateDownload = async () => {
+    if (!user?.email) return;
+
+    // 영문 이름이 입력되지 않은 경우 입력 필드 표시
+    if (!certificateName.trim()) {
+      setShowNameInput(true);
+      return;
     }
 
-    // multiple_choice 문제 핸들러
-    const handleCheckboxChange = (questionId: number, option_text: string) => {
-        setUserAnswers((prev) => ({
-            ...prev,
-            [questionId]: option_text,
-        }));
-    };
+    setIsGeneratingCertificate(true);
+    try {
+      const response = await fetch("/api/certificates/generate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          courseId: Number(courseId),
+          userEmail: user.email,
+          certificateName: certificateName.trim(),
+        }),
+      });
 
-    // short_answer 문제 핸들러
-    const handleTextChange = (questionId: number, value: string) => {
-        setUserAnswers(prev => ({
-            ...prev,
-            [questionId]: value,
-        }));
-    };
+      if (response.ok) {
+        const data = await response.json();
+        if (data.certificateUrl) {
+          // 새 탭에서 수료증 열기
+          window.open(data.certificateUrl, "_blank");
+          // 자격 상태 다시 확인
+          await checkCertificateEligibility();
+          // 입력 필드 숨기기
+          setShowNameInput(false);
+        }
+      } else {
+        const errorData = await response.json();
+        alert(errorData.error || "Failed to generate certificate");
+      }
+    } catch (error) {
+      console.error("Error generating certificate:", error);
+      alert("Failed to generate certificate");
+    } finally {
+      setIsGeneratingCertificate(false);
+    }
+  };
 
-    return (
-        <div className="flex flex-col md:flex-row min-h-screen">
-            <aside className="flex flex-col w-full md:w-1/5 border-r max-h-screen md:max-h-screen overflow-y-auto">
-                <h2 className="text-xl text-center font-semibold my-4 text-black">Course Content</h2>
-                {isLoading ? (
-                    <>
-                        {[...Array(2)].map((_, i) => (
-                            <div key={i} className="mb-4 px-2">
-                                <Skeleton className="h-6 w-3/4 mb-2" />
+  return (
+    <div className="flex flex-col md:flex-row min-h-screen">
+      <aside className="flex flex-col w-full md:w-1/5 border-r max-h-screen md:max-h-screen overflow-y-auto">
+        <h2 className="text-xl text-center font-semibold my-4 text-black">
+          Course Content
+        </h2>
+        {isLoading ? (
+          <>
+            {[...Array(2)].map((_, i) => (
+              <div key={i} className="mb-4 px-2">
+                <Skeleton className="h-6 w-3/4 mb-2" />
 
-                                <div className="space-y-2">
-                                    {[...Array(3)].map((_, j) => (
-                                        <Skeleton key={j} className="h-8 w-full" />
-                                    ))}
-                                </div>
-                            </div>
-                        ))}
-                    </>
+                <div className="space-y-2">
+                  {[...Array(3)].map((_, j) => (
+                    <Skeleton key={j} className="h-8 w-full" />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </>
+        ) : (
+          chaptersWithContent.map((chapter, chapterIndex) => (
+            <CourseContentSection
+              key={chapter.id}
+              chapter={chapter}
+              chapterIndex={chapterIndex}
+              lessonId={lessonId ?? ""}
+              courseId={courseId ?? ""}
+              userProgress={userProgress}
+            />
+          ))
+        )}
+      </aside>
+
+      <main className="w-full md:w-4/5 p-4">
+        {/* 수료증 섹션 */}
+        {certificateEligibility && !certificateEligibility.isAdmin && (
+          <div className="mb-6 p-4 border rounded-lg bg-gray-50">
+            <h3 className="text-lg font-semibold mb-2">Certificate</h3>
+            {certificateEligibility.eligible ? (
+              <div className="space-y-3">
+                <p className="text-green-600">
+                  ✓ {certificateEligibility.reason}
+                </p>
+                {showNameInput ? (
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium">
+                      Enter your name for the certificate (English only):
+                    </label>
+                    <input
+                      type="text"
+                      value={certificateName}
+                      onChange={(e) => setCertificateName(e.target.value)}
+                      placeholder="Your name in English"
+                      className="w-full p-2 border rounded"
+                      pattern="[A-Za-z0-9\s]+"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={handleCertificateDownload}
+                        disabled={
+                          isGeneratingCertificate || !certificateName.trim()
+                        }
+                        className="bg-[#717f64] hover:bg-[#5F6A52]"
+                      >
+                        {isGeneratingCertificate
+                          ? "Generating..."
+                          : "Generate Certificate"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowNameInput(false)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
                 ) : (
-                    chaptersWithContent.map((chapter, chapterIndex) => (
-                        <CourseContentSection
-                            key={chapter.id}
-                            chapter={chapter}
-                            chapterIndex={chapterIndex}
-                            userProgress={userProgress}
-                            lessonId={lessonId ?? ""}
-                            courseId={courseId ?? ""}
-                        />
-                    ))
+                  <Button
+                    onClick={handleCertificateDownload}
+                    disabled={isGeneratingCertificate}
+                    className="bg-[#717f64] hover:bg-[#5F6A52]"
+                  >
+                    {isGeneratingCertificate
+                      ? "Generating..."
+                      : "Generate Certificate"}
+                  </Button>
                 )}
-            </aside>
-
-            <main className="w-full md:w-4/5 p-4">
-                {!isLoading && !quizResult && isLesson && user?.email ? ( // Lesson 일때 
-                    <CourseLessonSection
-                        key={lesson[0].id}
-                        title={lesson[0].title}
-                        link={lesson[0].video_link}
-                        lessonId={lesson[0].id}
-                        userEmail={user?.email}
-                    />
-                ) : !isLoading && !quizResult && !isLesson ? ( // 퀴즈 일때
-                    <CourseQuizSection
-                        timeLeft={timeLeft}
-                        currentQuestionIndex={currentQuestionIndex}
-                        setCurrentQuestionIndex={setCurrentQuestionIndex}
-                        quiz={quiz}
-                        userAnswers={userAnswers}
-                        handleCheckboxChange={handleCheckboxChange}
-                        handleTextChange={handleTextChange}
-                        nextQuestion={nextQuestion}
-                        isSubmitting={isSubmitting}
-                    />
-                ) : quizResult ? ( // 퀴즈 서브밋 후에 결과가 있을때
-                    <QuizResultSection result={quizResult} totalQuiz={quiz.length} />
-                ) : ( // 로딩중
-                    <>
-                        <div className="my-4">
-                            <Skeleton className="h-8 w-1/2 mb-4" />
-                        </div>
-
-                        <Skeleton className="aspect-video w-full rounded-md" />
-                    </>
+              </div>
+            ) : certificateEligibility.certificateUrl ? (
+              <div className="space-y-2">
+                <p className="text-blue-600">Certificate already issued!</p>
+                <p className="text-sm text-gray-600">
+                  Certificate ID: {certificateEligibility.certificateId}
+                </p>
+                <Button
+                  onClick={() =>
+                    window.open(certificateEligibility.certificateUrl, "_blank")
+                  }
+                  className="bg-[#717f64] hover:bg-[#5F6A52]"
+                >
+                  Download Certificate
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-orange-600">
+                  {certificateEligibility.reason}
+                </p>
+                {certificateEligibility.completedCount !== undefined && (
+                  <p className="text-sm text-gray-600">
+                    Progress: {certificateEligibility.completedCount}/
+                    {certificateEligibility.totalCount} videos completed
+                  </p>
                 )}
-            </main>
-        </div>
-    );
+              </div>
+            )}
+          </div>
+        )}
+
+        {!isLoading && !quizResult && isLesson && user?.email ? ( // Lesson 일때
+          <CourseLessonSection
+            key={lesson[0].id}
+            title={lesson[0].title}
+            link={lesson[0].video_link}
+            lessonId={lesson[0].id}
+            userEmail={user?.email}
+            onVideoCompleted={checkCertificateEligibility}
+          />
+        ) : !isLoading && !quizResult && !isLesson ? ( // 퀴즈 일때
+          <CourseQuizSection
+            timeLeft={timeLeft}
+            currentQuestionIndex={currentQuestionIndex}
+            setCurrentQuestionIndex={setCurrentQuestionIndex}
+            quiz={quiz}
+            userAnswers={userAnswers}
+            handleCheckboxChange={handleCheckboxChange}
+            handleTextChange={handleTextChange}
+            nextQuestion={nextQuestion}
+            isSubmitting={isSubmitting}
+          />
+        ) : quizResult ? ( // 퀴즈 서브밋 후에 결과가 있을때
+          <QuizResultSection result={quizResult} totalQuiz={quiz.length} />
+        ) : (
+          // 로딩중
+          <>
+            <div className="my-4">
+              <Skeleton className="h-8 w-1/2 mb-4" />
+            </div>
+
+            <Skeleton className="aspect-video w-full rounded-md" />
+          </>
+        )}
+      </main>
+    </div>
+  );
 }

@@ -38,6 +38,11 @@ export const userCertificatesTable = pgTable("user_certificates", {
     .notNull()
     .default(sql`current_timestamp`),
   CIN: text("CIN").notNull(),
+  certificate_url: text("certificate_url"),
+  issued_date: text("issued_date")
+    .notNull()
+    .default(sql`current_timestamp`),
+  certificate_name: text("certificate_name"),
 });
 
 export const coursesTable = pgTable("courses", {
@@ -49,6 +54,7 @@ export const coursesTable = pgTable("courses", {
   price: real("price").notNull(),
   duration: integer("duration").notNull(),
   total_enrolled: integer("total_enrolled").notNull().default(0),
+  certificate_enabled: integer("certificate_enabled").notNull().default(0), // 수료증 발급 여부
 });
 
 export const courseTagsTable = pgTable("course_tags", {

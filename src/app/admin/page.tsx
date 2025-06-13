@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 const MENU = [
   { key: "users", label: "User Management" },
   { key: "courses", label: "Course Management" },
+  { key: "certificates", label: "Certificate Management" },
   { key: "main", label: "Main Page Management" },
   { key: "payments", label: "Payment History" },
   { key: "tags", label: "Tag Management" },
@@ -27,6 +28,18 @@ type User = {
 };
 
 type Role = { id: number; name: string };
+
+type Certificate = {
+  id: number;
+  user_course_id: number;
+  CIN: string;
+  certificate_url: string;
+  issued_date: string;
+  createdAt: string;
+  userName: string;
+  userEmail: string;
+  courseName: string;
+};
 
 function UserSkeleton() {
   return (
@@ -55,6 +68,7 @@ export default function AdminPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(false);
   const [roles, setRoles] = useState<Role[]>([]);
+  const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [sortKey, setSortKey] = useState<string>("id");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
 
@@ -89,6 +103,18 @@ export default function AdminPage() {
       fetch("/api/roles")
         .then((res) => res.json())
         .then((data) => setRoles(data));
+    } else if (selected === "certificates") {
+      setLoading(true);
+      fetch("/api/admin/certificates")
+        .then((res) => res.json())
+        .then((data) => {
+          setCertificates(data);
+          setLoading(false);
+        })
+        .catch((error) => {
+          console.error("Failed to fetch certificates:", error);
+          setLoading(false);
+        });
     }
   }, [selected]);
 
@@ -272,6 +298,73 @@ export default function AdminPage() {
           </div>
         )}
         {selected === "courses" && <AdminCourseList />}
+        {selected === "certificates" && (
+          <div>
+            <h1 className="text-2xl font-bold mb-4">Certificate Management</h1>
+            <div className="relative">
+              <div className="overflow-x-auto w-full">
+                <table className="min-w-full border border-gray-200 rounded-lg">
+                  <thead>
+                    <tr className="bg-gray-100">
+                      <th className="px-4 py-2 text-left">ID</th>
+                      <th className="px-4 py-2 text-left">CIN</th>
+                      <th className="px-4 py-2 text-left">User</th>
+                      <th className="px-4 py-2 text-left">Course</th>
+                      <th className="px-4 py-2 text-left">Issued Date</th>
+                      <th className="px-4 py-2 text-left">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {loading
+                      ? [...Array(5)].map((_, i) => <UserSkeleton key={i} />)
+                      : certificates.map((cert) => (
+                          <tr key={cert.id} className="border-t">
+                            <td className="px-4 py-2">{cert.id}</td>
+                            <td className="px-4 py-2 font-mono text-sm">
+                              {cert.CIN}
+                            </td>
+                            <td className="px-4 py-2">
+                              <div>
+                                <div className="font-medium">
+                                  {cert.userName}
+                                </div>
+                                <div className="text-sm text-gray-500">
+                                  {cert.userEmail}
+                                </div>
+                              </div>
+                            </td>
+                            <td className="px-4 py-2">{cert.courseName}</td>
+                            <td className="px-4 py-2">
+                              {new Date(cert.issued_date).toLocaleDateString(
+                                "ko-KR"
+                              )}
+                            </td>
+                            <td className="px-4 py-2">
+                              {cert.certificate_url && (
+                                <a
+                                  href={cert.certificate_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-3 py-1 bg-[#717f64] text-white rounded hover:bg-[#5F6A52] transition text-sm"
+                                >
+                                  View Certificate
+                                </a>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                  </tbody>
+                </table>
+              </div>
+              {/* 스피너 오버레이 */}
+              {loading && (
+                <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
+                  <Spinner />
+                </div>
+              )}
+            </div>
+          </div>
+        )}
         {selected === "main" && (
           <div>
             <h1 className="text-2xl font-bold mb-4">Main Page Management</h1>

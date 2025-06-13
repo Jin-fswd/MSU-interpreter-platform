@@ -37,6 +37,7 @@ export default function LessonPage() {
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [timerStarted, setTimerStarted] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+  const [userProgress, setUserProgress] = useState<Record<number, boolean>>({});
   const [certificateEligibility, setCertificateEligibility] = useState<{
     eligible: boolean;
     reason: string;
@@ -115,6 +116,11 @@ export default function LessonPage() {
       if (user?.email) {
         checkCertificateEligibility();
       }
+
+      // 사용자 진행 상황 가져오기
+      if (user?.email) {
+        fetchUserProgress();
+      }
     };
 
     fetchData();
@@ -181,6 +187,23 @@ export default function LessonPage() {
       ...prev,
       [questionId]: value,
     }));
+  };
+
+  // 사용자 진행 상황 가져오기
+  const fetchUserProgress = async () => {
+    if (!user?.email) return;
+
+    try {
+      const response = await fetch(
+        `/api/user-progress?courseId=${courseId}&userEmail=${encodeURIComponent(
+          user.email
+        )}`
+      );
+      const data = await response.json();
+      setUserProgress(data.progress || {});
+    } catch (error) {
+      console.error("Error fetching user progress:", error);
+    }
   };
 
   // 수료증 자격 확인
@@ -268,186 +291,105 @@ export default function LessonPage() {
             ))}
           </>
         ) : (
-          <>
-            {chaptersWithContent.map((chapter, chapterIndex) => (
-              <CourseContentSection
-                key={chapter.id}
-                chapter={chapter}
-                chapterIndex={chapterIndex}
-                lessonId={lessonId ?? ""}
-                courseId={courseId ?? ""}
-              />
-            ))}
-
-            {/* Certificate Section */}
-            {certificateEligibility && !certificateEligibility.isAdmin && (
-              <div className="mt-6 px-4 pb-4">
-                <div className="border-t border-gray-200 pt-4">
-                  <h3 className="text-lg font-semibold text-black mb-3">
-                    Certificate
-                  </h3>
-
-                  {certificateEligibility.eligible ? (
-                    <div className="space-y-3">
-                      {certificateEligibility.certificateUrl ? (
-                        // 이미 발급된 수료증이 있는 경우
-                        <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
-                          <div className="flex items-center gap-2 mb-2">
-                            <svg
-                              className="w-5 h-5 text-green-600"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                            <span className="text-sm font-medium text-green-800">
-                              Certificate Issued
-                            </span>
-                          </div>
-                          <p className="text-sm text-green-700 mb-3">
-                            Congratulations! You have completed this course.
-                          </p>
-                          <Button
-                            onClick={() =>
-                              window.open(
-                                certificateEligibility.certificateUrl,
-                                "_blank"
-                              )
-                            }
-                            className="w-full bg-green-600 hover:bg-green-700 text-white text-sm py-2"
-                            size="sm"
-                          >
-                            View Certificate
-                          </Button>
-                          {certificateEligibility.certificateId && (
-                            <p className="text-xs text-green-600 mt-2">
-                              Certificate ID:{" "}
-                              {certificateEligibility.certificateId}
-                            </p>
-                          )}
-                        </div>
-                      ) : (
-                        // 수료증 발급 가능한 경우
-                        <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                          <div className="flex items-center gap-2 mb-2">
-                            <svg
-                              className="w-5 h-5 text-blue-600"
-                              fill="currentColor"
-                              viewBox="0 0 20 20"
-                            >
-                              <path
-                                fillRule="evenodd"
-                                d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                                clipRule="evenodd"
-                              />
-                            </svg>
-                            <span className="text-sm font-medium text-blue-800">
-                              Certificate Available
-                            </span>
-                          </div>
-                          <p className="text-sm text-blue-700 mb-3">
-                            You have completed all videos! Generate your
-                            certificate now.
-                          </p>
-
-                          {showNameInput && (
-                            <div className="mb-3">
-                              <label className="block text-sm font-medium text-blue-800 mb-1">
-                                Enter your name for the certificate (English
-                                only):
-                              </label>
-                              <input
-                                type="text"
-                                value={certificateName}
-                                onChange={(e) =>
-                                  setCertificateName(e.target.value)
-                                }
-                                placeholder="e.g., John Smith"
-                                className="w-full px-3 py-2 border border-blue-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                                maxLength={50}
-                              />
-                              <p className="text-xs text-blue-600 mt-1">
-                                Only English letters, numbers, and spaces are
-                                allowed.
-                              </p>
-                            </div>
-                          )}
-
-                          <Button
-                            onClick={handleCertificateDownload}
-                            disabled={isGeneratingCertificate}
-                            className="w-full bg-blue-600 hover:bg-blue-700 text-white text-sm py-2"
-                            size="sm"
-                          >
-                            {isGeneratingCertificate
-                              ? "Generating..."
-                              : showNameInput && !certificateName.trim()
-                              ? "Enter Name First"
-                              : "Generate Certificate"}
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  ) : (
-                    // 수료증 발급 불가능한 경우
-                    <div className="p-3 bg-gray-50 border border-gray-200 rounded-lg">
-                      <div className="flex items-center gap-2 mb-2">
-                        <svg
-                          className="w-5 h-5 text-gray-500"
-                          fill="currentColor"
-                          viewBox="0 0 20 20"
-                        >
-                          <path
-                            fillRule="evenodd"
-                            d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z"
-                            clipRule="evenodd"
-                          />
-                        </svg>
-                        <span className="text-sm font-medium text-gray-700">
-                          Certificate Progress
-                        </span>
-                      </div>
-                      <p className="text-sm text-gray-600 mb-2">
-                        {certificateEligibility.reason}
-                      </p>
-                      {certificateEligibility.completedCount !== undefined &&
-                        certificateEligibility.totalCount !== undefined && (
-                          <div className="mt-2">
-                            <div className="flex justify-between text-xs text-gray-600 mb-1">
-                              <span>Progress</span>
-                              <span>
-                                {certificateEligibility.completedCount}/
-                                {certificateEligibility.totalCount}
-                              </span>
-                            </div>
-                            <div className="w-full bg-gray-200 rounded-full h-2">
-                              <div
-                                className="bg-blue-600 h-2 rounded-full"
-                                style={{
-                                  width: `${
-                                    (certificateEligibility.completedCount /
-                                      certificateEligibility.totalCount) *
-                                    100
-                                  }%`,
-                                }}
-                              ></div>
-                            </div>
-                          </div>
-                        )}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </>
+          chaptersWithContent.map((chapter, chapterIndex) => (
+            <CourseContentSection
+              key={chapter.id}
+              chapter={chapter}
+              chapterIndex={chapterIndex}
+              lessonId={lessonId ?? ""}
+              courseId={courseId ?? ""}
+              userProgress={userProgress}
+            />
+          ))
         )}
       </aside>
 
       <main className="w-full md:w-4/5 p-4">
+        {/* 수료증 섹션 */}
+        {certificateEligibility && !certificateEligibility.isAdmin && (
+          <div className="mb-6 p-4 border rounded-lg bg-gray-50">
+            <h3 className="text-lg font-semibold mb-2">Certificate</h3>
+            {certificateEligibility.eligible ? (
+              <div className="space-y-3">
+                <p className="text-green-600">
+                  ✓ {certificateEligibility.reason}
+                </p>
+                {showNameInput ? (
+                  <div className="space-y-2">
+                    <label className="block text-sm font-medium">
+                      Enter your name for the certificate (English only):
+                    </label>
+                    <input
+                      type="text"
+                      value={certificateName}
+                      onChange={(e) => setCertificateName(e.target.value)}
+                      placeholder="Your name in English"
+                      className="w-full p-2 border rounded"
+                      pattern="[A-Za-z0-9\s]+"
+                    />
+                    <div className="flex gap-2">
+                      <Button
+                        onClick={handleCertificateDownload}
+                        disabled={
+                          isGeneratingCertificate || !certificateName.trim()
+                        }
+                        className="bg-[#717f64] hover:bg-[#5F6A52]"
+                      >
+                        {isGeneratingCertificate
+                          ? "Generating..."
+                          : "Generate Certificate"}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        onClick={() => setShowNameInput(false)}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <Button
+                    onClick={handleCertificateDownload}
+                    disabled={isGeneratingCertificate}
+                    className="bg-[#717f64] hover:bg-[#5F6A52]"
+                  >
+                    {isGeneratingCertificate
+                      ? "Generating..."
+                      : "Generate Certificate"}
+                  </Button>
+                )}
+              </div>
+            ) : certificateEligibility.certificateUrl ? (
+              <div className="space-y-2">
+                <p className="text-blue-600">Certificate already issued!</p>
+                <p className="text-sm text-gray-600">
+                  Certificate ID: {certificateEligibility.certificateId}
+                </p>
+                <Button
+                  onClick={() =>
+                    window.open(certificateEligibility.certificateUrl, "_blank")
+                  }
+                  className="bg-[#717f64] hover:bg-[#5F6A52]"
+                >
+                  Download Certificate
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-orange-600">
+                  {certificateEligibility.reason}
+                </p>
+                {certificateEligibility.completedCount !== undefined && (
+                  <p className="text-sm text-gray-600">
+                    Progress: {certificateEligibility.completedCount}/
+                    {certificateEligibility.totalCount} videos completed
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
         {!isLoading && !quizResult && isLesson && user?.email ? ( // Lesson 일때
           <CourseLessonSection
             key={lesson[0].id}

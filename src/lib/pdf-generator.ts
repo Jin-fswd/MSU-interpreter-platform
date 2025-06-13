@@ -128,7 +128,7 @@ export async function generateCertificatePDF(
     // 파일 저장
     await fs.writeFile(filePath, pdfBytes);
 
-    // 공개 URL 반환
+    // 공개 URL 반환 (API 경로 사용)
     return `/certificates/${fileName}`;
   } catch (error) {
     console.error("PDF generation error:", error);

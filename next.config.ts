@@ -25,6 +25,15 @@ const nextConfig: NextConfig = {
     YOUTUBE_CHANNEL_ID: process.env.YOUTUBE_CHANNEL_ID,
     DB_FILE_NAME: process.env.DB_FILE_NAME || "./utip.db",
   },
+  // 정적 파일 서빙을 위한 설정
+  async rewrites() {
+    return [
+      {
+        source: "/certificates/:path*",
+        destination: "/api/certificates/serve/:path*",
+      },
+    ];
+  },
   // Kinde 인증 쿠키 문제 해결을 위한 설정 추가
   // cookies: {
   //   sameSite: "lax",

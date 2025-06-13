@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import AdminCourseList from "@/components/sections/AdminCourseList";
 import AdminLinkedInRecommendations from "@/components/sections/AdminLinkedInRecommendations";
 import AdminPaymentHistory from "@/components/sections/AdminPaymentHistory";
+import AdminTagManagement from "@/components/sections/AdminTagManagement";
 import { Button } from "@/components/ui/button";
 
 const MENU = [
@@ -15,7 +16,6 @@ const MENU = [
   { key: "main", label: "Main Page Management" },
   { key: "payments", label: "Payment History" },
   { key: "tags", label: "Tag Management" },
-  { key: "instructors", label: "Instructor Management" },
 ];
 
 type User = {
@@ -382,13 +382,7 @@ export default function AdminPage() {
         {selected === "tags" && (
           <div>
             <h1 className="text-2xl font-bold mb-4">Tag Management</h1>
-            <p className="text-gray-600">Manage course tags.</p>
-          </div>
-        )}
-        {selected === "instructors" && (
-          <div>
-            <h1 className="text-2xl font-bold mb-4">Instructor Management</h1>
-            <p className="text-gray-600">Manage instructors.</p>
+            <AdminTagManagement />
           </div>
         )}
       </main>

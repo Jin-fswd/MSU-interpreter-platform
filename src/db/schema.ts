@@ -163,9 +163,33 @@ export const stripeLogsTable = pgTable("stripe_logs", {
     .default(sql`current_timestamp`),
 });
 
+export const linkedinRecommendationsTable = pgTable(
+  "linkedin_recommendations",
+  {
+    id: serial("id").primaryKey().notNull(),
+    user_id: integer("user_id")
+      .references(() => usersTable.id)
+      .notNull(),
+    recommender_name: text("recommender_name").notNull(),
+    profile_image_url: text("profile_image_url").notNull(),
+    content: text("content").notNull(),
+    position: text("position"), // 직책 (선택사항)
+    company: text("company"), // 회사 (선택사항)
+    is_active: integer("is_active").notNull().default(1), // 활성화 여부 (관리자 승인)
+    created_at: text("created_at")
+      .notNull()
+      .default(sql`current_timestamp`),
+    updated_at: text("updated_at")
+      .notNull()
+      .default(sql`current_timestamp`),
+  }
+);
+
 export type Tag = typeof tagsTable.$inferSelect;
 export type Course = typeof coursesTable.$inferSelect;
 export type Chapter = typeof courseChapterTable.$inferSelect;
 export type Lesson = typeof chapterVideosTable.$inferSelect;
 export type Quiz = typeof quizzesTable.$inferSelect;
 export type QuizQuestions = typeof quizQuestionsTable.$inferSelect;
+export type LinkedinRecommendation =
+  typeof linkedinRecommendationsTable.$inferSelect;

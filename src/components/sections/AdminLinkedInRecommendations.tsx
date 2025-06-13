@@ -120,7 +120,6 @@ export default function AdminLinkedInRecommendations() {
       });
 
       if (response.ok) {
-        const updatedRec = await response.json();
         setRecommendations((prev) =>
           prev.map((rec) =>
             rec.id === id
@@ -245,10 +244,10 @@ export default function AdminLinkedInRecommendations() {
           setAddFormMessage("추천은 추가되었지만 승인에 실패했습니다.");
         }
       } else {
-        const error = await addResponse.json();
-        setAddFormMessage(`오류: ${error.error || "추가에 실패했습니다."}`);
+        const errorData = await addResponse.json();
+        setAddFormMessage(`오류: ${errorData.error || "추가에 실패했습니다."}`);
       }
-    } catch (error) {
+    } catch {
       setAddFormMessage("네트워크 오류가 발생했습니다.");
     } finally {
       setAddFormLoading(false);
@@ -531,7 +530,7 @@ export default function AdminLinkedInRecommendations() {
                         </p>
                       )}
                       <blockquote className="text-gray-700 italic mb-3">
-                        "{rec.content}"
+                        &ldquo;{rec.content}&rdquo;
                       </blockquote>
                       <div className="flex items-center gap-4 text-sm text-gray-500">
                         <span>제출자: {rec.user_email}</span>

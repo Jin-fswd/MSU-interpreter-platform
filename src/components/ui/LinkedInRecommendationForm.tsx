@@ -57,10 +57,10 @@ export default function LinkedInRecommendationForm({
         });
         onSuccess?.();
       } else {
-        const error = await response.json();
-        setMessage(`오류: ${error.error || "제출에 실패했습니다."}`);
+        const errorData = await response.json();
+        setMessage(`오류: ${errorData.error || "제출에 실패했습니다."}`);
       }
-    } catch (error) {
+    } catch {
       setMessage("네트워크 오류가 발생했습니다.");
     } finally {
       setLoading(false);

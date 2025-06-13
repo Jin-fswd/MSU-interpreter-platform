@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { linkedinRecommendationsTable, usersTable } from "@/db/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
 // GET: 최신 4개의 활성화된 LinkedIn Recommendations 가져오기

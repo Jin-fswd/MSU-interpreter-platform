@@ -38,8 +38,8 @@ export default function LinkedInRecommendationCard({
       )}
 
       {/* 추천 내용 */}
-      <blockquote className="text-[#242464] text-sm leading-relaxed italic">
-        "{recommendation.content}"
+      <blockquote className="text-gray-700 italic mb-4">
+        &ldquo;{recommendation.content}&rdquo;
       </blockquote>
     </div>
   );

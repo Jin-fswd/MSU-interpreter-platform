@@ -2,18 +2,20 @@ import { useRouter } from "next/navigation";
 import { FaYoutube } from "react-icons/fa";
 import { MdQuiz } from "react-icons/md";
 import { ChapterWithContent } from "@/types/ChapterWContent";
+import { FaCheckCircle } from "react-icons/fa";
 
 export default function CourseContentSection({
     chapter,
     chapterIndex,
     lessonId,
     courseId,
+    userProgress
 }: {
     chapter: ChapterWithContent,
     chapterIndex: number,
     lessonId: string,
     courseId: string,
-
+    userProgress: Record<number, boolean>,
 }) {
     const router = useRouter();
 
@@ -24,9 +26,10 @@ export default function CourseContentSection({
             </div>
 
             <ul className="mt-2 space-y-1">
-                {/* Lessons 먼저 렌더링 */}
                 {(chapter.lessons || []).map((lesson) => {
                     const isActive = String(lesson.id) === lessonId;
+                    const isPassed = userProgress[lesson.id];
+
                     return (
                         <li key={lesson.id}>
                             <button
@@ -40,6 +43,21 @@ export default function CourseContentSection({
                                     <FaYoutube />
                                     {lesson.title}
                                 </span>
+                                {isPassed ? (
+                                    <span
+                                        title="Completed"
+                                        className="text-green-500 font-semibold text-lg ml-2"
+                                    >
+                                        <FaCheckCircle />
+                                    </span>
+                                ) : (
+                                    <span
+                                        title="Not completed"
+                                        className="text-gray-400 font-semibold text-lg ml-2"
+                                    >
+                                        <FaCheckCircle />
+                                    </span>
+                                )}
                             </button>
                         </li>
                     );
@@ -60,6 +78,21 @@ export default function CourseContentSection({
                                 <MdQuiz />
                                 Quiz
                             </span>
+                            {userProgress[chapter.quizzes[0].id] ? (
+                                <span
+                                    title="Passed"
+                                    className="text-green-500 font-semibold text-lg ml-2"
+                                >
+                                    <FaCheckCircle />
+                                </span>
+                            ) : (
+                                <span
+                                    title="Not Passed"
+                                    className="text-gray-400 font-semibold text-lg ml-2"
+                                >
+                                    <FaCheckCircle />
+                                </span>
+                            )}
                         </button>
                     </li>
                 )}

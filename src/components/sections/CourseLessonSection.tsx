@@ -14,7 +14,7 @@ export default function CourseLessonSection({
   link: string;
   lessonId: number;
   userEmail: string;
-  onVideoCompleted?: () => void;
+  onVideoCompleted?: (isEnded: boolean) => void;
 }) {
   const [resumeFrom, setResumeFrom] = useState<number | null>(null);
 
@@ -44,7 +44,6 @@ export default function CourseLessonSection({
 
   const saveProgress = async (currentTime: number, isEnded: boolean) => {
     try {
-      console.log("save hit!");
       await fetch("/api/courses/program/progress/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -56,10 +55,10 @@ export default function CourseLessonSection({
         }),
       });
 
-      // 비디오 완료 시 콜백 호출
-      if (isEnded && onVideoCompleted) {
-        onVideoCompleted();
+      if (onVideoCompleted) {
+        onVideoCompleted(isEnded);
       }
+
     } catch (err) {
       console.error("Error while storing progress data: ", err);
     }

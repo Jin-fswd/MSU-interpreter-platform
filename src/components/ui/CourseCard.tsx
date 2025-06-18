@@ -134,9 +134,14 @@ export default function CourseCard({
                 </span>
                 <button
                   onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    handleAddToCart?.(id, title);
+                    if (userRole === "") {
+                      e.preventDefault();
+                      window.location.href = "/api/auth/login";
+                    } else {
+                      e.stopPropagation();
+                      e.preventDefault();
+                      handleAddToCart?.(id, title);
+                    }
                   }}
                   className="flex-1 bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors"
                 >

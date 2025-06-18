@@ -170,9 +170,8 @@ export default function CourseDetailPage() {
 
           <div className="mb-5 relative">
             <div
-              className={`text-[#65635F] whitespace-pre-wrap overflow-y-auto transition-all duration-300 ${
-                isExpanded ? "" : "max-h-[200px]"
-              }`}
+              className={`text-[#65635F] whitespace-pre-wrap overflow-y-auto transition-all duration-300 ${isExpanded ? "" : "max-h-[200px]"
+                }`}
             >
               {isExpanded
                 ? currentCourse.description
@@ -263,9 +262,13 @@ export default function CourseDetailPage() {
                 ${currentCourse.price}
               </p>
               <Button
-                onClick={() =>
-                  handleAddToCart(currentCourse.id, currentCourse.title)
-                }
+                onClick={() => {
+                  if (userRole === "") {
+                    window.location.href = "/api/auth/login";
+                  } else {
+                    handleAddToCart(currentCourse.id, currentCourse.title)
+                  }
+                }}
                 className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4"
               >
                 <IoCartOutline className="mr-2" />

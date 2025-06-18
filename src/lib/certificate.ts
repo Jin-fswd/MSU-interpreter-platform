@@ -242,11 +242,18 @@ export async function issueCertificate(
     }
 
     // 5. PDF 수료증 생성
+    const now = new Date();
+    const completionDate = now.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
     const certificateUrl = await generateCertificatePDF({
       userName: displayName,
       userEmail: user[0].email,
       courseName: course[0].title,
-      completionDate: new Date().toISOString().split("T")[0],
+      completionDate: completionDate, // 북미식 날짜 (예: January 15, 2024)
       CIN,
     });
 

@@ -16,7 +16,7 @@ export default function CoursesPage() {
     const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
     const [courses, setCourses] = useState<CardWithPurchaseStatus[]>([]);
     const [loading, setLoading] = useState(true);
-    const [userRole, setUserRole] = useState("customer");
+    const [userRole, setUserRole] = useState("");
 
     useEffect(() => {
         const initializeCourses = async () => {

@@ -9,14 +9,18 @@ export default function CourseLessonSection({
   lessonId,
   userEmail,
   onVideoCompleted,
+  onForceSaveRequest,
 }: {
   title: string;
   link: string;
   lessonId: number;
   userEmail: string;
   onVideoCompleted?: (isEnded: boolean) => void;
+  onForceSaveRequest?: (saveFn: () => void) => void;
 }) {
   const [resumeFrom, setResumeFrom] = useState<number | null>(null);
+  const [lastTime, setLastTime] = useState<number>(0);
+  const [isEnded, setIsEnded] = useState(false);
 
   useEffect(() => {
     setResumeFrom(null);
@@ -64,6 +68,28 @@ export default function CourseLessonSection({
     }
   };
 
+  useEffect(() => {
+    if (onForceSaveRequest) {
+      const fn = () => {
+        saveProgress(lastTime, true);
+      };
+      onForceSaveRequest(fn);
+    }
+  }, []);
+
+
+  const handleProgress = (time: number, ended: boolean) => {
+    setLastTime(time);
+
+    if (ended && !isEnded) {
+      setIsEnded(true);
+      onVideoCompleted?.(true);
+    }
+
+    saveProgress(time, false);
+  };
+
+
   return (
     <>
       <div className="my-4">
@@ -75,7 +101,7 @@ export default function CourseLessonSection({
           <YouTubePlayerSection
             key={lessonId}
             resumeFrom={resumeFrom}
-            saveProgress={saveProgress}
+            saveProgress={handleProgress}
             videoId={extractVideoId(link)}
           />
         )}

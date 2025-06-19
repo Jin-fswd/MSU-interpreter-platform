@@ -89,9 +89,9 @@ export async function generateCertificatePDF(
 
     // CIN (Certificate Identification Number) 추가
     page.drawText(data.CIN, {
-      x: width - 250, // 우하단 위치 (템플릿에 맞춰 조정)
-      y: 80, // 하단에서 80px 위
-      size: 8,
+      x: width - 362, // 우하단 위치 (테스트에서 조정한 값)
+      y: 38, // 하단에서 37px 위
+      size: 10,
       font: font,
       color: rgb(0.4, 0.4, 0.4),
     });
@@ -233,14 +233,24 @@ export async function generateTestCertificatePDF(): Promise<string> {
       color: rgb(1, 0, 0), // 빨간색으로 표시
     });
 
-    // 테스트 날짜 추가
-    const testDate = "2024-01-15";
+    // 테스트 날짜 추가 (북미식)
+    const testDate = "January 15, 2024";
     page.drawText(testDate, {
       x: 425, // 고정 위치 (실제 수료증과 동일)
       y: 172, // 고정 위치 (실제 수료증과 동일)
       size: 12, // 날짜 글자 크기
       font: font,
       color: rgb(0, 0, 1), // 파란색으로 표시 (테스트용)
+    });
+
+    // 테스트 Certificate Number 추가
+    const testCIN = "TEST-001-00F-ABCD1234";
+    page.drawText(testCIN, {
+      x: width - 362, // 우하단 위치 (실제 수료증과 동일)
+      y: 37, // 하단에서 80px 위
+      size: 10,
+      font: font,
+      color: rgb(0, 1, 0), // 녹색으로 표시 (테스트용)
     });
 
     const pdfBytes = await pdfDoc.save();

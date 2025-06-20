@@ -50,7 +50,6 @@ export default function LessonPage() {
   const [isGeneratingCertificate, setIsGeneratingCertificate] = useState(false);
   const [certificateName, setCertificateName] = useState("");
   const [showNameInput, setShowNameInput] = useState(false);
-  const [isNextEnabled, setIsNextEnabled] = useState(false);
   const [forceSaveFn, setForceSaveFn] = useState<(() => void) | null>(null);
 
   const router = useRouter();
@@ -505,26 +504,26 @@ export default function LessonPage() {
               userEmail={user?.email}
               onVideoCompleted={(isEnded) => {
                 if (isEnded) {
-                  setIsNextEnabled(isEnded);
                   checkCertificateEligibility();
                 }
               }}
               onForceSaveRequest={handleForceSaveRequest}
             />
-            {!isLastItem && (
-              <div className="flex justify-end mt-4">
-                <Button
-                  disabled={!isNextEnabled}
-                  onClick={() => {
-                    forceSaveFn?.();
+            <div className="flex justify-end mt-4">
+              <Button
+                onClick={() => {
+                  forceSaveFn?.();
+                  if (isLastItem) {
+                    router.push(`/courses/${courseId}`);
+                  } else {
                     handleNextLesson();
-                  }}
-                  className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
-                >
-                  Next Lesson
-                </Button>
-              </div>
-            )}
+                  }
+                }}
+                className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
+              >
+                {isLastItem ? "Complete Course" : "Next Lesson"}
+              </Button>
+            </div>
           </>
         ) : !isLoading && !quizResult && !isLesson ? ( // 퀴즈 일때
           <CourseQuizSection

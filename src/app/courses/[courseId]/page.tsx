@@ -59,6 +59,34 @@ export default function CourseDetailPage() {
     fetchData();
   }, [courseId, user]);
 
+  const calculateMinsToHour = (duration: number) => {
+    const hour = Math.floor(duration / 60);
+    const min = duration % 60;
+
+    return `${hour} hours ${min} minutes Duration`;
+  }
+
+  const trnasferToHyperlink = (text: string) => {
+    const urlRegex = /(\bhttps?:\/\/[^\s]+)/g;
+    return text.split(urlRegex).map((part, i) => {
+      if (part.match(urlRegex)) {
+        return (
+          <a
+            key={i}
+            href={part}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-blue-600 underline"
+          >
+            {part}
+          </a>
+        );
+      } else {
+        return part;
+      }
+    });
+  }
+
   const handleAddToCart = (id: number, title: string) => {
     let toastTitle = "";
     let toastDescription = "";
@@ -164,7 +192,7 @@ export default function CourseDetailPage() {
           <div className="mb-3">
             <p className="text-[#65635F]">
               {currentCourse.total_enrolled} Total Enrolled •{" "}
-              {currentCourse.duration} Min Duration
+              {calculateMinsToHour(currentCourse.duration)}
             </p>
           </div>
 
@@ -173,9 +201,11 @@ export default function CourseDetailPage() {
               className={`text-[#65635F] whitespace-pre-wrap overflow-y-auto transition-all duration-300 ${isExpanded ? "" : "max-h-[200px]"
                 }`}
             >
-              {isExpanded
-                ? currentCourse.description
-                : currentCourse.shortDescription}
+              {trnasferToHyperlink(
+                isExpanded
+                  ? currentCourse.description
+                  : currentCourse.shortDescription
+              )}
             </div>
 
             {!isExpanded && (

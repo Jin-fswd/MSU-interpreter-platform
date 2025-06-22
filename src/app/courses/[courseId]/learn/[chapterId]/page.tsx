@@ -437,7 +437,7 @@ export default function LessonPage() {
 
       <main className="w-full md:w-4/5 p-4">
         {/* 수료증 섹션 */}
-        {certificateEligibility && !certificateEligibility.isAdmin && (
+        {certificateEligibility && certificateEligibility.eligible && !certificateEligibility.isAdmin && (
           <div className="mb-6 p-4 border rounded-lg bg-gray-50">
             <h3 className="text-lg font-semibold mb-2">Certificate</h3>
             {certificateEligibility.eligible ? (
@@ -505,17 +505,15 @@ export default function LessonPage() {
                   Download Certificate
                 </Button>
               </div>
-            ) : (
+            ) : certificateEligibility.completedCount !== undefined && (
               <div className="space-y-2">
                 <p className="text-orange-600">
                   {certificateEligibility.reason}
                 </p>
-                {certificateEligibility.completedCount !== undefined && (
-                  <p className="text-sm text-gray-600">
-                    Progress: {certificateEligibility.completedCount}/
-                    {certificateEligibility.totalCount} videos completed
-                  </p>
-                )}
+                <p className="text-sm text-gray-600">
+                  Progress: {certificateEligibility.completedCount}/
+                  {certificateEligibility.totalCount} videos completed
+                </p>
               </div>
             )}
           </div>

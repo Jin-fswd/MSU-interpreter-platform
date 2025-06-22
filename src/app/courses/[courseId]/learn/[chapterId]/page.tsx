@@ -217,7 +217,6 @@ export default function LessonPage() {
         )}`
       );
       const data = await response.json();
-      console.log("Certificate eligibility data:", data);
       setCertificateEligibility(data);
     } catch (error) {
       console.error("Error checking certificate eligibility:", error);
@@ -267,6 +266,138 @@ export default function LessonPage() {
       alert("Failed to generate certificate");
     } finally {
       setIsGeneratingCertificate(false);
+    }
+  };
+
+  const isLastItem = (() => {
+    if (!lessonId || !chapterId) return false;
+
+    const currentChapter = chaptersWithContent.find(
+      (ch) => ch.id === Number(chapterId)
+    );
+
+    if (!currentChapter) return false;
+
+    const chapterItems = [
+      ...(currentChapter.lessons ?? []),
+      ...(currentChapter.quizzes ?? []),
+    ];
+
+    const currentIndex = chapterItems.findIndex(
+      (item) => item.id === Number(lessonId)
+    );
+
+    return currentIndex === chapterItems.length - 1;
+  })();
+
+  const handleNextLesson = () => {
+    if (!lessonId || !chapterId) return;
+
+    // 현재 챕터 찾기
+    const currentChapter = chaptersWithContent.find(
+      (ch) => ch.id === Number(chapterId)
+    );
+
+    if (!currentChapter) return;
+
+    // 챕터 내 콘텐츠 정렬 (lesson → quiz 순)
+    const chapterItems = [
+      ...(currentChapter.lessons ?? []),
+      ...(currentChapter.quizzes ?? []),
+    ];
+
+    // 현재 아이템의 index
+    const currentIndex = chapterItems.findIndex(
+      (item) => item.id === Number(lessonId)
+    );
+
+    // 다음 아이템 존재하면 이동
+    if (currentIndex !== -1 && currentIndex < chapterItems.length - 1) {
+      const nextItem = chapterItems[currentIndex + 1];
+      router.push(
+        `/courses/${courseId}/learn/${chapterId}?lesson=${nextItem.id}`
+      );
+    }
+  };
+
+  const handleNextLessonClick = async () => {
+    if (!user?.email || !lessonId) return;
+
+    try {
+      // 현재 강의를 완료 상태로 설정
+      await fetch("/api/courses/program/progress/save", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userEmail: user.email,
+          lessonId: Number(lessonId),
+          currentTime: 0, // 버튼 클릭으로 완료 처리
+          passed: 1, // 완료 상태로 설정
+        }),
+      });
+
+      // 진행 상황과 수료증 자격 다시 확인
+      await Promise.all([fetchUserProgress(), checkCertificateEligibility()]);
+
+      // 다음 강의로 이동 또는 코스 완료
+      if (isLastItem) {
+        router.push(`/courses/${courseId}`);
+      } else {
+        handleNextLesson();
+      }
+    } catch (error) {
+      console.error("Error marking lesson as complete:", error);
+      alert("강의 완료 처리 중 오류가 발생했습니다.");
+    }
+  };
+
+  const isLastQuiz = (() => {
+    if (!lessonId) return false;
+
+    const flatQuizzes: { chapterId: number; quizId: number }[] = [];
+
+    // 모든 챕터의 퀴즈 평탄화
+    chaptersWithContent.forEach((chapter) => {
+      (chapter.quizzes ?? []).forEach((quiz) => {
+        flatQuizzes.push({
+          chapterId: chapter.id,
+          quizId: quiz.id,
+        });
+      });
+    });
+
+    const currentIndex = flatQuizzes.findIndex(
+      (item) => item.quizId === Number(lessonId)
+    );
+
+    return currentIndex === flatQuizzes.length - 1;
+  })();
+
+  const handleNextQuiz = () => {
+    if (!lessonId) return;
+
+    const flatQuizzes: { chapterId: number; quizId: number }[] = [];
+
+    // 모든 챕터를 순회하면서 퀴즈를 평탄화
+    chaptersWithContent.forEach((chapter) => {
+      (chapter.quizzes ?? []).forEach((quiz) => {
+        flatQuizzes.push({ chapterId: chapter.id, quizId: quiz.id });
+      });
+    });
+
+    const currentIndex = flatQuizzes.findIndex(
+      (item) => item.quizId === Number(lessonId)
+    );
+
+    if (currentIndex !== -1 && currentIndex < flatQuizzes.length - 1) {
+      const next = flatQuizzes[currentIndex + 1];
+      router.push(
+        `/courses/${courseId}/learn/${next.chapterId}?lesson=${next.quizId}`
+      );
+    } else {
+      console.log("다음 퀴즈가 없습니다.");
     }
   };
 
@@ -397,8 +528,19 @@ export default function LessonPage() {
             link={lesson[0].video_link}
             lessonId={lesson[0].id}
             userEmail={user?.email}
-            onVideoCompleted={checkCertificateEligibility}
-          />
+            onVideoCompleted={(isEnded) => {
+              if (isEnded) {
+                checkCertificateEligibility();
+              }
+            }}
+          >
+            <Button
+              onClick={handleNextLessonClick}
+              className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
+            >
+              {isLastItem ? "Complete Course" : "Next Lesson"}
+            </Button>
+          </CourseLessonSection>
         ) : !isLoading && !quizResult && !isLesson ? ( // 퀴즈 일때
           <CourseQuizSection
             timeLeft={timeLeft}
@@ -412,7 +554,19 @@ export default function LessonPage() {
             isSubmitting={isSubmitting}
           />
         ) : quizResult ? ( // 퀴즈 서브밋 후에 결과가 있을때
-          <QuizResultSection result={quizResult} totalQuiz={quiz.length} />
+          <>
+            <QuizResultSection result={quizResult} totalQuiz={quiz.length} />
+            {!isLastQuiz && (
+              <div className="flex justify-end mt-4">
+                <Button
+                  onClick={handleNextQuiz}
+                  className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
+                >
+                  Next Quiz
+                </Button>
+              </div>
+            )}
+          </>
         ) : (
           // 로딩중
           <>

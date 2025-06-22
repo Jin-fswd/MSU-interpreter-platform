@@ -9,17 +9,14 @@ export default function CourseLessonSection({
   lessonId,
   userEmail,
   onVideoCompleted,
-  onForceSaveRequest,
 }: {
   title: string;
   link: string;
   lessonId: number;
   userEmail: string;
   onVideoCompleted?: (isEnded: boolean) => void;
-  onForceSaveRequest?: (saveFn: () => void) => void;
 }) {
   const [resumeFrom, setResumeFrom] = useState<number | null>(null);
-  const [lastTime, setLastTime] = useState<number>(0);
   const [isEnded, setIsEnded] = useState(false);
 
   useEffect(() => {
@@ -62,33 +59,19 @@ export default function CourseLessonSection({
       if (onVideoCompleted) {
         onVideoCompleted(isEnded);
       }
-
     } catch (err) {
       console.error("Error while storing progress data: ", err);
     }
   };
 
-  useEffect(() => {
-    if (onForceSaveRequest) {
-      const fn = () => {
-        saveProgress(lastTime, true);
-      };
-      onForceSaveRequest(fn);
-    }
-  }, []);
-
-
   const handleProgress = (time: number, ended: boolean) => {
-    setLastTime(time);
-
     if (ended && !isEnded) {
       setIsEnded(true);
       onVideoCompleted?.(true);
     }
 
-    saveProgress(time, false);
+    saveProgress(time, ended);
   };
-
 
   return (
     <>

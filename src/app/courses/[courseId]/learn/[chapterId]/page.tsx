@@ -50,7 +50,6 @@ export default function LessonPage() {
   const [isGeneratingCertificate, setIsGeneratingCertificate] = useState(false);
   const [certificateName, setCertificateName] = useState("");
   const [showNameInput, setShowNameInput] = useState(false);
-  const [forceSaveFn, setForceSaveFn] = useState<(() => void) | null>(null);
 
   const router = useRouter();
 
@@ -211,7 +210,6 @@ export default function LessonPage() {
   const checkCertificateEligibility = async () => {
     if (!user?.email) return;
 
-
     try {
       const response = await fetch(
         `/api/certificates/generate?courseId=${courseId}&userEmail=${encodeURIComponent(
@@ -292,7 +290,6 @@ export default function LessonPage() {
     return currentIndex === chapterItems.length - 1;
   })();
 
-
   const handleNextLesson = () => {
     if (!lessonId || !chapterId) return;
 
@@ -323,6 +320,39 @@ export default function LessonPage() {
     }
   };
 
+  const handleNextLessonClick = async () => {
+    if (!user?.email || !lessonId) return;
+
+    try {
+      // 현재 강의를 완료 상태로 설정
+      await fetch("/api/courses/program/progress/save", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          userEmail: user.email,
+          lessonId: Number(lessonId),
+          currentTime: 0, // 버튼 클릭으로 완료 처리
+          passed: 1, // 완료 상태로 설정
+        }),
+      });
+
+      // 진행 상황과 수료증 자격 다시 확인
+      await Promise.all([fetchUserProgress(), checkCertificateEligibility()]);
+
+      // 다음 강의로 이동 또는 코스 완료
+      if (isLastItem) {
+        router.push(`/courses/${courseId}`);
+      } else {
+        handleNextLesson();
+      }
+    } catch (error) {
+      console.error("Error marking lesson as complete:", error);
+      alert("강의 완료 처리 중 오류가 발생했습니다.");
+    }
+  };
+
   const isLastQuiz = (() => {
     if (!lessonId) return false;
 
@@ -345,7 +375,6 @@ export default function LessonPage() {
     return currentIndex === flatQuizzes.length - 1;
   })();
 
-
   const handleNextQuiz = () => {
     if (!lessonId) return;
 
@@ -364,15 +393,13 @@ export default function LessonPage() {
 
     if (currentIndex !== -1 && currentIndex < flatQuizzes.length - 1) {
       const next = flatQuizzes[currentIndex + 1];
-      router.push(`/courses/${courseId}/learn/${next.chapterId}?lesson=${next.quizId}`);
+      router.push(
+        `/courses/${courseId}/learn/${next.chapterId}?lesson=${next.quizId}`
+      );
     } else {
       console.log("다음 퀴즈가 없습니다.");
     }
   };
-
-  const handleForceSaveRequest = useCallback((saveFn: () => void) => {
-    setForceSaveFn(() => saveFn);
-  }, []);
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
@@ -507,18 +534,10 @@ export default function LessonPage() {
                   checkCertificateEligibility();
                 }
               }}
-              onForceSaveRequest={handleForceSaveRequest}
             />
             <div className="flex justify-end mt-4">
               <Button
-                onClick={() => {
-                  forceSaveFn?.();
-                  if (isLastItem) {
-                    router.push(`/courses/${courseId}`);
-                  } else {
-                    handleNextLesson();
-                  }
-                }}
+                onClick={handleNextLessonClick}
                 className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
               >
                 {isLastItem ? "Complete Course" : "Next Lesson"}

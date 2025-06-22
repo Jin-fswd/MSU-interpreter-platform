@@ -96,7 +96,7 @@ export default function LinkedInRecommendationsSection() {
 
         <div className="text-center mt-8">
           <Link href="/linked-in-recommendations" className="text-blue-500">
-            더 많은 추천 보기 &rarr;
+            See more recommendations &rarr;
           </Link>
         </div>
       </div>

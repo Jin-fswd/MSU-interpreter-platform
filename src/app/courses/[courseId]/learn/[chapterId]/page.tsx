@@ -4,7 +4,7 @@ import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useParams, useSearchParams } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRouter } from "next/navigation";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { Lesson } from "@/db/schema";
 import { ChapterWithContent } from "@/types/ChapterWContent";
 import { checkUserBoughtCourse } from "@/db/queries/courses";
@@ -522,28 +522,25 @@ export default function LessonPage() {
         )}
 
         {!isLoading && !quizResult && isLesson && user?.email ? ( // Lesson 일때
-          <>
-            <CourseLessonSection
-              key={lesson[0].id}
-              title={lesson[0].title}
-              link={lesson[0].video_link}
-              lessonId={lesson[0].id}
-              userEmail={user?.email}
-              onVideoCompleted={(isEnded) => {
-                if (isEnded) {
-                  checkCertificateEligibility();
-                }
-              }}
-            />
-            <div className="flex justify-end mt-4">
-              <Button
-                onClick={handleNextLessonClick}
-                className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
-              >
-                {isLastItem ? "Complete Course" : "Next Lesson"}
-              </Button>
-            </div>
-          </>
+          <CourseLessonSection
+            key={lesson[0].id}
+            title={lesson[0].title}
+            link={lesson[0].video_link}
+            lessonId={lesson[0].id}
+            userEmail={user?.email}
+            onVideoCompleted={(isEnded) => {
+              if (isEnded) {
+                checkCertificateEligibility();
+              }
+            }}
+          >
+            <Button
+              onClick={handleNextLessonClick}
+              className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
+            >
+              {isLastItem ? "Complete Course" : "Next Lesson"}
+            </Button>
+          </CourseLessonSection>
         ) : !isLoading && !quizResult && !isLesson ? ( // 퀴즈 일때
           <CourseQuizSection
             timeLeft={timeLeft}

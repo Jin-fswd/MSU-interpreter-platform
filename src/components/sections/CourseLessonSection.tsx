@@ -9,12 +9,14 @@ export default function CourseLessonSection({
   lessonId,
   userEmail,
   onVideoCompleted,
+  children,
 }: {
   title: string;
   link: string;
   lessonId: number;
   userEmail: string;
   onVideoCompleted?: (isEnded: boolean) => void;
+  children?: React.ReactNode;
 }) {
   const [resumeFrom, setResumeFrom] = useState<number | null>(null);
   const [isEnded, setIsEnded] = useState(false);
@@ -75,8 +77,9 @@ export default function CourseLessonSection({
 
   return (
     <>
-      <div className="my-4">
+      <div className="my-4 flex justify-between items-center">
         <h1 className="text-black text-3xl font-bold">{title}</h1>
+        {children && <div className="ml-4">{children}</div>}
       </div>
 
       <div className="aspect-video bg-black rounded-md overflow-hidden">

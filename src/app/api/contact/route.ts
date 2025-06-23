@@ -15,7 +15,7 @@ export async function POST(req: Request) {
 
   const mailOptions = {
     from: formData.email,
-    to: process.env.SMTP_USER,
+    to: process.env.SMTP_RECEIVER,
     subject: `${formData.subject} - ${formData.name}`,
     text: formData.message,
   };

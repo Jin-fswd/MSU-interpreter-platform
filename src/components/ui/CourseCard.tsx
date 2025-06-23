@@ -98,21 +98,21 @@ export default function CourseCard({
           </p>
 
           {(isPurchased || userRole === "admin") && (
-            <div className="flex justify-between items-center py-3 border-t text-[#171740]">
+            <div className="flex justify-between items-center py-2 border-t text-[#171740]">
               <div className="text-center">
-                <p className="text-lg font-semibold">{chapters.length}</p>
-                <p className="text-sm text-gray-500">Chapters</p>
+                <p className="text-sm font-semibold">{chapters.length}</p>
+                <p className="text-xs text-gray-500">Chapters</p>
               </div>
               <div className="text-center">
-                <p className="text-lg font-semibold">
+                <p className="text-sm font-semibold">
                   {lessons.length === 0 ? "1" : lessons.length}
                 </p>
-                <p className="text-sm text-gray-500">Lessons</p>
+                <p className="text-xs text-gray-500">Lessons</p>
               </div>
-              <button className="group flex items-center justify-center w-12 h-12 rounded-full bg-white shadow-md hover:bg-[#717F64]">
+              <button className="group flex items-center justify-center w-8 h-8 rounded-full bg-white shadow-md hover:bg-[#717F64]">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
-                  className="h-6 w-6 text-[#171740] group-hover:text-white transition-colors"
+                  className="h-4 w-4 text-[#171740] group-hover:text-white transition-colors"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -128,7 +128,7 @@ export default function CourseCard({
             </div>
           )}
           <div className="flex items-center gap-12">
-            {(price !== undefined && !isPurchased && userRole !== "admin") && (
+            {price !== undefined && !isPurchased && userRole !== "admin" && (
               <>
                 <span className="text-lg font-medium text-[#171740]">
                   ${price}

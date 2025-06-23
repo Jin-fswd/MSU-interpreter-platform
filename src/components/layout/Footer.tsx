@@ -5,13 +5,11 @@ import Link from "next/link";
 
 export default function Footer() {
   const [companyOpen, setCompanyOpen] = useState(false);
-  const [product1Open, setProduct1Open] = useState(false);
-  const [product2Open, setProduct2Open] = useState(false);
 
   return (
     <footer className="w-full bg-[#717F64] text-white py-8">
       <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="flex flex-col gap-4">
             <h2 className="text-2xl font-bold mb-2">UTIP</h2>
             <div className="flex flex-wrap gap-4">
@@ -86,12 +84,12 @@ export default function Footer() {
             </div>
           </div>
 
-          <div className="border-t md:border-t-0 pt-4 md:pt-0 mt-4 md:mt-0">
+          <div className="border-t md:border-t-0 pt-4 md:pt-0 mt-4 md:mt-0 md:text-right">
             <button
               className="flex justify-between items-center w-full text-left md:hidden"
               onClick={() => setCompanyOpen(!companyOpen)}
             >
-              <h3 className="text-lg font-semibold">Company</h3>
+              <h3 className="text-lg font-semibold">Navigation</h3>
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 className={`h-5 w-5 transition-transform ${
@@ -110,12 +108,12 @@ export default function Footer() {
               </svg>
             </button>
             <h3 className="text-lg font-semibold mb-4 hidden md:block">
-              Company
+              Navigation
             </h3>
             <ul
               className={`space-y-2 ${
                 companyOpen ? "block" : "hidden md:block"
-              } mt-2`}
+              } mt-2 md:text-right`}
             >
               <li>
                 <Link href="/whats-utip" className="hover:underline">
@@ -123,172 +121,41 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link
-                  href="#"
-                  className="hover:underline"
-                  onClick={(e) => e.preventDefault()}
-                >
+                <Link href="/instructors" className="hover:underline">
                   Instructors
                 </Link>
               </li>
               <li>
-                <Link
-                  href="#"
-                  className="hover:underline"
-                  onClick={(e) => e.preventDefault()}
-                >
+                <Link href="/courses" className="hover:underline">
                   Courses
                 </Link>
               </li>
               <li>
-                <Link
-                  href="#"
-                  className="hover:underline"
-                  onClick={(e) => e.preventDefault()}
-                >
+                <Link href="/contact-us" className="hover:underline">
                   Contact Us
                 </Link>
               </li>
             </ul>
           </div>
-
-          <div className="border-t md:border-t-0 pt-4 md:pt-0 mt-4 md:mt-0">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <button
-                  className="flex justify-between items-center w-full text-left md:hidden"
-                  onClick={() => setProduct1Open(!product1Open)}
-                >
-                  <h3 className="text-lg font-semibold">Product</h3>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className={`h-5 w-5 transition-transform ${
-                      product1Open ? "rotate-180" : ""
-                    }`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </button>
-                <h3 className="text-lg font-semibold mb-4 hidden md:block">
-                  Product
-                </h3>
-                <ul
-                  className={`space-y-2 ${
-                    product1Open ? "block" : "hidden md:block"
-                  } mt-2`}
-                >
-                  <li>
-                    <Link
-                      href="#"
-                      className="hover:underline"
-                      onClick={(e) => e.preventDefault()}
-                    >
-                      Product
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="#"
-                      className="hover:underline"
-                      onClick={(e) => e.preventDefault()}
-                    >
-                      Product
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="#"
-                      className="hover:underline"
-                      onClick={(e) => e.preventDefault()}
-                    >
-                      Product
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="#"
-                      className="hover:underline"
-                      onClick={(e) => e.preventDefault()}
-                    >
-                      Product
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-              <div className="border-t md:border-t-0 pt-4 md:pt-0 mt-4 md:mt-0">
-                <button
-                  className="flex justify-between items-center w-full text-left md:hidden"
-                  onClick={() => setProduct2Open(!product2Open)}
-                >
-                  <h3 className="text-lg font-semibold">Product</h3>
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className={`h-5 w-5 transition-transform ${
-                      product2Open ? "rotate-180" : ""
-                    }`}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M19 9l-7 7-7-7"
-                    />
-                  </svg>
-                </button>
-                <h3 className="text-lg font-semibold mb-4 hidden md:block">
-                  Product
-                </h3>
-                <ul
-                  className={`space-y-2 ${
-                    product2Open ? "block" : "hidden md:block"
-                  } mt-2`}
-                >
-                  <li>
-                    <Link
-                      href="#"
-                      className="hover:underline"
-                      onClick={(e) => e.preventDefault()}
-                    >
-                      Product
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="#"
-                      className="hover:underline"
-                      onClick={(e) => e.preventDefault()}
-                    >
-                      Product
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      href="#"
-                      className="hover:underline"
-                      onClick={(e) => e.preventDefault()}
-                    >
-                      Product
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-white/20 text-center text-sm">
-          © {new Date().getFullYear()} UTIP. All rights reserved.
+        <div className="mt-8 pt-6 border-t border-white/20">
+          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
+            <div className="text-center md:text-left text-sm">
+              © {new Date().getFullYear()} UTIP. All rights reserved.
+            </div>
+            <div className="flex flex-wrap justify-center md:justify-end gap-4 text-sm">
+              <Link href="/terms-of-use" className="hover:underline">
+                Terms of Use
+              </Link>
+              <Link href="/privacy-policy" className="hover:underline">
+                Privacy Policy
+              </Link>
+              <Link href="/cookie-policy" className="hover:underline">
+                Cookie Policy
+              </Link>
+            </div>
+          </div>
         </div>
       </div>
     </footer>

@@ -77,7 +77,7 @@ export default function CourseCard({
               src={imageSrc}
               alt={title}
               fill
-              className="object-cover rounded-t-2xl"
+              className="object-contain rounded-t-2xl"
             />
           </div>
         </div>

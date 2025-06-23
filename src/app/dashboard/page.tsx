@@ -2,7 +2,6 @@
 
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import CourseCard from "../../components/ui/CourseCard";
 import CertificateCard from "../../components/ui/CertificateCard";
 import Image from "next/image";
@@ -37,11 +36,23 @@ interface Certificate {
   courseImageUrl: string;
 }
 
+interface PaymentLog {
+  id: number;
+  event_id: string;
+  event_type: string;
+  createdAt: string;
+  amount: number;
+  course_title?: string;
+}
+
 export default function DashboardPage() {
   const { isAuthenticated, user } = useKindeBrowserClient();
   const [courses, setCourses] = useState<Course[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [showModal, setShowModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentLogs, setPaymentLogs] = useState<PaymentLog[]>([]);
+  const [paymentLoading, setPaymentLoading] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState("");
   const [userInfo, setUserInfo] = useState<{ languageSpoken?: string } | null>(
     null
@@ -127,6 +138,30 @@ export default function DashboardPage() {
     setUserInfo((prev) => ({ ...prev, languageSpoken: selectedLanguage }));
   };
 
+  const fetchPaymentHistory = async () => {
+    if (!user?.email) return;
+
+    setPaymentLoading(true);
+    try {
+      const response = await fetch(
+        `/api/payment-history?email=${encodeURIComponent(user.email)}`
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setPaymentLogs(data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch payment history:", error);
+    } finally {
+      setPaymentLoading(false);
+    }
+  };
+
+  const handleShowPaymentHistory = () => {
+    setShowPaymentModal(true);
+    fetchPaymentHistory();
+  };
+
   // Gravatar blank/identicon 등 기본 이미지는 이니셜로 대체
   const isBlankPicture = (url?: string | null) => {
     if (!url) return true;
@@ -163,9 +198,9 @@ export default function DashboardPage() {
     return (
       <div className="p-8 text-center">
         <p>Login is required.</p>
-        <Link href="/" className="text-blue-600 underline">
+        <a href="/" className="text-blue-600 underline">
           Go to Home
-        </Link>
+        </a>
       </div>
     );
   }
@@ -359,12 +394,94 @@ export default function DashboardPage() {
       </div>
       {/* 모든 카드 아래, 대시보드 하단에 버튼 */}
       <div className="w-full mt-8 flex justify-start">
-        <Link href="/dashboard/payment-history">
-          <button className="bg-[#717f64] text-white px-4 py-2 rounded font-semibold shadow hover:bg-[#5F6A52] transition-colors">
-            Payment History
-          </button>
-        </Link>
+        <button
+          onClick={handleShowPaymentHistory}
+          className="bg-[#717f64] text-white px-4 py-2 rounded font-semibold shadow hover:bg-[#5F6A52] transition-colors"
+        >
+          Payment History
+        </button>
       </div>
+
+      {/* Payment History Modal */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 backdrop-blur-sm bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-lg w-full max-w-4xl max-h-[80vh] overflow-hidden">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex justify-between items-center">
+                <h2 className="text-xl font-bold">Payment History</h2>
+                <button
+                  onClick={() => setShowPaymentModal(false)}
+                  className="text-gray-500 hover:text-gray-700 text-2xl"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 overflow-y-auto max-h-[60vh]">
+              {paymentLoading ? (
+                <div className="text-gray-500 text-center py-8">Loading...</div>
+              ) : paymentLogs.length === 0 ? (
+                <div className="text-gray-500 text-center py-8">
+                  No payment history found.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full border border-gray-200 rounded-lg bg-white">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        <th className="px-4 py-3 text-left font-semibold">
+                          Date
+                        </th>
+                        <th className="px-4 py-3 text-left font-semibold">
+                          Course
+                        </th>
+                        <th className="px-4 py-3 text-left font-semibold">
+                          Amount
+                        </th>
+                        <th className="px-4 py-3 text-left font-semibold">
+                          Status
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paymentLogs.map((log) => (
+                        <tr key={log.id} className="border-t hover:bg-gray-50">
+                          <td className="px-4 py-3">
+                            {new Date(log.createdAt).toLocaleDateString(
+                              "en-US",
+                              {
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            {log.course_title || "Course info not available"}
+                          </td>
+                          <td className="px-4 py-3 font-semibold">
+                            ${log.amount}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">
+                              {log.event_type === "checkout.session.completed"
+                                ? "Payment Completed"
+                                : log.event_type}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

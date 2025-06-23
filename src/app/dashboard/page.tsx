@@ -2,6 +2,7 @@
 
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import CourseCard from "../../components/ui/CourseCard";
 import CertificateCard from "../../components/ui/CertificateCard";
 import Image from "next/image";
@@ -299,9 +300,9 @@ export default function DashboardPage() {
     return (
       <div className="p-8 text-center">
         <p>Login is required.</p>
-        <a href="/" className="text-blue-600 underline">
+        <Link href="/" className="text-blue-600 underline">
           Go to Home
-        </a>
+        </Link>
       </div>
     );
   }

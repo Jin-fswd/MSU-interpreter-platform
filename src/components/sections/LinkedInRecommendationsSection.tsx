@@ -93,12 +93,6 @@ export default function LinkedInRecommendationsSection() {
             />
           ))}
         </div>
-
-        <div className="text-center mt-8">
-          <Link href="/linked-in-recommendations" className="text-blue-500">
-            더 많은 추천 보기 &rarr;
-          </Link>
-        </div>
       </div>
     </section>
   );

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { IoCheckmarkCircle } from "react-icons/io5";
 import TestimonialCarousel from "@/components/sections/TestimonialCarousel";
 import Link from "next/link";
+import { FaLinkedin, FaYoutube } from "react-icons/fa";
 
 const testimonials = [
   {
@@ -81,7 +82,7 @@ export default function InstructorsPage() {
               <p className="text-xl font-medium ml-2">300+ Customers</p>
             </div>
           </div>
-          <div className="flex justify-center md:justify-start gap-4 my-6">
+          <div className="flex justify-center items-center md:justify-start gap-4 my-6">
             <Link
               href="/courses"
               className="px-6 py-4 rounded-full text-base md:text-lg font-semibold bg-[#717F64] hover:bg-[#5f6d54] text-white shadow-lg text-center transition-colors"
@@ -89,10 +90,24 @@ export default function InstructorsPage() {
               Get the Course
             </Link>
             <Link
-              href="#testimonial"
-              className="px-6 py-4 rounded-full text-base md:text-lg font-semibold bg-[#e5e7e0] hover:bg-[#717F64] hover:text-white text-[#171740] shadow-lg text-center transition-colors"
+              href="https://www.linkedin.com/in/mason-min-soo-uim-00084777/"
+              target="_blank"
+              className="px-6 py-4 flex items-center gap-2 rounded-full text-base md:text-lg font-semibold bg-[#e5e7e0] hover:bg-sky-400/70 hover:text-white text-[#171740] shadow-lg text-center transition-colors"
             >
-              Learn More
+              LinkedIn
+              <FaLinkedin
+                className="text-sky-600 text-2xl"
+              />
+            </Link>
+            <Link
+              href="https://www.youtube.com/watch?v=KE6sx-iILjo"
+              target="_blank"
+              className="px-6 py-4 flex items-center gap-2 rounded-full text-base md:text-lg font-semibold bg-[#e5e7e0] hover:bg-red-400/70 hover:text-white text-[#171740] shadow-lg text-center transition-colors"
+            >
+              Youtube
+              <FaYoutube
+                className="text-red-600 text-2xl"
+              />
             </Link>
           </div>
         </div>

@@ -2,7 +2,6 @@
 
 import { useLinkedInRecommendations } from "@/hooks/useLinkedInRecommendations";
 import LinkedInRecommendationCard from "@/components/ui/LinkedInRecommendationCard";
-import Link from "next/link";
 
 export default function LinkedInRecommendationsSection() {
   const { recommendations, loading, error } = useLinkedInRecommendations();

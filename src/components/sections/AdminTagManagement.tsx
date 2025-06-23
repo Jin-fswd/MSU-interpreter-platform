@@ -58,13 +58,13 @@ export default function AdminTagManagement() {
         setTags((prev) => [{ ...newTag, usage_count: 0 }, ...prev]);
         setNewTagName("");
         setShowAddForm(false);
-        setMessage("태그가 성공적으로 추가되었습니다.");
+        setMessage("Tag has been successfully added.");
       } else {
         const error = await response.json();
-        setMessage(`오류: ${error.error}`);
+        setMessage(`Error: ${error.error}`);
       }
     } catch {
-      setMessage("네트워크 오류가 발생했습니다.");
+      setMessage("Network error occurred.");
     } finally {
       setActionLoading(null);
       setTimeout(() => setMessage(""), 3000);
@@ -98,16 +98,16 @@ export default function AdminTagManagement() {
         );
         setEditingId(null);
         setEditTagName("");
-        setMessage("태그가 성공적으로 수정되었습니다.");
+        setMessage("Tag has been successfully updated.");
       } else {
-        const error = await response.json();
-        setMessage(`오류: ${error.error}`);
+        throw new Error("Failed to update tag");
       }
-    } catch {
-      setMessage("네트워크 오류가 발생했습니다.");
+    } catch (error) {
+      console.error("Error updating tag:", error);
+      setMessage("Failed to update tag. Please try again.");
+      setTimeout(() => setMessage(""), 3000);
     } finally {
       setActionLoading(null);
-      setTimeout(() => setMessage(""), 3000);
     }
   };
 
@@ -117,26 +117,30 @@ export default function AdminTagManagement() {
   };
 
   const handleDeleteTag = async (id: number, tagName: string) => {
-    if (!confirm(`"${tagName}" 태그를 삭제하시겠습니까?`)) return;
+    if (!confirm(`Are you sure you want to delete the tag "${tagName}"?`))
+      return;
 
     try {
       setActionLoading(id);
-      const response = await fetch(`/api/admin/tags?id=${id}`, {
+      const response = await fetch(`/api/admin/tags`, {
         method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
       });
 
       if (response.ok) {
         setTags((prev) => prev.filter((tag) => tag.id !== id));
-        setMessage("태그가 성공적으로 삭제되었습니다.");
+        setMessage("Tag has been successfully deleted.");
+        setTimeout(() => setMessage(""), 3000);
       } else {
-        const error = await response.json();
-        setMessage(`오류: ${error.error}`);
+        throw new Error("Failed to delete tag");
       }
-    } catch {
-      setMessage("네트워크 오류가 발생했습니다.");
+    } catch (error) {
+      console.error("Error deleting tag:", error);
+      setMessage("Failed to delete tag. Please try again.");
+      setTimeout(() => setMessage(""), 3000);
     } finally {
       setActionLoading(null);
-      setTimeout(() => setMessage(""), 3000);
     }
   };
 
@@ -157,14 +161,14 @@ export default function AdminTagManagement() {
             onClick={() => setShowAddForm(!showAddForm)}
             className="bg-[#717f64] hover:bg-[#5F6A52] text-white"
           >
-            {showAddForm ? "취소" : "새 태그 추가"}
+            {showAddForm ? "Cancel" : "Add New Tag"}
           </Button>
           <Button
             onClick={fetchTags}
             variant="outline"
             className="text-[#717f64] border-[#717f64] hover:bg-[#717f64] hover:text-white"
           >
-            새로고침
+            Refresh
           </Button>
         </div>
       </div>
@@ -173,7 +177,7 @@ export default function AdminTagManagement() {
       {message && (
         <div
           className={`p-3 rounded-md text-sm mb-4 ${
-            message.includes("성공")
+            message.includes("successfully")
               ? "bg-green-100 text-green-700"
               : "bg-red-100 text-red-700"
           }`}
@@ -185,13 +189,13 @@ export default function AdminTagManagement() {
       {/* 새 태그 추가 폼 */}
       {showAddForm && (
         <div className="bg-white p-6 rounded-lg border shadow-sm mb-6">
-          <h3 className="text-lg font-semibold mb-4">새 태그 추가</h3>
+          <h3 className="text-lg font-semibold mb-4">Add New Tag</h3>
           <form onSubmit={handleAddTag} className="flex gap-3">
             <input
               type="text"
               value={newTagName}
               onChange={(e) => setNewTagName(e.target.value)}
-              placeholder="태그 이름을 입력하세요..."
+              placeholder="Enter tag name..."
               className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#717f64]"
               required
             />
@@ -200,7 +204,7 @@ export default function AdminTagManagement() {
               disabled={actionLoading === -1}
               className="bg-[#717f64] hover:bg-[#5F6A52] text-white"
             >
-              {actionLoading === -1 ? <Spinner /> : "추가"}
+              {actionLoading === -1 ? <Spinner /> : "Add"}
             </Button>
             <Button
               type="button"
@@ -211,7 +215,7 @@ export default function AdminTagManagement() {
               }}
               disabled={actionLoading === -1}
             >
-              취소
+              Cancel
             </Button>
           </form>
         </div>
@@ -220,7 +224,7 @@ export default function AdminTagManagement() {
       {/* 태그 목록 */}
       {tags.length === 0 ? (
         <div className="text-center py-8 text-gray-500">
-          등록된 태그가 없습니다.
+          No tags registered.
         </div>
       ) : (
         <div className="bg-white rounded-lg border overflow-hidden">
@@ -232,13 +236,13 @@ export default function AdminTagManagement() {
                     ID
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    태그 이름
+                    Tag Name
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    사용 횟수
+                    Usage Count
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    액션
+                    Action
                   </th>
                 </tr>
               </thead>
@@ -278,7 +282,7 @@ export default function AdminTagManagement() {
                             : "bg-gray-100 text-gray-800"
                         }`}
                       >
-                        {tag.usage_count}개 코스
+                        {tag.usage_count} course{tag.usage_count > 1 && "s"}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
@@ -290,7 +294,7 @@ export default function AdminTagManagement() {
                             disabled={actionLoading === tag.id}
                             className="bg-green-600 hover:bg-green-700 text-white"
                           >
-                            {actionLoading === tag.id ? <Spinner /> : "저장"}
+                            {actionLoading === tag.id ? <Spinner /> : "Save"}
                           </Button>
                           <Button
                             size="sm"
@@ -298,7 +302,7 @@ export default function AdminTagManagement() {
                             onClick={handleCancelEdit}
                             disabled={actionLoading === tag.id}
                           >
-                            취소
+                            Cancel
                           </Button>
                         </div>
                       ) : (
@@ -310,7 +314,7 @@ export default function AdminTagManagement() {
                             disabled={actionLoading === tag.id}
                             className="text-blue-600 border-blue-600 hover:bg-blue-600 hover:text-white"
                           >
-                            수정
+                            Edit
                           </Button>
                           <Button
                             size="sm"
@@ -323,11 +327,11 @@ export default function AdminTagManagement() {
                             }
                             title={
                               tag.usage_count > 0
-                                ? "사용 중인 태그는 삭제할 수 없습니다"
-                                : "태그 삭제"
+                                ? "Tags in use cannot be deleted. Please remove the tag from all courses first."
+                                : "Delete tag"
                             }
                           >
-                            {actionLoading === tag.id ? <Spinner /> : "삭제"}
+                            {actionLoading === tag.id ? <Spinner /> : "Delete"}
                           </Button>
                         </div>
                       )}
@@ -343,17 +347,17 @@ export default function AdminTagManagement() {
       {/* 통계 정보 */}
       <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-4 rounded-lg border">
-          <h3 className="text-lg font-medium text-gray-900">전체 태그</h3>
+          <h3 className="text-lg font-medium text-gray-900">Total Tags</h3>
           <p className="text-2xl font-semibold text-[#717f64]">{tags.length}</p>
         </div>
         <div className="bg-white p-4 rounded-lg border">
-          <h3 className="text-lg font-medium text-gray-900">사용 중인 태그</h3>
+          <h3 className="text-lg font-medium text-gray-900">Tags in Use</h3>
           <p className="text-2xl font-semibold text-green-600">
             {tags.filter((tag) => tag.usage_count > 0).length}
           </p>
         </div>
         <div className="bg-white p-4 rounded-lg border">
-          <h3 className="text-lg font-medium text-gray-900">미사용 태그</h3>
+          <h3 className="text-lg font-medium text-gray-900">Unused Tags</h3>
           <p className="text-2xl font-semibold text-gray-600">
             {tags.filter((tag) => tag.usage_count === 0).length}
           </p>

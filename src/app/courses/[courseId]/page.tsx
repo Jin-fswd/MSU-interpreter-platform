@@ -64,7 +64,7 @@ export default function CourseDetailPage() {
     const min = duration % 60;
 
     return `${hour} hours ${min} minutes Duration`;
-  }
+  };
 
   const trnasferToHyperlink = (text: string) => {
     const urlRegex = /(\bhttps?:\/\/[^\s]+)/g;
@@ -85,7 +85,7 @@ export default function CourseDetailPage() {
         return part;
       }
     });
-  }
+  };
 
   const handleAddToCart = (id: number, title: string) => {
     let toastTitle = "";
@@ -287,7 +287,33 @@ export default function CourseDetailPage() {
             </div>
           )}
 
-          {!hasPurchased && userRole !== "admin" && (
+          {hasPurchased || userRole === "admin" ? (
+            <Button
+              onClick={() => {
+                // 첫 번째 챕터의 첫 번째 콘텐츠(레슨 또는 퀴즈)로 이동
+                if (chaptersWithContent.length > 0) {
+                  const firstChapter = chaptersWithContent[0];
+
+                  // 레슨이 있으면 첫 번째 레슨으로
+                  if (firstChapter.lessons && firstChapter.lessons.length > 0) {
+                    const firstLesson = firstChapter.lessons[0];
+                    window.location.href = `/courses/${courseId}/learn/${firstChapter.id}?lesson=${firstLesson.id}`;
+                  }
+                  // 레슨이 없고 퀴즈가 있으면 퀴즈로
+                  else if (
+                    firstChapter.quizzes &&
+                    firstChapter.quizzes.length > 0
+                  ) {
+                    const firstQuiz = firstChapter.quizzes[0];
+                    window.location.href = `/courses/${courseId}/learn/${firstChapter.id}?lesson=${firstQuiz.id}`;
+                  }
+                }
+              }}
+              className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4"
+            >
+              START COURSE
+            </Button>
+          ) : (
             <>
               <p className="text-xl font-semibold my-4">
                 ${currentCourse.price}

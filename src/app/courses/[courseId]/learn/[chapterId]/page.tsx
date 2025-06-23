@@ -437,89 +437,95 @@ export default function LessonPage() {
 
       <main className="w-full md:w-4/5 p-4">
         {/* 수료증 섹션 */}
-        {certificateEligibility && !certificateEligibility.isAdmin && (
-          <div className="mb-6 p-4 border rounded-lg bg-gray-50">
-            <h3 className="text-lg font-semibold mb-2">Certificate</h3>
-            {certificateEligibility.eligible ? (
-              <div className="space-y-3">
-                <p className="text-green-600">
-                  ✓ {certificateEligibility.reason}
-                </p>
-                {showNameInput ? (
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium">
-                      Enter your name for the certificate (English only):
-                    </label>
-                    <input
-                      type="text"
-                      value={certificateName}
-                      onChange={(e) => setCertificateName(e.target.value)}
-                      placeholder="Your name in English"
-                      className="w-full p-2 border rounded"
-                      pattern="[A-Za-z0-9\s]+"
-                    />
-                    <div className="flex gap-2">
-                      <Button
-                        onClick={handleCertificateDownload}
-                        disabled={
-                          isGeneratingCertificate || !certificateName.trim()
-                        }
-                        className="bg-[#717f64] hover:bg-[#5F6A52]"
-                      >
-                        {isGeneratingCertificate
-                          ? "Generating..."
-                          : "Generate Certificate"}
-                      </Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => setShowNameInput(false)}
-                      >
-                        Cancel
-                      </Button>
+        {certificateEligibility &&
+          !certificateEligibility.isAdmin &&
+          certificateEligibility.reason !==
+            "This course does not support certificate issuance." && (
+            <div className="mb-6 p-4 border rounded-lg bg-gray-50">
+              <h3 className="text-lg font-semibold mb-2">Certificate</h3>
+              {certificateEligibility.eligible ? (
+                <div className="space-y-3">
+                  <p className="text-green-600">
+                    ✓ {certificateEligibility.reason}
+                  </p>
+                  {showNameInput ? (
+                    <div className="space-y-2">
+                      <label className="block text-sm font-medium">
+                        Enter your name for the certificate (English only):
+                      </label>
+                      <input
+                        type="text"
+                        value={certificateName}
+                        onChange={(e) => setCertificateName(e.target.value)}
+                        placeholder="Your name in English"
+                        className="w-full p-2 border rounded"
+                        pattern="[A-Za-z0-9\s]+"
+                      />
+                      <div className="flex gap-2">
+                        <Button
+                          onClick={handleCertificateDownload}
+                          disabled={
+                            isGeneratingCertificate || !certificateName.trim()
+                          }
+                          className="bg-[#717f64] hover:bg-[#5F6A52]"
+                        >
+                          {isGeneratingCertificate
+                            ? "Generating..."
+                            : "Generate Certificate"}
+                        </Button>
+                        <Button
+                          variant="outline"
+                          onClick={() => setShowNameInput(false)}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                ) : (
+                  ) : (
+                    <Button
+                      onClick={handleCertificateDownload}
+                      disabled={isGeneratingCertificate}
+                      className="bg-[#717f64] hover:bg-[#5F6A52]"
+                    >
+                      {isGeneratingCertificate
+                        ? "Generating..."
+                        : "Generate Certificate"}
+                    </Button>
+                  )}
+                </div>
+              ) : certificateEligibility.certificateUrl ? (
+                <div className="space-y-2">
+                  <p className="text-blue-600">Certificate already issued!</p>
+                  <p className="text-sm text-gray-600">
+                    Certificate ID: {certificateEligibility.certificateId}
+                  </p>
                   <Button
-                    onClick={handleCertificateDownload}
-                    disabled={isGeneratingCertificate}
+                    onClick={() =>
+                      window.open(
+                        certificateEligibility.certificateUrl,
+                        "_blank"
+                      )
+                    }
                     className="bg-[#717f64] hover:bg-[#5F6A52]"
                   >
-                    {isGeneratingCertificate
-                      ? "Generating..."
-                      : "Generate Certificate"}
+                    Download Certificate
                   </Button>
-                )}
-              </div>
-            ) : certificateEligibility.certificateUrl ? (
-              <div className="space-y-2">
-                <p className="text-blue-600">Certificate already issued!</p>
-                <p className="text-sm text-gray-600">
-                  Certificate ID: {certificateEligibility.certificateId}
-                </p>
-                <Button
-                  onClick={() =>
-                    window.open(certificateEligibility.certificateUrl, "_blank")
-                  }
-                  className="bg-[#717f64] hover:bg-[#5F6A52]"
-                >
-                  Download Certificate
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <p className="text-orange-600">
-                  {certificateEligibility.reason}
-                </p>
-                {certificateEligibility.completedCount !== undefined && (
-                  <p className="text-sm text-gray-600">
-                    Progress: {certificateEligibility.completedCount}/
-                    {certificateEligibility.totalCount} videos completed
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-orange-600">
+                    {certificateEligibility.reason}
                   </p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+                  {certificateEligibility.completedCount !== undefined && (
+                    <p className="text-sm text-gray-600">
+                      Progress: {certificateEligibility.completedCount}/
+                      {certificateEligibility.totalCount} videos completed
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
 
         {!isLoading && !quizResult && isLesson && user?.email ? ( // Lesson 일때
           <CourseLessonSection

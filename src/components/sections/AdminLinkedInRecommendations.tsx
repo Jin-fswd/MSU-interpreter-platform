@@ -137,11 +137,11 @@ export default function AdminLinkedInRecommendations() {
         setEditingId(null);
       } else {
         const error = await response.json();
-        alert(`수정 실패: ${error.error}`);
+        alert(`Update failed: ${error.error}`);
       }
     } catch (error) {
       console.error("Error updating recommendation:", error);
-      alert("네트워크 오류가 발생했습니다.");
+      alert("Network error occurred");
     } finally {
       setActionLoading(null);
     }
@@ -166,22 +166,26 @@ export default function AdminLinkedInRecommendations() {
   };
 
   const handleDelete = async (id: number) => {
-    if (!confirm("이 추천을 삭제하시겠습니까?")) return;
+    if (!confirm("Are you sure you want to delete this recommendation?"))
+      return;
 
+    setActionLoading(id);
     try {
-      setActionLoading(id);
-      const response = await fetch(
-        `/api/admin/linkedin-recommendations?id=${id}`,
-        {
-          method: "DELETE",
-        }
-      );
+      const response = await fetch(`/api/linkedin-recommendations`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
 
       if (response.ok) {
         setRecommendations((prev) => prev.filter((rec) => rec.id !== id));
+      } else {
+        const error = await response.json();
+        alert(`Delete failed: ${error.error}`);
       }
     } catch (error) {
       console.error("Error deleting recommendation:", error);
+      alert("Network error occurred");
     } finally {
       setActionLoading(null);
     }
@@ -190,7 +194,7 @@ export default function AdminLinkedInRecommendations() {
   const handleAddFormSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user?.email) {
-      setAddFormMessage("로그인 정보가 필요합니다.");
+      setAddFormMessage("Login information is required.");
       return;
     }
 
@@ -198,26 +202,20 @@ export default function AdminLinkedInRecommendations() {
     setAddFormMessage("");
 
     try {
-      // 먼저 추천을 추가 (현재 로그인한 관리자 이메일 사용)
-      const addResponse = await fetch("/api/linkedin-recommendations", {
+      // Add recommendation (using current logged in admin email)
+      const response = await fetch("/api/linkedin-recommendations", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userEmail: user.email, // 현재 로그인한 관리자 이메일 사용
-          recommender_name: addFormData.recommender_name,
-          profile_image_url: addFormData.profile_image_url,
-          content: addFormData.content,
-          position: addFormData.position || null,
-          company: addFormData.company || null,
+          ...addFormData,
+          userEmail: user.email, // Use current logged in admin email
         }),
       });
 
-      if (addResponse.ok) {
-        const newRec = await addResponse.json();
+      if (response.ok) {
+        const newRec = await response.json();
 
-        // 즉시 승인 상태로 변경
+        // Immediately approve the recommendation
         const approveResponse = await fetch(
           "/api/admin/linkedin-recommendations",
           {
@@ -230,7 +228,7 @@ export default function AdminLinkedInRecommendations() {
         );
 
         if (approveResponse.ok) {
-          setAddFormMessage("추천이 성공적으로 추가되고 승인되었습니다.");
+          setAddFormMessage("Recommendation added successfully and approved.");
           setAddFormData({
             recommender_name: "",
             profile_image_url: "",
@@ -238,17 +236,17 @@ export default function AdminLinkedInRecommendations() {
             position: "",
             company: "",
           });
-          fetchRecommendations(); // 목록 새로고침
+          fetchRecommendations(); // Refresh list
           setShowAddForm(false);
         } else {
-          setAddFormMessage("추천은 추가되었지만 승인에 실패했습니다.");
+          setAddFormMessage("Recommendation added but approval failed.");
         }
       } else {
-        const errorData = await addResponse.json();
-        setAddFormMessage(`오류: ${errorData.error || "추가에 실패했습니다."}`);
+        const errorData = await response.json();
+        setAddFormMessage(`Error: ${errorData.error || "Addition failed."}`);
       }
     } catch {
-      setAddFormMessage("네트워크 오류가 발생했습니다.");
+      setAddFormMessage("Network error occurred.");
     } finally {
       setAddFormLoading(false);
     }
@@ -280,26 +278,28 @@ export default function AdminLinkedInRecommendations() {
             onClick={() => setShowAddForm(!showAddForm)}
             className="bg-[#717f64] hover:bg-[#5F6A52] text-white"
           >
-            {showAddForm ? "취소" : "새 추천 추가"}
+            {showAddForm ? "Cancel" : "Add New Recommendation"}
           </Button>
           <Button
             onClick={fetchRecommendations}
             variant="outline"
             className="text-[#717f64] border-[#717f64] hover:bg-[#717f64] hover:text-white"
           >
-            새로고침
+            Refresh
           </Button>
         </div>
       </div>
 
-      {/* 새 추천 추가 폼 */}
+      {/* Add new recommendation form */}
       {showAddForm && (
         <div className="bg-white p-6 rounded-lg border shadow-sm mb-6">
-          <h3 className="text-lg font-semibold mb-4">새 LinkedIn 추천 추가</h3>
+          <h3 className="text-lg font-semibold mb-4">
+            Add New LinkedIn Recommendation
+          </h3>
           <form onSubmit={handleAddFormSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                추천자 이름 *
+                Recommender Name *
               </label>
               <input
                 type="text"
@@ -308,13 +308,13 @@ export default function AdminLinkedInRecommendations() {
                 onChange={handleAddFormChange}
                 required
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#717f64]"
-                placeholder="추천자의 이름"
+                placeholder="Recommender's Name"
               />
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                프로필 이미지 URL *
+                Profile Image URL *
               </label>
               <input
                 type="url"
@@ -330,7 +330,7 @@ export default function AdminLinkedInRecommendations() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  직책
+                  Position
                 </label>
                 <input
                   type="text"
@@ -338,12 +338,12 @@ export default function AdminLinkedInRecommendations() {
                   value={addFormData.position}
                   onChange={handleAddFormChange}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#717f64]"
-                  placeholder="예: Senior Developer"
+                  placeholder="e.g: Senior Developer"
                 />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  회사명
+                  Company Name
                 </label>
                 <input
                   type="text"
@@ -351,14 +351,14 @@ export default function AdminLinkedInRecommendations() {
                   value={addFormData.company}
                   onChange={handleAddFormChange}
                   className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#717f64]"
-                  placeholder="예: Google"
+                  placeholder="e.g: Google"
                 />
               </div>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                추천 내용 *
+                Recommendation Content *
               </label>
               <textarea
                 name="content"
@@ -367,14 +367,14 @@ export default function AdminLinkedInRecommendations() {
                 required
                 rows={4}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#717f64]"
-                placeholder="LinkedIn 추천 내용을 입력하세요..."
+                placeholder="Enter LinkedIn recommendation content..."
               />
             </div>
 
             {addFormMessage && (
               <div
                 className={`p-3 rounded-md text-sm ${
-                  addFormMessage.includes("성공")
+                  addFormMessage.includes("successfully")
                     ? "bg-green-100 text-green-700"
                     : "bg-red-100 text-red-700"
                 }`}
@@ -389,7 +389,9 @@ export default function AdminLinkedInRecommendations() {
                 disabled={addFormLoading}
                 className="bg-[#717f64] hover:bg-[#5F6A52] text-white"
               >
-                {addFormLoading ? "추가 중..." : "추천 추가 및 승인"}
+                {addFormLoading
+                  ? "Adding..."
+                  : "Add Recommendation and Approve"}
               </Button>
               <Button
                 type="button"
@@ -397,17 +399,17 @@ export default function AdminLinkedInRecommendations() {
                 onClick={() => setShowAddForm(false)}
                 disabled={addFormLoading}
               >
-                취소
+                Cancel
               </Button>
             </div>
           </form>
         </div>
       )}
 
-      {/* 기존 추천 목록 */}
+      {/* Existing recommendation list */}
       {recommendations.length === 0 ? (
         <div className="text-center py-8 text-gray-500">
-          등록된 LinkedIn 추천이 없습니다.
+          No LinkedIn recommendations registered.
         </div>
       ) : (
         <div className="space-y-4">
@@ -417,12 +419,12 @@ export default function AdminLinkedInRecommendations() {
               className="bg-white border border-gray-200 rounded-lg p-6"
             >
               {editingId === rec.id ? (
-                // 수정 모드
+                // Edit mode
                 <div className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        추천자 이름 *
+                        Recommender Name *
                       </label>
                       <input
                         type="text"
@@ -434,7 +436,7 @@ export default function AdminLinkedInRecommendations() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        프로필 이미지 URL *
+                        Profile Image URL *
                       </label>
                       <input
                         type="url"
@@ -449,7 +451,7 @@ export default function AdminLinkedInRecommendations() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        직책
+                        Position
                       </label>
                       <input
                         type="text"
@@ -461,7 +463,7 @@ export default function AdminLinkedInRecommendations() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        회사명
+                        Company Name
                       </label>
                       <input
                         type="text"
@@ -475,7 +477,7 @@ export default function AdminLinkedInRecommendations() {
 
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      추천 내용 *
+                      Recommendation Content *
                     </label>
                     <textarea
                       name="content"
@@ -493,7 +495,7 @@ export default function AdminLinkedInRecommendations() {
                       disabled={actionLoading === rec.id}
                       className="bg-green-600 hover:bg-green-700 text-white"
                     >
-                      {actionLoading === rec.id ? <Spinner /> : "저장"}
+                      {actionLoading === rec.id ? <Spinner /> : "Save"}
                     </Button>
                     <Button
                       size="sm"
@@ -501,12 +503,12 @@ export default function AdminLinkedInRecommendations() {
                       onClick={handleEditCancel}
                       disabled={actionLoading === rec.id}
                     >
-                      취소
+                      Cancel
                     </Button>
                   </div>
                 </div>
               ) : (
-                // 보기 모드
+                // View mode
                 <div className="flex items-start justify-between">
                   <div className="flex items-start space-x-4 flex-1">
                     <div className="w-16 h-16 rounded-full overflow-hidden border flex-shrink-0">
@@ -533,9 +535,9 @@ export default function AdminLinkedInRecommendations() {
                         &ldquo;{rec.content}&rdquo;
                       </blockquote>
                       <div className="flex items-center gap-4 text-sm text-gray-500">
-                        <span>제출자: {rec.user_email}</span>
+                        <span>Submitted by: {rec.user_email}</span>
                         <span>
-                          상태:
+                          Status:
                           <span
                             className={`ml-1 px-2 py-1 rounded-full text-xs font-medium ${
                               rec.is_active === 1
@@ -543,11 +545,11 @@ export default function AdminLinkedInRecommendations() {
                                 : "bg-yellow-100 text-yellow-800"
                             }`}
                           >
-                            {rec.is_active === 1 ? "승인됨" : "대기중"}
+                            {rec.is_active === 1 ? "Approved" : "Pending"}
                           </span>
                         </span>
                         <span>
-                          {new Date(rec.created_at).toLocaleDateString("ko-KR")}
+                          {new Date(rec.created_at).toLocaleDateString("en-US")}
                         </span>
                       </div>
                     </div>
@@ -561,7 +563,7 @@ export default function AdminLinkedInRecommendations() {
                       disabled={actionLoading === rec.id}
                       className="text-blue-600 border-blue-600 hover:bg-blue-600 hover:text-white text-xs"
                     >
-                      수정
+                      Edit
                     </Button>
                     {rec.is_active === 0 ? (
                       <Button
@@ -570,7 +572,7 @@ export default function AdminLinkedInRecommendations() {
                         disabled={actionLoading === rec.id}
                         className="bg-green-600 hover:bg-green-700 text-white text-xs"
                       >
-                        {actionLoading === rec.id ? <Spinner /> : "승인"}
+                        {actionLoading === rec.id ? <Spinner /> : "Approve"}
                       </Button>
                     ) : (
                       <Button
@@ -580,7 +582,7 @@ export default function AdminLinkedInRecommendations() {
                         disabled={actionLoading === rec.id}
                         className="text-yellow-600 border-yellow-600 hover:bg-yellow-600 hover:text-white text-xs"
                       >
-                        {actionLoading === rec.id ? <Spinner /> : "대기"}
+                        {actionLoading === rec.id ? <Spinner /> : "Pending"}
                       </Button>
                     )}
                     <Button
@@ -590,7 +592,7 @@ export default function AdminLinkedInRecommendations() {
                       disabled={actionLoading === rec.id}
                       className="text-xs"
                     >
-                      {actionLoading === rec.id ? <Spinner /> : "삭제"}
+                      {actionLoading === rec.id ? <Spinner /> : "Delete"}
                     </Button>
                   </div>
                 </div>
@@ -600,22 +602,28 @@ export default function AdminLinkedInRecommendations() {
         </div>
       )}
 
-      {/* 통계 정보 */}
+      {/* Statistics information */}
       <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="bg-white p-4 rounded-lg border">
-          <h3 className="text-lg font-medium text-gray-900">전체 추천</h3>
+          <h3 className="text-lg font-medium text-gray-900">
+            Total Recommendations
+          </h3>
           <p className="text-2xl font-semibold text-[#717f64]">
             {recommendations.length}
           </p>
         </div>
         <div className="bg-white p-4 rounded-lg border">
-          <h3 className="text-lg font-medium text-gray-900">승인된 추천</h3>
+          <h3 className="text-lg font-medium text-gray-900">
+            Approved Recommendations
+          </h3>
           <p className="text-2xl font-semibold text-green-600">
             {recommendations.filter((rec) => rec.is_active === 1).length}
           </p>
         </div>
         <div className="bg-white p-4 rounded-lg border">
-          <h3 className="text-lg font-medium text-gray-900">대기중인 추천</h3>
+          <h3 className="text-lg font-medium text-gray-900">
+            Pending Recommendations
+          </h3>
           <p className="text-2xl font-semibold text-yellow-600">
             {recommendations.filter((rec) => rec.is_active === 0).length}
           </p>

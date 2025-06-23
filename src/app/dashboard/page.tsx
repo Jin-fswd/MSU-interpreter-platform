@@ -12,13 +12,96 @@ import type { Course } from "@/db/schema";
 import { getAllCourses } from "@/db/queries/courses";
 
 const LANGUAGE_OPTIONS = [
-  "Korean",
-  "Chinese",
-  "Spanish",
+  "Afrikaans",
+  "Amharic",
+  "Arabic",
+  "Armenian",
+  "Azerbaijani",
+  "Belarusian",
+  "Bengali",
+  "Bulgarian",
+  "Burmese",
+  "Chinese (Cantonese)",
+  "Chinese (Mandarin)",
+  "Croatian",
+  "Czech",
+  "Danish",
+  "Dari",
+  "Dhivehi",
+  "Dutch",
+  "Estonian",
+  "Farsi/Persian",
+  "Finnish",
   "French",
+  "Fulani",
+  "Georgian",
   "German",
+  "Greek",
+  "Gujarati",
+  "Hausa",
+  "Hebrew",
+  "Hindi",
+  "Hungarian",
+  "Igbo",
+  "Indonesian",
+  "Italian",
   "Japanese",
+  "Kannada",
+  "Kazakh",
+  "Khmer",
+  "Kikongo",
+  "Korean",
+  "Kurdish",
+  "Kyrgyz",
+  "Lao",
+  "Latvian",
+  "Lingala",
+  "Lithuanian",
+  "Malay",
+  "Malayalam",
+  "Mandinka",
+  "Marathi",
+  "Mongolian",
+  "Ndebele",
+  "Nepali",
+  "Norwegian",
+  "Oromo",
+  "Pashto",
+  "Polish",
+  "Portuguese",
+  "Punjabi",
+  "Romanian",
+  "Russian",
+  "Serbian",
+  "Sesotho",
+  "Setswana",
+  "Shona",
+  "Sinhala",
+  "Slovak",
+  "Slovenian",
+  "Somali",
+  "Spanish",
+  "Swahili",
+  "Swedish",
+  "Tagalog",
+  "Tajik",
+  "Tamil",
+  "Telugu",
+  "Thai",
+  "Tibetan",
+  "Tigrinya",
+  "Tsonga",
+  "Turkish",
+  "Turkmen",
+  "Ukrainian",
+  "Urdu",
+  "Uzbek",
+  "Venda",
   "Vietnamese",
+  "Wolof",
+  "Xhosa",
+  "Yoruba",
+  "Zulu",
   "Other",
 ];
 
@@ -37,11 +120,23 @@ interface Certificate {
   courseImageUrl: string;
 }
 
+interface PaymentLog {
+  id: number;
+  event_id: string;
+  event_type: string;
+  createdAt: string;
+  amount: number;
+  course_title?: string;
+}
+
 export default function DashboardPage() {
   const { isAuthenticated, user } = useKindeBrowserClient();
   const [courses, setCourses] = useState<Course[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [showModal, setShowModal] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentLogs, setPaymentLogs] = useState<PaymentLog[]>([]);
+  const [paymentLoading, setPaymentLoading] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState("");
   const [userInfo, setUserInfo] = useState<{ languageSpoken?: string } | null>(
     null
@@ -127,6 +222,48 @@ export default function DashboardPage() {
     setUserInfo((prev) => ({ ...prev, languageSpoken: selectedLanguage }));
   };
 
+  const handleLanguageChange = async (newLanguage: string) => {
+    if (!user?.email) return;
+
+    try {
+      await fetch("/api/user-info", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: user.email,
+          languageSpoken: newLanguage,
+        }),
+      });
+      setUserInfo((prev) => ({ ...prev, languageSpoken: newLanguage }));
+    } catch (error) {
+      console.error("Failed to update language:", error);
+    }
+  };
+
+  const fetchPaymentHistory = async () => {
+    if (!user?.email) return;
+
+    setPaymentLoading(true);
+    try {
+      const response = await fetch(
+        `/api/payment-history?email=${encodeURIComponent(user.email)}`
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setPaymentLogs(data);
+      }
+    } catch (error) {
+      console.error("Failed to fetch payment history:", error);
+    } finally {
+      setPaymentLoading(false);
+    }
+  };
+
+  const handleShowPaymentHistory = () => {
+    setShowPaymentModal(true);
+    fetchPaymentHistory();
+  };
+
   // Gravatar blank/identicon 등 기본 이미지는 이니셜로 대체
   const isBlankPicture = (url?: string | null) => {
     if (!url) return true;
@@ -150,7 +287,7 @@ export default function DashboardPage() {
       <>
         <div className="max-w-5xl mx-auto p-8">
           <h1 className="text-2xl font-bold mb-6">My Dashboard</h1>
-          <div className="flex flex-col md:flex-row gap-8 items-stretch">
+          <div className="flex flex-col md:flex-row gap-8 items-start">
             <UserInfoSkeleton />
             <CoursesSkeleton />
           </div>
@@ -208,65 +345,103 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
-      <div className="flex flex-col md:flex-row gap-8 items-stretch">
+      <div className="flex flex-col md:flex-row gap-8 items-start">
         {/* User Info */}
-        <div className="md:w-1/3 w-full md:mb-0 mb-8 p-6 bg-white rounded-2xl shadow flex flex-col items-center border border-gray-200">
-          {/* 프로필 이미지/이니셜 */}
-          {!user?.picture || isBlankPicture(user.picture) ? (
-            <div className="w-24 h-24 rounded-full mb-4 bg-[#717f64] flex items-center justify-center text-4xl font-bold text-white border-4 border-blue-200 shadow">
-              {getInitial()}
-            </div>
-          ) : (
-            <Image
-              src={user.picture}
-              alt="Profile"
-              width={96}
-              height={96}
-              className="w-24 h-24 rounded-full mb-4 object-cover border-4 border-blue-200 shadow"
-            />
-          )}
-          <div className="font-semibold text-xl mb-1 text-gray-800">
-            My Information
-          </div>
-          <div className="w-10 h-1 bg-blue-200 rounded mb-4"></div>
-          <div className="flex items-center gap-2 mb-2 text-gray-700">
-            <svg
-              className="w-5 h-5 text-blue-400"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M5.121 17.804A13.937 13.937 0 0112 15c2.5 0 4.847.655 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+        <div className="md:w-1/3 w-full md:mb-0 mb-8 space-y-4">
+          <div className="p-6 bg-white rounded-2xl shadow flex flex-col items-center border border-gray-200 h-fit self-start">
+            {/* 프로필 이미지/이니셜 */}
+            {!user?.picture || isBlankPicture(user.picture) ? (
+              <div className="w-24 h-24 rounded-full mb-4 bg-[#717f64] flex items-center justify-center text-4xl font-bold text-white border-4 border-blue-200 shadow">
+                {getInitial()}
+              </div>
+            ) : (
+              <Image
+                src={user.picture}
+                alt="Profile"
+                width={96}
+                height={96}
+                className="w-24 h-24 rounded-full mb-4 object-cover border-4 border-blue-200 shadow"
               />
-            </svg>
-            <span className="font-medium">{user?.given_name || "-"}</span>
-          </div>
-          <div className="flex items-center gap-2 text-gray-700">
-            <svg
-              className="w-5 h-5 text-blue-400"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={2}
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M16 12H8m8 0a4 4 0 10-8 0 4 4 0 008 0zm-8 0v1a4 4 0 008 0v-1"
-              />
-            </svg>
-            <span className="text-sm">{user?.email}</span>
-          </div>
-          {userInfo?.languageSpoken && (
-            <div className="mt-4 text-sm text-gray-600">
-              <span className="font-semibold">Language Spoken:</span>{" "}
-              {userInfo.languageSpoken}
+            )}
+            <div className="font-semibold text-xl mb-1 text-gray-800">
+              My Information
             </div>
-          )}
+            <div className="w-10 h-1 bg-blue-200 rounded mb-4"></div>
+            <div className="flex items-center gap-2 mb-2 text-gray-700">
+              <svg
+                className="w-5 h-5 text-blue-400"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M5.121 17.804A13.937 13.937 0 0112 15c2.5 0 4.847.655 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                />
+              </svg>
+              <span className="font-medium">{user?.given_name || "-"}</span>
+            </div>
+            <div className="flex items-center gap-2 text-gray-700">
+              <svg
+                className="w-5 h-5 text-blue-400"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M16 12H8m8 0a4 4 0 10-8 0 4 4 0 008 0zm-8 0v1a4 4 0 008 0v-1"
+                />
+              </svg>
+              <span className="text-sm">{user?.email}</span>
+            </div>
+
+            {/* Language Spoken Dropdown */}
+            <div className="mt-4 w-full">
+              <div className="flex items-center gap-2 mb-2">
+                <svg
+                  className="w-4 h-4 text-blue-400 flex-shrink-0"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"
+                  />
+                </svg>
+                <span className="text-sm font-semibold text-gray-600">
+                  Language Spoken:
+                </span>
+              </div>
+              <select
+                value={userInfo?.languageSpoken || ""}
+                onChange={(e) => handleLanguageChange(e.target.value)}
+                className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent"
+              >
+                <option value="">Select a language</option>
+                {LANGUAGE_OPTIONS.map((lang) => (
+                  <option key={lang} value={lang}>
+                    {lang}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Payment History Button */}
+          <button
+            onClick={handleShowPaymentHistory}
+            className="w-full bg-[#717f64] text-white px-4 py-2 rounded font-semibold shadow hover:bg-[#5F6A52] transition-colors"
+          >
+            Payment History
+          </button>
         </div>
 
         {/* Content Area */}
@@ -357,14 +532,87 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
-      {/* 모든 카드 아래, 대시보드 하단에 버튼 */}
-      <div className="w-full mt-8 flex justify-start">
-        <Link href="/dashboard/payment-history">
-          <button className="bg-[#717f64] text-white px-4 py-2 rounded font-semibold shadow hover:bg-[#5F6A52] transition-colors">
-            Payment History
-          </button>
-        </Link>
-      </div>
+
+      {/* Payment History Modal */}
+      {showPaymentModal && (
+        <div className="fixed inset-0 backdrop-blur-sm bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-lg w-full max-w-4xl max-h-[80vh] overflow-hidden">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex justify-between items-center">
+                <h2 className="text-xl font-bold">Payment History</h2>
+                <button
+                  onClick={() => setShowPaymentModal(false)}
+                  className="text-gray-500 hover:text-gray-700 text-2xl"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 overflow-y-auto max-h-[60vh]">
+              {paymentLoading ? (
+                <div className="text-gray-500 text-center py-8">Loading...</div>
+              ) : paymentLogs.length === 0 ? (
+                <div className="text-gray-500 text-center py-8">
+                  No payment history found.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="min-w-full border border-gray-200 rounded-lg bg-white">
+                    <thead>
+                      <tr className="bg-gray-100">
+                        <th className="px-4 py-3 text-left font-semibold">
+                          Date
+                        </th>
+                        <th className="px-4 py-3 text-left font-semibold">
+                          Course
+                        </th>
+                        <th className="px-4 py-3 text-left font-semibold">
+                          Amount
+                        </th>
+                        <th className="px-4 py-3 text-left font-semibold">
+                          Status
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {paymentLogs.map((log) => (
+                        <tr key={log.id} className="border-t hover:bg-gray-50">
+                          <td className="px-4 py-3">
+                            {new Date(log.createdAt).toLocaleDateString(
+                              "en-US",
+                              {
+                                year: "numeric",
+                                month: "long",
+                                day: "numeric",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              }
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            {log.course_title || "Course info not available"}
+                          </td>
+                          <td className="px-4 py-3 font-semibold">
+                            ${log.amount}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="px-2 py-1 text-xs font-medium bg-green-100 text-green-800 rounded-full">
+                              {log.event_type === "checkout.session.completed"
+                                ? "Payment Completed"
+                                : log.event_type}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -2,7 +2,6 @@
 
 import { useLinkedInRecommendations } from "@/hooks/useLinkedInRecommendations";
 import LinkedInRecommendationCard from "@/components/ui/LinkedInRecommendationCard";
-import Link from "next/link";
 
 export default function LinkedInRecommendationsSection() {
   const { recommendations, loading, error } = useLinkedInRecommendations();
@@ -92,12 +91,6 @@ export default function LinkedInRecommendationsSection() {
               recommendation={recommendation}
             />
           ))}
-        </div>
-
-        <div className="text-center mt-8">
-          <Link href="/linked-in-recommendations" className="text-blue-500">
-            더 많은 추천 보기 &rarr;
-          </Link>
         </div>
       </div>
     </section>

@@ -139,12 +139,12 @@ export default function CourseDetailPage() {
     <div className="w-full max-w-6xl mx-auto px-4 my-24 text-black">
       <div className="flex flex-col md:flex-row gap-8 my-3">
         <div className="shrink-0 w-full md:w-1/2">
-          <div className="relative aspect-[4/3] bg-[#F4F4F2] overflow-hidden">
+          <div className="relative aspect-[4/3] bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6] overflow-hidden rounded-xl">
             <Image
               src={currentCourse.imageUrl}
               alt={currentCourse.title}
               fill
-              className="object-cover"
+              className="object-contain"
             />
           </div>
         </div>
@@ -170,8 +170,9 @@ export default function CourseDetailPage() {
 
           <div className="mb-5 relative">
             <div
-              className={`text-[#65635F] whitespace-pre-wrap overflow-y-auto transition-all duration-300 ${isExpanded ? "" : "max-h-[200px]"
-                }`}
+              className={`text-[#65635F] whitespace-pre-wrap overflow-y-auto transition-all duration-300 ${
+                isExpanded ? "" : "max-h-[200px]"
+              }`}
             >
               {isExpanded
                 ? currentCourse.description
@@ -266,7 +267,7 @@ export default function CourseDetailPage() {
                   if (userRole === "") {
                     window.location.href = "/api/auth/login";
                   } else {
-                    handleAddToCart(currentCourse.id, currentCourse.title)
+                    handleAddToCart(currentCourse.id, currentCourse.title);
                   }
                 }}
                 className="flex items-center w-full bg-[#717F64] hover:bg-[#5F6A52] my-4"

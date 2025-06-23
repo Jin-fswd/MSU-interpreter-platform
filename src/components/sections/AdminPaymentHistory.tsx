@@ -144,17 +144,15 @@ export default function AdminPaymentHistory() {
     }
   };
 
-  // 이벤트 타입 한글 변환
-  const getEventTypeLabel = (eventType: string) => {
+  // Convert event type to English
+  const getEventTypeDisplay = (eventType: string) => {
     switch (eventType) {
       case "checkout.session.completed":
-        return "결제 완료";
+        return "Payment Completed";
       case "payment_intent.succeeded":
-        return "결제 성공";
-      case "payment_intent.payment_failed":
-        return "결제 실패";
-      case "payment_intent.created":
-        return "결제 생성";
+        return "Payment Succeeded";
+      case "invoice.payment_succeeded":
+        return "Invoice Payment Succeeded";
       default:
         return eventType;
     }
@@ -264,29 +262,29 @@ export default function AdminPaymentHistory() {
         <div className="flex flex-col md:flex-row gap-4">
           <div className="flex-1">
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              검색
+              Search
             </label>
             <input
               type="text"
+              placeholder="Search by email, name, course, or event ID..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="이메일, 이름, 코스명, 이벤트 ID로 검색..."
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#717f64]"
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#717f64] focus:border-transparent"
             />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              이벤트 타입
+              Event Type
             </label>
             <select
               value={filter}
               onChange={(e) => setFilter(e.target.value)}
               className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#717f64]"
             >
-              <option value="all">전체</option>
+              <option value="all">All</option>
               {availableEventTypes.map((eventType) => (
                 <option key={eventType} value={eventType}>
-                  {getEventTypeLabel(eventType)}
+                  {getEventTypeDisplay(eventType)}
                 </option>
               ))}
             </select>
@@ -298,8 +296,8 @@ export default function AdminPaymentHistory() {
       {filteredPayments.length === 0 ? (
         <div className="text-center py-8 text-gray-500">
           {searchTerm || filter !== "all"
-            ? "검색 조건에 맞는 결제 내역이 없습니다."
-            : "결제 내역이 없습니다."}
+            ? "No payment history found for the given search criteria."
+            : "No payment history found."}
         </div>
       ) : (
         <div className="bg-white rounded-lg border overflow-hidden">
@@ -308,22 +306,22 @@ export default function AdminPaymentHistory() {
               <thead className="bg-gray-50">
                 <tr>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    이벤트 ID
+                    Event ID
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    사용자
+                    User
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    코스
+                    Course
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    금액
+                    Amount
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    상태
+                    Status
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                    날짜
+                    Date
                   </th>
                 </tr>
               </thead>
@@ -355,7 +353,7 @@ export default function AdminPaymentHistory() {
                           payment.event_type
                         )}`}
                       >
-                        {getEventTypeLabel(payment.event_type)}
+                        {getEventTypeDisplay(payment.event_type)}
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -371,7 +369,7 @@ export default function AdminPaymentHistory() {
 
       {/* 결과 요약 */}
       <div className="mt-4 text-sm text-gray-600">
-        총 {filteredPayments.length}개의 결제 내역 중 표시됨
+        Showing {filteredPayments.length} of {payments.length} payment histories
       </div>
     </div>
   );

@@ -77,7 +77,7 @@ export default function AdminPage() {
   useEffect(() => {
     if (!isLoading) {
       if (!isAuthenticated) {
-        router.replace("/api/auth/login"); // 로그인 페이지로 이동
+        router.replace("/api/auth/login"); // Redirect to login page
         return;
       }
       if (user?.email) {
@@ -86,7 +86,7 @@ export default function AdminPage() {
           .then((data) => {
             setUserRole(data.role);
             if (data.role !== "admin") {
-              router.replace("/"); // 또는 "/dashboard"
+              router.replace("/"); // Redirect to home or dashboard
             }
           });
       }
@@ -290,7 +290,7 @@ export default function AdminPage() {
                   </tbody>
                 </table>
               </div>
-              {/* 스피너 오버레이 */}
+              {/* Spinner overlay */}
               {loading && (
                 <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
                   <Spinner />
@@ -338,7 +338,7 @@ export default function AdminPage() {
                             <td className="px-4 py-2">{cert.courseName}</td>
                             <td className="px-4 py-2">
                               {new Date(cert.issued_date).toLocaleDateString(
-                                "ko-KR"
+                                "en-US"
                               )}
                             </td>
                             <td className="px-4 py-2">
@@ -358,7 +358,7 @@ export default function AdminPage() {
                   </tbody>
                 </table>
               </div>
-              {/* 스피너 오버레이 */}
+              {/* Spinner overlay */}
               {loading && (
                 <div className="absolute inset-0 flex items-center justify-center bg-white/60 z-10">
                   <Spinner />

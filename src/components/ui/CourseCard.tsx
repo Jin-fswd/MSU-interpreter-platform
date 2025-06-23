@@ -60,7 +60,7 @@ export default function CourseCard({
   return (
     <Link href={`/courses/${id}`}>
       <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-shadow duration-400">
-        <div className="relative h-[198px]">
+        <div className="relative aspect-[4/3]">
           <div className="absolute top-2 left-2 z-10 bg-black/60 text-white px-3 py-1 rounded-sm text-2xl font-semibold">
             {title}
           </div>
@@ -72,12 +72,12 @@ export default function CourseCard({
             </div>
           )}
 
-          <div className="w-full h-full bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6]">
+          <div className="w-full h-full bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6] rounded-xl">
             <Image
               src={imageSrc}
               alt={title}
               fill
-              className="object-contain rounded-t-2xl"
+              className="object-contain rounded-xl"
             />
           </div>
         </div>

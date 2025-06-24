@@ -106,12 +106,19 @@ export async function PUT(req: NextRequest) {
             })
             .where(eq(chapterVideosTable.id, lesson.id));
         } else {
+          const newLessonIndex = (chapter.lessons || [])
+            .filter((l: LessonInput) => typeof l.id !== "number")
+            .indexOf(lesson as LessonInput);
+
+          const nextLessonOrder = existingLessons.length + newLessonIndex + 1;
+
           await db.insert(chapterVideosTable).values({
             chapter_id: chapterId,
             title: lesson.title,
             video_link: lesson.videoUrl,
             duration: lesson.duration ?? 0,
             is_locked: 0,
+            order: nextLessonOrder,
           });
         }
       }

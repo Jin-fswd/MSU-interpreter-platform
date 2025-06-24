@@ -91,6 +91,7 @@ export const chapterVideosTable = pgTable("Chapter_Videos", {
   video_link: text("video_link").notNull(),
   duration: integer("duration").notNull(),
   is_locked: integer("is_locked").notNull().default(1),
+  order: integer("order"),
 });
 
 export const quizzesTable = pgTable("Quizzes", {

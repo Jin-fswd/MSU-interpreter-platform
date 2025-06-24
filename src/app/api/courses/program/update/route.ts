@@ -92,20 +92,33 @@ export async function PUT(req: NextRequest) {
 
       for (const lesson of chapter.lessons || []) {
         if (typeof lesson.id === "number") {
+          const existingLesson = existingLessons.find(
+            (l) => l.id === lesson.id
+          );
+          if (!existingLesson) continue;
+
           await db
             .update(chapterVideosTable)
             .set({
               title: lesson.title,
               video_link: lesson.videoUrl,
+              order: existingLesson.order,
             })
             .where(eq(chapterVideosTable.id, lesson.id));
         } else {
+          const newLessonIndex = (chapter.lessons || [])
+            .filter((l: LessonInput) => typeof l.id !== "number")
+            .indexOf(lesson as LessonInput);
+
+          const nextLessonOrder = existingLessons.length + newLessonIndex + 1;
+
           await db.insert(chapterVideosTable).values({
             chapter_id: chapterId,
             title: lesson.title,
             video_link: lesson.videoUrl,
             duration: lesson.duration ?? 0,
             is_locked: 0,
+            order: nextLessonOrder,
           });
         }
       }

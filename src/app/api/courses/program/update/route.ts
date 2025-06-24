@@ -92,11 +92,17 @@ export async function PUT(req: NextRequest) {
 
       for (const lesson of chapter.lessons || []) {
         if (typeof lesson.id === "number") {
+          const existingLesson = existingLessons.find(
+            (l) => l.id === lesson.id
+          );
+          if (!existingLesson) continue;
+
           await db
             .update(chapterVideosTable)
             .set({
               title: lesson.title,
               video_link: lesson.videoUrl,
+              order: existingLesson.order,
             })
             .where(eq(chapterVideosTable.id, lesson.id));
         } else {

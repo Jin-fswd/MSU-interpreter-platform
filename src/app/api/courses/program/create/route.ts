@@ -96,6 +96,7 @@ export async function POST(req: Request) {
             video_link: lesson.videoUrl,
             duration,
             is_locked: isLocked ? 1 : 0,
+            order: lessonIndex + 1,
           });
         }
       }

@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { eq, and } from "drizzle-orm";
+import { eq, and, asc } from "drizzle-orm";
 import {
   coursesTable,
   userCoursesTable,
@@ -54,7 +54,8 @@ export async function getChaptersWithContent(courseId: number) {
         const lessons = await db
           .select()
           .from(chapterVideosTable)
-          .where(eq(chapterVideosTable.chapter_id, chapter.id));
+          .where(eq(chapterVideosTable.chapter_id, chapter.id))
+          .orderBy(asc(chapterVideosTable.order));
 
         const quizzes = await db
           .select()

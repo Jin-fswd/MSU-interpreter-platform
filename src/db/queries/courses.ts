@@ -18,7 +18,10 @@ import { inArray } from "drizzle-orm";
 
 export async function getAllCourses() {
   try {
-    const courses = await db.select().from(coursesTable);
+    const courses = await db
+      .select()
+      .from(coursesTable)
+      .where(eq(coursesTable.is_active, 1));
 
     return courses;
   } catch (error) {
@@ -32,7 +35,7 @@ export async function getCourseById(courseId: number) {
     const course = await db
       .select()
       .from(coursesTable)
-      .where(eq(coursesTable.id, courseId));
+      .where(and(eq(coursesTable.id, courseId), eq(coursesTable.is_active, 1)));
 
     return course;
   } catch (error) {
@@ -102,7 +105,10 @@ export async function getTagsByCourseId(courseId: number) {
 
 export async function getAllCoursesWithPurchaseStatus(email: string) {
   try {
-    const courses = await db.select().from(coursesTable);
+    const courses = await db
+      .select()
+      .from(coursesTable)
+      .where(eq(coursesTable.is_active, 1));
 
     const user = await db
       .select()
@@ -198,7 +204,9 @@ export async function getCoursesByIds(courseIds: number[]) {
     const courses = await db
       .select()
       .from(coursesTable)
-      .where(inArray(coursesTable.id, courseIds));
+      .where(
+        and(inArray(coursesTable.id, courseIds), eq(coursesTable.is_active, 1))
+      );
     return courses;
   } catch (error) {
     console.error("Error fetching courses by IDs", error);
@@ -235,5 +243,30 @@ export async function checkUserBoughtCourse(
   } catch (error) {
     console.error("Error checking user course purchase:", error);
     return false;
+  }
+}
+
+// 관리자용: 모든 코스 조회 (삭제된 것 포함)
+export async function getAllCoursesForAdmin() {
+  try {
+    const courses = await db.select().from(coursesTable);
+    return courses;
+  } catch (error) {
+    console.error("Error fetching all courses for admin", error);
+    return [];
+  }
+}
+
+// 관리자용: 삭제된 코스만 조회
+export async function getDeletedCourses() {
+  try {
+    const courses = await db
+      .select()
+      .from(coursesTable)
+      .where(eq(coursesTable.is_active, 0));
+    return courses;
+  } catch (error) {
+    console.error("Error fetching deleted courses", error);
+    return [];
   }
 }

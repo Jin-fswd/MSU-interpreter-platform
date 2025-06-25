@@ -55,6 +55,8 @@ export const coursesTable = pgTable("courses", {
   duration: integer("duration").notNull(),
   total_enrolled: integer("total_enrolled").notNull().default(0),
   certificate_enabled: integer("certificate_enabled").notNull().default(0), // 수료증 발급 여부
+  is_active: integer("is_active").notNull().default(1), // 활성화 여부 (1: 활성, 0: 비활성)
+  deleted_at: text("deleted_at"), // 삭제(비활성화) 시점
 });
 
 export const courseTagsTable = pgTable("course_tags", {

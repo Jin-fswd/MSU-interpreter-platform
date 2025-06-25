@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import CourseCard from "../ui/CourseCard";
 import { Course } from "@/db/schema";
-import { toast } from "sonner"
+import { toast } from "sonner";
 
 interface CardWithPurchaseStatus extends Course {
   isPurchased?: boolean;
@@ -49,41 +49,34 @@ export default function CardSection({ cards, userRole }: CardSectionProps) {
   }, [nextSlide, currentSlide]);
 
   const handleAddToCart = (id: number, title: string) => {
-    let toastTitle = '';
-    let toastDescription = '';
-
     const cartRaw = localStorage.getItem("cart");
     const cartArr: number[] = cartRaw ? JSON.parse(cartRaw) : [];
-
     const existing = cartArr.includes(id);
 
     if (existing) {
-      toastTitle = "Already in the cart.";
-      toastDescription = `${title} is already in your cart.`;
-    } else {
-      cartArr.push(id);
-      localStorage.setItem("cart", JSON.stringify(cartArr));
-
-      toastTitle = "Added to the cart.";
-      toastDescription = `${title} has been added to your cart.`;
-
-      toast(toastTitle, {
-        description: toastDescription,
-        action: {
-          label: "Undo",
-          onClick: () => {
-            const updatedCart = cartArr.filter((item) => item !== id);
-            localStorage.setItem("cart", JSON.stringify(updatedCart));
-            toast("Removed from cart", {
-              description: `${title} has been removed from your cart.`,
-            });
-          },
-        },
+      toast("Already in the cart.", {
+        description: `${title} is already in your cart.`,
       });
       return;
     }
-    toast(toastTitle, {
-      description: toastDescription,
+
+    // Add to cart
+    cartArr.push(id);
+    localStorage.setItem("cart", JSON.stringify(cartArr));
+
+    // Show success toast with actions
+    toast("Added to the cart.", {
+      description: `${title} has been added to your cart.`,
+      cancel: {
+        label: "✕",
+        onClick: () => {},
+      },
+      action: {
+        label: "Go to Cart",
+        onClick: () => {
+          window.location.href = "/cart";
+        },
+      },
     });
   };
 
@@ -175,10 +168,11 @@ export default function CardSection({ cards, userRole }: CardSectionProps) {
             <button
               key={index}
               onClick={() => goToSlide(index)}
-              className={`transition-all duration-300 ${index === currentSlide
-                ? "w-8 h-2 bg-[#717F64]" // 현재 슬라이드는 긴 바 형태
-                : "w-2 h-2 bg-gray-300" // 다른 슬라이드는 원형 점
-                } rounded-full`}
+              className={`transition-all duration-300 ${
+                index === currentSlide
+                  ? "w-8 h-2 bg-[#717F64]" // 현재 슬라이드는 긴 바 형태
+                  : "w-2 h-2 bg-gray-300" // 다른 슬라이드는 원형 점
+              } rounded-full`}
               aria-label={`Go to slide ${index + 1}`}
             />
           ))}

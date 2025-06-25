@@ -11,6 +11,7 @@ import { getTags } from "@/db/queries/tags";
 import { Tag } from "@/db/schema";
 import ProgramFormSection from "./ProgramFormSection";
 import QuizFormSection from "./QuizFormSection";
+import IntegratedFormSection from "./IntegratedFormSection";
 import { IoClose } from "react-icons/io5";
 import { CiCircleCheck, CiCircleRemove } from "react-icons/ci";
 import { Chapter } from "@/types/Chapter";
@@ -47,7 +48,9 @@ export default function AddCourse({
   const [tags, setTags] = useState<Tag[]>([]);
   const [showPopup, setShowPopup] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
-  const [selectedType, setSelectedType] = useState<"program" | "quiz" | "">("");
+  const [selectedType, setSelectedType] = useState<
+    "program" | "quiz" | "integrated" | ""
+  >("");
   const [formData, setFormData] = useState<{
     courseName: string;
     fileUrl: string | File | null;
@@ -551,6 +554,30 @@ export default function AddCourse({
             </div>
           </div>
         )}
+        {showPopup && selectedType === "integrated" && (
+          <div className="fixed inset-0 flex items-end md:items-center justify-center z-20 overflow-y-auto">
+            <div
+              className="absolute inset-0 bg-black opacity-50"
+              onClick={handleClosePopup}
+            ></div>
+            <div className="z-30 bg-white rounded-t-lg md:rounded-lg w-full md:mx-8 max-h-[90vh] overflow-hidden relative">
+              <button
+                onClick={handleClosePopup}
+                className="absolute top-3 right-4 z-50"
+              >
+                <IoClose size={23} />
+              </button>
+              <div className="overflow-y-auto max-h-[calc(90vh-90px)]">
+                <form onSubmit={handleProgramSubmit}>
+                  <IntegratedFormSection
+                    chapters={chapters}
+                    setChapters={setChapters}
+                  />
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
         <h1 className="font-semibold text-3xl md:text-4xl text-center">
           Create New Course
         </h1>
@@ -693,17 +720,23 @@ export default function AddCourse({
                 <RadioGroup
                   className="text-lg"
                   onValueChange={(value: string) => {
-                    setSelectedType(value as "program" | "quiz");
+                    setSelectedType(value as "program" | "quiz" | "integrated");
                     setShowPopup(true);
                   }}
                 >
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="program" id="r1" />
-                    <label htmlFor="r1">Program</label>
+                    <label htmlFor="r1">Program (Videos Only)</label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="quiz" id="r2" />
-                    <label htmlFor="r2">Quiz</label>
+                    <label htmlFor="r2">Quiz (Questions Only)</label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="integrated" id="r3" />
+                    <label htmlFor="r3">
+                      Integrated Course (Videos + Quizzes)
+                    </label>
                   </div>
                 </RadioGroup>
               </div>
@@ -745,6 +778,95 @@ export default function AddCourse({
                         </div>
                       ))}
                     </span>
+                  ))}
+                </div>
+              </>
+            ) : selectedType === "integrated" ? (
+              <>
+                <h2 className="font-semibold text-2xl md:text-3xl text-center">
+                  Integrated Course Summary
+                </h2>
+                <div className="relative flex flex-col gap-2 border border-gray-300 rounded-md p-3 max-h-[500px] overflow-y-auto">
+                  <Button
+                    onClick={() => {
+                      setShowSummary(false);
+                      setShowPopup(true);
+                    }}
+                    className="absolute top-3 right-4 z-50 bg-[#7a8468] hover:bg-[#5F6A52]"
+                  >
+                    Edit
+                  </Button>
+                  {chapters.map((chapter, i) => (
+                    <div
+                      key={i}
+                      className="border-l-4 border-blue-500 pl-4 mb-4"
+                    >
+                      <p className="text-xl font-semibold mb-3">
+                        Chapter {i + 1}: {chapter.title}
+                      </p>
+
+                      {/* Lessons */}
+                      {chapter.lessons.map((lesson, j) => (
+                        <div
+                          key={lesson.id}
+                          className="mb-4 p-3 bg-blue-50 rounded-md"
+                        >
+                          <p className="text-lg font-medium text-blue-700">
+                            📹 Video {j + 1}: {lesson.title}
+                          </p>
+                          <div className="w-full max-w-[480px] mx-auto rounded-md overflow-hidden aspect-[16/9] mt-2">
+                            <iframe
+                              src={convertUrlToEmbed(lesson.videoUrl)}
+                              frameBorder="0"
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                              allowFullScreen
+                              className="w-full h-full"
+                              title={lesson.title}
+                            />
+                          </div>
+                        </div>
+                      ))}
+
+                      {/* Quizzes */}
+                      {chapter.quizzes.map((quiz, index) => (
+                        <div
+                          key={quiz.id}
+                          className="mb-4 p-3 bg-green-50 rounded-md"
+                        >
+                          <p className="text-lg font-medium text-green-700">
+                            ❓ Quiz {index + 1}
+                          </p>
+                          {quiz.questions.map((question) => (
+                            <div key={question.id} className="mt-2">
+                              <p className="text-md font-medium">
+                                Q: {question.title}
+                              </p>
+                              <ul className="text-sm space-y-1 mt-1">
+                                {question.options.map((option) => (
+                                  <li
+                                    key={option.id}
+                                    className="flex items-start gap-2"
+                                  >
+                                    {option.isCorrect ? (
+                                      <CiCircleCheck
+                                        className="text-green-500 mt-1"
+                                        size={16}
+                                      />
+                                    ) : (
+                                      <CiCircleRemove
+                                        className="text-red-500 mt-1"
+                                        size={16}
+                                      />
+                                    )}
+                                    <span>{option.text}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
                   ))}
                 </div>
               </>

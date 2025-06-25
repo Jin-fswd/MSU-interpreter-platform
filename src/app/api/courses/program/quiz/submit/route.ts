@@ -7,7 +7,7 @@ import {
   usersTable,
   courseChapterTable,
 } from "@/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, and } from "drizzle-orm";
 
 export async function POST(req: Request) {
   try {
@@ -34,16 +34,39 @@ export async function POST(req: Request) {
       .from(courseChapterTable)
       .where(eq(courseChapterTable.id, chapterId));
 
-    // 3. userProgress 테이블에 생성
-    const userProgress = await db
-      .insert(userProgressTable)
-      .values({
-        user_id: user[0].id,
-        quiz_id: quizId,
-        score: 0,
-        passed: 0,
-      })
-      .returning({ id: userProgressTable.id });
+    // 3. 기존 진행상태 확인 (재응시 지원)
+    const existingProgress = await db
+      .select()
+      .from(userProgressTable)
+      .where(
+        and(
+          eq(userProgressTable.user_id, user[0].id),
+          eq(userProgressTable.quiz_id, quizId)
+        )
+      );
+
+    let userProgress;
+
+    if (existingProgress.length > 0) {
+      // 기존 진행상태가 있으면 업데이트
+      userProgress = existingProgress;
+
+      // 기존 답안들 삭제 (재응시)
+      await db
+        .delete(userAnswersTable)
+        .where(eq(userAnswersTable.progress_id, existingProgress[0].id));
+    } else {
+      // 새로운 진행상태 생성
+      userProgress = await db
+        .insert(userProgressTable)
+        .values({
+          user_id: user[0].id,
+          quiz_id: quizId,
+          score: 0,
+          passed: 0,
+        })
+        .returning({ id: userProgressTable.id });
+    }
 
     const correctOptions = await db
       .select()

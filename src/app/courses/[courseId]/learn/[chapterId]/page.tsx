@@ -476,6 +476,7 @@ export default function LessonPage() {
               lessonId={lessonId ?? ""}
               courseId={courseId ?? ""}
               userProgress={userProgress}
+              allChapters={chaptersWithContent}
             />
           ))
         )}
@@ -612,6 +613,13 @@ export default function LessonPage() {
               totalQuiz={quiz.length}
               courseName={courseName}
               chapterName={currentChapterName}
+              onRetakeQuiz={() => {
+                setQuizResult(undefined);
+                setCurrentQuestionIndex(0);
+                setUserAnswers({});
+                setTimeLeft(600); // 10분으로 리셋
+                setTimerStarted(false);
+              }}
             />
             {!isLastQuiz && (
               <div className="flex justify-end mt-4">

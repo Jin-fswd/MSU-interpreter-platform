@@ -2,9 +2,21 @@
 
 import { Input } from "../ui/input";
 import { Button } from "../ui/button";
-import { FaRegTrashAlt, FaYoutube } from "react-icons/fa";
+import { FaRegTrashAlt, FaYoutube, FaRegImage } from "react-icons/fa";
 import { MdQuiz, MdDragHandle } from "react-icons/md";
+
+import { TiDeleteOutline } from "react-icons/ti";
 import { Chapter } from "@/types/Chapter";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import {
+  Select,
+  SelectTrigger,
+  SelectValue,
+  SelectContent,
+  SelectItem,
+} from "@/components/ui/select";
+import { Textarea } from "../ui/textarea";
+import Image from "next/image";
 import { useState } from "react";
 
 // 통합 콘텐츠 아이템 타입 정의
@@ -146,6 +158,170 @@ export default function IntegratedForm({
     updateChapterFromItems(updatedItems);
   };
 
+  // 퀴즈 관련 편집 함수들
+  const updateQuizQuestion = (
+    itemId: string,
+    questionIndex: number,
+    field: "title" | "question_type",
+    value: string
+  ) => {
+    const items = getIntegratedItems();
+    const updatedItems = items.map((item) => {
+      if (item.id === itemId && item.type === "quiz" && item.questions) {
+        const updatedQuestions = [...item.questions];
+        updatedQuestions[questionIndex] = {
+          ...updatedQuestions[questionIndex],
+          [field]: value as "multiple_choice" | "short_answer",
+        };
+
+        if (field === "question_type") {
+          updatedQuestions[questionIndex].options =
+            value === "multiple_choice"
+              ? []
+              : [
+                  {
+                    id: `${Date.now()}-opt`,
+                    text: "",
+                    isCorrect: true,
+                    imgUrl: "",
+                  },
+                ];
+        }
+
+        return { ...item, questions: updatedQuestions };
+      }
+      return item;
+    });
+    updateChapterFromItems(updatedItems);
+  };
+
+  const updateQuizOption = (
+    itemId: string,
+    questionIndex: number,
+    optionIndex: number,
+    value: string
+  ) => {
+    const items = getIntegratedItems();
+    const updatedItems = items.map((item) => {
+      if (item.id === itemId && item.type === "quiz" && item.questions) {
+        const updatedQuestions = [...item.questions];
+        updatedQuestions[questionIndex].options[optionIndex].text = value;
+        return { ...item, questions: updatedQuestions };
+      }
+      return item;
+    });
+    updateChapterFromItems(updatedItems);
+  };
+
+  const addQuizOption = (itemId: string, questionIndex: number) => {
+    const items = getIntegratedItems();
+    const updatedItems = items.map((item) => {
+      if (item.id === itemId && item.type === "quiz" && item.questions) {
+        const updatedQuestions = [...item.questions];
+        updatedQuestions[questionIndex].options.push({
+          id: `temp-${Date.now()}`,
+          text: "",
+          isCorrect: false,
+          imgUrl: "",
+        });
+        return { ...item, questions: updatedQuestions };
+      }
+      return item;
+    });
+    updateChapterFromItems(updatedItems);
+  };
+
+  const removeQuizOption = (
+    itemId: string,
+    questionIndex: number,
+    optionIndex: number
+  ) => {
+    const items = getIntegratedItems();
+    const updatedItems = items.map((item) => {
+      if (item.id === itemId && item.type === "quiz" && item.questions) {
+        const updatedQuestions = [...item.questions];
+        updatedQuestions[questionIndex].options.splice(optionIndex, 1);
+        return { ...item, questions: updatedQuestions };
+      }
+      return item;
+    });
+    updateChapterFromItems(updatedItems);
+  };
+
+  const addQuestionToQuiz = (itemId: string) => {
+    const items = getIntegratedItems();
+    const updatedItems = items.map((item) => {
+      if (item.id === itemId && item.type === "quiz" && item.questions) {
+        const updatedQuestions = [
+          ...item.questions,
+          {
+            id: `question-${Date.now()}`,
+            title: "",
+            question_type: "multiple_choice" as const,
+            options: [],
+          },
+        ];
+        return { ...item, questions: updatedQuestions };
+      }
+      return item;
+    });
+    updateChapterFromItems(updatedItems);
+  };
+
+  const removeQuestionFromQuiz = (itemId: string, questionIndex: number) => {
+    const items = getIntegratedItems();
+    const updatedItems = items.map((item) => {
+      if (item.id === itemId && item.type === "quiz" && item.questions) {
+        const updatedQuestions = [...item.questions];
+        updatedQuestions.splice(questionIndex, 1);
+        return { ...item, questions: updatedQuestions };
+      }
+      return item;
+    });
+    updateChapterFromItems(updatedItems);
+  };
+
+  const setCorrectOption = (
+    itemId: string,
+    questionIndex: number,
+    selectedOptionId: string
+  ) => {
+    const items = getIntegratedItems();
+    const updatedItems = items.map((item) => {
+      if (item.id === itemId && item.type === "quiz" && item.questions) {
+        const updatedQuestions = [...item.questions];
+        updatedQuestions[questionIndex].options = updatedQuestions[
+          questionIndex
+        ].options.map((opt) => ({
+          ...opt,
+          isCorrect: opt.id === selectedOptionId,
+        }));
+        return { ...item, questions: updatedQuestions };
+      }
+      return item;
+    });
+    updateChapterFromItems(updatedItems);
+  };
+
+  const handleImageSelect = (
+    itemId: string,
+    questionIndex: number,
+    optionIndex: number,
+    file: File
+  ) => {
+    const imageUrl = URL.createObjectURL(file);
+    const items = getIntegratedItems();
+    const updatedItems = items.map((item) => {
+      if (item.id === itemId && item.type === "quiz" && item.questions) {
+        const updatedQuestions = [...item.questions];
+        updatedQuestions[questionIndex].options[optionIndex].imgUrl = imageUrl;
+        return { ...item, questions: updatedQuestions };
+      }
+      return item;
+    });
+    updateChapterFromItems(updatedItems);
+  };
+
   // 드래그 앤 드롭 핸들러
   const handleDragStart = (e: React.DragEvent, itemId: string) => {
     setDraggedItemId(itemId);
@@ -257,16 +433,199 @@ export default function IntegratedForm({
                 </div>
               ) : (
                 /* 퀴즈 콘텐츠 */
-                <div className="space-y-3">
-                  <h4 className="font-medium text-green-700">Quiz</h4>
-                  <div className="text-sm text-gray-600">
-                    Quiz questions can be managed in detail after saving the
-                    chapter. For now, this represents a quiz section in your
-                    course.
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-medium text-green-700">Quiz</h4>
+                    <Button
+                      type="button"
+                      onClick={() => addQuestionToQuiz(item.id)}
+                      className="text-xs bg-green-600 hover:bg-green-700 text-white px-2 py-1"
+                    >
+                      + Add Question
+                    </Button>
                   </div>
-                  <div className="text-xs text-green-600">
-                    {item.questions?.length || 0} question(s) configured
-                  </div>
+
+                  {item.questions?.map((question, questionIndex) => (
+                    <div
+                      key={question.id}
+                      className="border border-gray-200 rounded-md p-3 bg-white"
+                    >
+                      <div className="flex items-center gap-4 mb-3">
+                        <Input
+                          value={question.title}
+                          onChange={(e) =>
+                            updateQuizQuestion(
+                              item.id,
+                              questionIndex,
+                              "title",
+                              e.target.value
+                            )
+                          }
+                          placeholder="Question"
+                          className="flex-1"
+                        />
+                        <Select
+                          value={question.question_type}
+                          onValueChange={(value) =>
+                            updateQuizQuestion(
+                              item.id,
+                              questionIndex,
+                              "question_type",
+                              value
+                            )
+                          }
+                        >
+                          <SelectTrigger className="w-[180px]">
+                            <SelectValue placeholder="Select type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="multiple_choice">
+                              Multiple Choice
+                            </SelectItem>
+                            <SelectItem value="short_answer">
+                              Short Answer
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            removeQuestionFromQuiz(item.id, questionIndex)
+                          }
+                          className="text-red-500 hover:text-red-700"
+                        >
+                          <FaRegTrashAlt size={14} />
+                        </button>
+                      </div>
+
+                      {question.question_type === "short_answer" ? (
+                        <Textarea
+                          value={question.options[0]?.text || ""}
+                          onChange={(e) =>
+                            updateQuizOption(
+                              item.id,
+                              questionIndex,
+                              0,
+                              e.target.value
+                            )
+                          }
+                          placeholder="Write a short answer here..."
+                          className="w-full"
+                        />
+                      ) : (
+                        <div className="space-y-2">
+                          <RadioGroup
+                            value={
+                              question.options.find((opt) => opt.isCorrect)
+                                ?.id || ""
+                            }
+                            onValueChange={(selectedId) =>
+                              setCorrectOption(
+                                item.id,
+                                questionIndex,
+                                selectedId
+                              )
+                            }
+                          >
+                            {question.options.map((option, optionIndex) => (
+                              <div
+                                key={option.id}
+                                className="flex items-center gap-3"
+                              >
+                                <RadioGroupItem
+                                  value={option.id}
+                                  id={`radio-${option.id}`}
+                                />
+                                <Input
+                                  value={option.text}
+                                  onChange={(e) =>
+                                    updateQuizOption(
+                                      item.id,
+                                      questionIndex,
+                                      optionIndex,
+                                      e.target.value
+                                    )
+                                  }
+                                  placeholder={`Option ${optionIndex + 1}`}
+                                  className="flex-1"
+                                />
+                                <label htmlFor={`img-${option.id}`}>
+                                  <FaRegImage
+                                    className="cursor-pointer text-gray-500 hover:text-gray-700"
+                                    size={20}
+                                  />
+                                  <input
+                                    id={`img-${option.id}`}
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) {
+                                        handleImageSelect(
+                                          item.id,
+                                          questionIndex,
+                                          optionIndex,
+                                          file
+                                        );
+                                      }
+                                    }}
+                                  />
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    removeQuizOption(
+                                      item.id,
+                                      questionIndex,
+                                      optionIndex
+                                    )
+                                  }
+                                  className="text-red-500 hover:text-red-700"
+                                >
+                                  <TiDeleteOutline size={20} />
+                                </button>
+                              </div>
+                            ))}
+                          </RadioGroup>
+
+                          <Button
+                            type="button"
+                            onClick={() =>
+                              addQuizOption(item.id, questionIndex)
+                            }
+                            className="mt-2 bg-green-600 hover:bg-green-700 text-white text-xs px-3 py-1"
+                          >
+                            + Add Option
+                          </Button>
+                        </div>
+                      )}
+
+                      {question.options.some((opt) => opt.imgUrl) && (
+                        <div className="mt-3 flex flex-wrap gap-2">
+                          {question.options
+                            .filter((opt) => opt.imgUrl)
+                            .map((option) => (
+                              <Image
+                                key={option.id}
+                                src={option.imgUrl}
+                                width={60}
+                                height={60}
+                                alt="preview"
+                                className="object-cover rounded border"
+                              />
+                            ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+
+                  {(!item.questions || item.questions.length === 0) && (
+                    <div className="text-center py-4 text-gray-500 text-sm">
+                      No questions added yet. Click &quot;Add Question&quot; to
+                      start.
+                    </div>
+                  )}
                 </div>
               )}
             </div>

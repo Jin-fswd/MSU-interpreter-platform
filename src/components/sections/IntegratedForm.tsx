@@ -49,6 +49,7 @@ export default function IntegratedForm({
   updateChapter: (updated: Chapter) => void;
 }) {
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
+  const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
 
   // 챕터의 lessons와 quizzes를 통합 아이템으로 변환
   const getIntegratedItems = (): IntegratedItem[] => {
@@ -326,23 +327,45 @@ export default function IntegratedForm({
   const handleDragStart = (e: React.DragEvent, itemId: string) => {
     setDraggedItemId(itemId);
     e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", itemId);
   };
 
-  const handleDragOver = (e: React.DragEvent) => {
+  const handleDragOver = (e: React.DragEvent, targetItemId?: string) => {
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
+    if (targetItemId && targetItemId !== draggedItemId) {
+      setDragOverItemId(targetItemId);
+    }
+  };
+
+  const handleDragEnter = (e: React.DragEvent, targetItemId?: string) => {
+    e.preventDefault();
+    if (targetItemId && targetItemId !== draggedItemId) {
+      setDragOverItemId(targetItemId);
+    }
+  };
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault();
+    // Only clear if we're leaving the entire drag container
+    if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+      setDragOverItemId(null);
+    }
   };
 
   const handleDrop = (e: React.DragEvent, targetItemId: string) => {
     e.preventDefault();
+    e.stopPropagation();
 
-    if (!draggedItemId || draggedItemId === targetItemId) {
+    const draggedId = e.dataTransfer.getData("text/plain") || draggedItemId;
+
+    if (!draggedId || draggedId === targetItemId) {
       setDraggedItemId(null);
       return;
     }
 
     const items = getIntegratedItems();
-    const draggedIndex = items.findIndex((item) => item.id === draggedItemId);
+    const draggedIndex = items.findIndex((item) => item.id === draggedId);
     const targetIndex = items.findIndex((item) => item.id === targetItemId);
 
     if (draggedIndex === -1 || targetIndex === -1) {
@@ -365,6 +388,11 @@ export default function IntegratedForm({
     setDraggedItemId(null);
   };
 
+  const handleDragEnd = () => {
+    setDraggedItemId(null);
+    setDragOverItemId(null);
+  };
+
   const integratedItems = getIntegratedItems();
 
   return (
@@ -376,258 +404,276 @@ export default function IntegratedForm({
         </p>
 
         {integratedItems.map((item) => (
-          <div
-            key={item.id}
-            draggable
-            onDragStart={(e) => handleDragStart(e, item.id)}
-            onDragOver={handleDragOver}
-            onDrop={(e) => handleDrop(e, item.id)}
-            className={`relative border border-gray-300 rounded-md p-4 ${
-              draggedItemId === item.id ? "opacity-50" : ""
-            } ${
-              item.type === "lesson"
-                ? "border-blue-200 bg-blue-50"
-                : "border-green-200 bg-green-50"
-            }`}
-          >
-            {/* 드래그 핸들 */}
-            <div className="absolute top-2 left-2 cursor-move text-gray-400 hover:text-gray-600">
-              <MdDragHandle size={20} />
-            </div>
+          <div key={item.id} className="relative">
+            {/* 드롭 영역 표시기 */}
+            {draggedItemId &&
+              draggedItemId !== item.id &&
+              dragOverItemId === item.id && (
+                <div className="absolute -top-2 left-0 right-0 h-1 bg-blue-500 rounded-full z-10" />
+              )}
 
-            {/* 콘텐츠 타입 아이콘 */}
-            <div className="absolute top-2 right-12 text-gray-600">
-              {item.type === "lesson" ? <FaYoutube /> : <MdQuiz />}
-            </div>
-
-            {/* 삭제 버튼 */}
-            <button
-              type="button"
-              onClick={() => removeItem(item.id)}
-              className="absolute top-2 right-2 text-gray-500 hover:text-red-500"
+            <div
+              draggable
+              onDragStart={(e) => handleDragStart(e, item.id)}
+              onDragOver={(e) => handleDragOver(e, item.id)}
+              onDragEnter={(e) => handleDragEnter(e, item.id)}
+              onDragLeave={handleDragLeave}
+              onDrop={(e) => handleDrop(e, item.id)}
+              onDragEnd={handleDragEnd}
+              className={`relative border border-gray-300 rounded-md p-4 cursor-move transition-all duration-200 ${
+                draggedItemId === item.id
+                  ? "opacity-50 scale-95 rotate-1"
+                  : dragOverItemId === item.id
+                  ? "border-blue-400 shadow-lg transform scale-105"
+                  : "hover:shadow-md"
+              } ${
+                item.type === "lesson"
+                  ? "border-blue-200 bg-blue-50 hover:border-blue-300"
+                  : "border-green-200 bg-green-50 hover:border-green-300"
+              }`}
             >
-              <FaRegTrashAlt size={16} />
-            </button>
+              {/* 드래그 핸들 */}
+              <div
+                className="absolute top-2 left-2 cursor-move text-gray-400 hover:text-gray-600 p-1 rounded hover:bg-gray-200 transition-colors"
+                onMouseDown={(e) => e.stopPropagation()}
+              >
+                <MdDragHandle size={20} />
+              </div>
 
-            <div className="ml-8 mr-8">
-              {item.type === "lesson" ? (
-                /* 레슨 콘텐츠 */
-                <div className="space-y-3">
-                  <h4 className="font-medium text-blue-700">Video Lesson</h4>
-                  <Input
-                    value={item.title || ""}
-                    onChange={(e) =>
-                      updateItem(item.id, "title", e.target.value)
-                    }
-                    placeholder="Lesson title"
-                    className="w-full"
-                  />
-                  <Input
-                    value={item.videoUrl || ""}
-                    onChange={(e) =>
-                      updateItem(item.id, "videoUrl", e.target.value)
-                    }
-                    placeholder="YouTube URL"
-                    className="w-full"
-                  />
-                </div>
-              ) : (
-                /* 퀴즈 콘텐츠 */
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-medium text-green-700">Quiz</h4>
-                    <Button
-                      type="button"
-                      onClick={() => addQuestionToQuiz(item.id)}
-                      className="text-xs bg-green-600 hover:bg-green-700 text-white px-2 py-1"
-                    >
-                      + Add Question
-                    </Button>
+              {/* 콘텐츠 타입 아이콘 */}
+              <div className="absolute top-2 right-12 text-gray-600">
+                {item.type === "lesson" ? <FaYoutube /> : <MdQuiz />}
+              </div>
+
+              {/* 삭제 버튼 */}
+              <button
+                type="button"
+                onClick={() => removeItem(item.id)}
+                className="absolute top-2 right-2 text-gray-500 hover:text-red-500"
+              >
+                <FaRegTrashAlt size={16} />
+              </button>
+
+              <div className="ml-8 mr-8">
+                {item.type === "lesson" ? (
+                  /* 레슨 콘텐츠 */
+                  <div className="space-y-3">
+                    <h4 className="font-medium text-blue-700">Video Lesson</h4>
+                    <Input
+                      value={item.title || ""}
+                      onChange={(e) =>
+                        updateItem(item.id, "title", e.target.value)
+                      }
+                      placeholder="Lesson title"
+                      className="w-full"
+                    />
+                    <Input
+                      value={item.videoUrl || ""}
+                      onChange={(e) =>
+                        updateItem(item.id, "videoUrl", e.target.value)
+                      }
+                      placeholder="YouTube URL"
+                      className="w-full"
+                    />
                   </div>
+                ) : (
+                  /* 퀴즈 콘텐츠 */
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <h4 className="font-medium text-green-700">Quiz</h4>
+                      <Button
+                        type="button"
+                        onClick={() => addQuestionToQuiz(item.id)}
+                        className="text-xs bg-green-600 hover:bg-green-700 text-white px-2 py-1"
+                      >
+                        + Add Question
+                      </Button>
+                    </div>
 
-                  {item.questions?.map((question, questionIndex) => (
-                    <div
-                      key={question.id}
-                      className="border border-gray-200 rounded-md p-3 bg-white"
-                    >
-                      <div className="flex items-center gap-4 mb-3">
-                        <Input
-                          value={question.title}
-                          onChange={(e) =>
-                            updateQuizQuestion(
-                              item.id,
-                              questionIndex,
-                              "title",
-                              e.target.value
-                            )
-                          }
-                          placeholder="Question"
-                          className="flex-1"
-                        />
-                        <Select
-                          value={question.question_type}
-                          onValueChange={(value) =>
-                            updateQuizQuestion(
-                              item.id,
-                              questionIndex,
-                              "question_type",
-                              value
-                            )
-                          }
-                        >
-                          <SelectTrigger className="w-[180px]">
-                            <SelectValue placeholder="Select type" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="multiple_choice">
-                              Multiple Choice
-                            </SelectItem>
-                            <SelectItem value="short_answer">
-                              Short Answer
-                            </SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            removeQuestionFromQuiz(item.id, questionIndex)
-                          }
-                          className="text-red-500 hover:text-red-700"
-                        >
-                          <FaRegTrashAlt size={14} />
-                        </button>
-                      </div>
-
-                      {question.question_type === "short_answer" ? (
-                        <Textarea
-                          value={question.options[0]?.text || ""}
-                          onChange={(e) =>
-                            updateQuizOption(
-                              item.id,
-                              questionIndex,
-                              0,
-                              e.target.value
-                            )
-                          }
-                          placeholder="Write a short answer here..."
-                          className="w-full"
-                        />
-                      ) : (
-                        <div className="space-y-2">
-                          <RadioGroup
-                            value={
-                              question.options.find((opt) => opt.isCorrect)
-                                ?.id || ""
-                            }
-                            onValueChange={(selectedId) =>
-                              setCorrectOption(
+                    {item.questions?.map((question, questionIndex) => (
+                      <div
+                        key={question.id}
+                        className="border border-gray-200 rounded-md p-3 bg-white"
+                      >
+                        <div className="flex items-center gap-4 mb-3">
+                          <Input
+                            value={question.title}
+                            onChange={(e) =>
+                              updateQuizQuestion(
                                 item.id,
                                 questionIndex,
-                                selectedId
+                                "title",
+                                e.target.value
+                              )
+                            }
+                            placeholder="Question"
+                            className="flex-1"
+                          />
+                          <Select
+                            value={question.question_type}
+                            onValueChange={(value) =>
+                              updateQuizQuestion(
+                                item.id,
+                                questionIndex,
+                                "question_type",
+                                value
                               )
                             }
                           >
-                            {question.options.map((option, optionIndex) => (
-                              <div
-                                key={option.id}
-                                className="flex items-center gap-3"
-                              >
-                                <RadioGroupItem
-                                  value={option.id}
-                                  id={`radio-${option.id}`}
-                                />
-                                <Input
-                                  value={option.text}
-                                  onChange={(e) =>
-                                    updateQuizOption(
-                                      item.id,
-                                      questionIndex,
-                                      optionIndex,
-                                      e.target.value
-                                    )
-                                  }
-                                  placeholder={`Option ${optionIndex + 1}`}
-                                  className="flex-1"
-                                />
-                                <label htmlFor={`img-${option.id}`}>
-                                  <FaRegImage
-                                    className="cursor-pointer text-gray-500 hover:text-gray-700"
-                                    size={20}
-                                  />
-                                  <input
-                                    id={`img-${option.id}`}
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      const file = e.target.files?.[0];
-                                      if (file) {
-                                        handleImageSelect(
-                                          item.id,
-                                          questionIndex,
-                                          optionIndex,
-                                          file
-                                        );
-                                      }
-                                    }}
-                                  />
-                                </label>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    removeQuizOption(
-                                      item.id,
-                                      questionIndex,
-                                      optionIndex
-                                    )
-                                  }
-                                  className="text-red-500 hover:text-red-700"
-                                >
-                                  <TiDeleteOutline size={20} />
-                                </button>
-                              </div>
-                            ))}
-                          </RadioGroup>
-
-                          <Button
+                            <SelectTrigger className="w-[180px]">
+                              <SelectValue placeholder="Select type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="multiple_choice">
+                                Multiple Choice
+                              </SelectItem>
+                              <SelectItem value="short_answer">
+                                Short Answer
+                              </SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <button
                             type="button"
                             onClick={() =>
-                              addQuizOption(item.id, questionIndex)
+                              removeQuestionFromQuiz(item.id, questionIndex)
                             }
-                            className="mt-2 bg-green-600 hover:bg-green-700 text-white text-xs px-3 py-1"
+                            className="text-red-500 hover:text-red-700"
                           >
-                            + Add Option
-                          </Button>
+                            <FaRegTrashAlt size={14} />
+                          </button>
                         </div>
-                      )}
 
-                      {question.options.some((opt) => opt.imgUrl) && (
-                        <div className="mt-3 flex flex-wrap gap-2">
-                          {question.options
-                            .filter((opt) => opt.imgUrl)
-                            .map((option) => (
-                              <Image
-                                key={option.id}
-                                src={option.imgUrl}
-                                width={60}
-                                height={60}
-                                alt="preview"
-                                className="object-cover rounded border"
-                              />
-                            ))}
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                        {question.question_type === "short_answer" ? (
+                          <Textarea
+                            value={question.options[0]?.text || ""}
+                            onChange={(e) =>
+                              updateQuizOption(
+                                item.id,
+                                questionIndex,
+                                0,
+                                e.target.value
+                              )
+                            }
+                            placeholder="Write a short answer here..."
+                            className="w-full"
+                          />
+                        ) : (
+                          <div className="space-y-2">
+                            <RadioGroup
+                              value={
+                                question.options.find((opt) => opt.isCorrect)
+                                  ?.id || ""
+                              }
+                              onValueChange={(selectedId) =>
+                                setCorrectOption(
+                                  item.id,
+                                  questionIndex,
+                                  selectedId
+                                )
+                              }
+                            >
+                              {question.options.map((option, optionIndex) => (
+                                <div
+                                  key={option.id}
+                                  className="flex items-center gap-3"
+                                >
+                                  <RadioGroupItem
+                                    value={option.id}
+                                    id={`radio-${option.id}`}
+                                  />
+                                  <Input
+                                    value={option.text}
+                                    onChange={(e) =>
+                                      updateQuizOption(
+                                        item.id,
+                                        questionIndex,
+                                        optionIndex,
+                                        e.target.value
+                                      )
+                                    }
+                                    placeholder={`Option ${optionIndex + 1}`}
+                                    className="flex-1"
+                                  />
+                                  <label htmlFor={`img-${option.id}`}>
+                                    <FaRegImage
+                                      className="cursor-pointer text-gray-500 hover:text-gray-700"
+                                      size={20}
+                                    />
+                                    <input
+                                      id={`img-${option.id}`}
+                                      type="file"
+                                      accept="image/*"
+                                      className="hidden"
+                                      onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                          handleImageSelect(
+                                            item.id,
+                                            questionIndex,
+                                            optionIndex,
+                                            file
+                                          );
+                                        }
+                                      }}
+                                    />
+                                  </label>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      removeQuizOption(
+                                        item.id,
+                                        questionIndex,
+                                        optionIndex
+                                      )
+                                    }
+                                    className="text-red-500 hover:text-red-700"
+                                  >
+                                    <TiDeleteOutline size={20} />
+                                  </button>
+                                </div>
+                              ))}
+                            </RadioGroup>
 
-                  {(!item.questions || item.questions.length === 0) && (
-                    <div className="text-center py-4 text-gray-500 text-sm">
-                      No questions added yet. Click &quot;Add Question&quot; to
-                      start.
-                    </div>
-                  )}
-                </div>
-              )}
+                            <Button
+                              type="button"
+                              onClick={() =>
+                                addQuizOption(item.id, questionIndex)
+                              }
+                              className="mt-2 bg-green-600 hover:bg-green-700 text-white text-xs px-3 py-1"
+                            >
+                              + Add Option
+                            </Button>
+                          </div>
+                        )}
+
+                        {question.options.some((opt) => opt.imgUrl) && (
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            {question.options
+                              .filter((opt) => opt.imgUrl)
+                              .map((option) => (
+                                <Image
+                                  key={option.id}
+                                  src={option.imgUrl}
+                                  width={60}
+                                  height={60}
+                                  alt="preview"
+                                  className="object-cover rounded border"
+                                />
+                              ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+
+                    {(!item.questions || item.questions.length === 0) && (
+                      <div className="text-center py-4 text-gray-500 text-sm">
+                        No questions added yet. Click &quot;Add Question&quot;
+                        to start.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         ))}

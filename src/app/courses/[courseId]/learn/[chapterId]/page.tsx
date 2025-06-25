@@ -12,6 +12,7 @@ import {
   getQuizWithQuestionsAndOptions,
   getChaptersWithContent,
   getLessonByChapterId,
+  getCourseById,
 } from "@/db/queries/courses";
 import CourseLessonSection from "@/components/sections/CourseLessonSection";
 import CourseQuizSection from "@/components/sections/CourseQuizSection";
@@ -38,6 +39,8 @@ export default function LessonPage() {
   const [timerStarted, setTimerStarted] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [userProgress, setUserProgress] = useState<Record<number, boolean>>({});
+  const [courseName, setCourseName] = useState<string>("");
+  const [currentChapterName, setCurrentChapterName] = useState<string>("");
   const [certificateEligibility, setCertificateEligibility] = useState<{
     eligible: boolean;
     reason: string;
@@ -77,9 +80,27 @@ export default function LessonPage() {
         }
       }
 
-      const chapters = await getChaptersWithContent(Number(courseId));
+      const [chaptersData, courseData] = await Promise.all([
+        getChaptersWithContent(Number(courseId)),
+        getCourseById(Number(courseId)),
+      ]);
 
-      const allItems = chapters.flatMap((chapter) => [
+      setChaptersWithContent(chaptersData);
+
+      // Set course name
+      if (courseData && courseData.length > 0) {
+        setCourseName(courseData[0].title);
+      }
+
+      // Set current chapter name
+      const currentChapter = chaptersData.find(
+        (chapter) => chapter.id === Number(chapterId)
+      );
+      if (currentChapter) {
+        setCurrentChapterName(currentChapter.title);
+      }
+
+      const allItems = chaptersData.flatMap((chapter) => [
         ...(chapter.lessons || []),
         ...(chapter.quizzes || []),
       ]);
@@ -106,7 +127,6 @@ export default function LessonPage() {
         setTimeLeft(Number(quizData?.duration ?? 0) * 60);
       }
 
-      setChaptersWithContent(chapters);
       setLesson(lesson);
       setIsLesson(isLesson);
       setIsLoading(false);
@@ -587,7 +607,12 @@ export default function LessonPage() {
           />
         ) : quizResult ? ( // 퀴즈 서브밋 후에 결과가 있을때
           <>
-            <QuizResultSection result={quizResult} totalQuiz={quiz.length} />
+            <QuizResultSection
+              result={quizResult}
+              totalQuiz={quiz.length}
+              courseName={courseName}
+              chapterName={currentChapterName}
+            />
             {!isLastQuiz && (
               <div className="flex justify-end mt-4">
                 <Button

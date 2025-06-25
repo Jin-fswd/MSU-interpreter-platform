@@ -129,14 +129,42 @@ interface PaymentLog {
   course_title?: string;
 }
 
+interface QuizResult {
+  progress_id: number;
+  quiz_id: number;
+  score: number;
+  total_questions: number;
+  passed: number;
+  completed_at: string;
+  quiz_info: {
+    quiz_id: number;
+    chapter_id: number;
+    duration: number;
+    chapter_title: string;
+    course_title: string;
+    course_id: number;
+  };
+  user_answers: {
+    question_id: number;
+    user_answer: string;
+    is_correct: number;
+    question_text: string;
+    question_type: string;
+    question_order: number;
+  }[];
+}
+
 export default function DashboardPage() {
   const { isAuthenticated, user } = useKindeBrowserClient();
   const [courses, setCourses] = useState<Course[]>([]);
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [showModal, setShowModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showQuizResultModal, setShowQuizResultModal] = useState(false);
   const [paymentLogs, setPaymentLogs] = useState<PaymentLog[]>([]);
+  const [quizResults, setQuizResults] = useState<QuizResult[]>([]);
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const [quizResultsLoading, setQuizResultsLoading] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState("");
   const [userInfo, setUserInfo] = useState<{ languageSpoken?: string } | null>(
     null
@@ -262,6 +290,30 @@ export default function DashboardPage() {
   const handleShowPaymentHistory = () => {
     setShowPaymentModal(true);
     fetchPaymentHistory();
+  };
+
+  const fetchQuizResults = async () => {
+    if (!user?.email) return;
+
+    setQuizResultsLoading(true);
+    try {
+      const response = await fetch(
+        `/api/my-quiz-results?userEmail=${encodeURIComponent(user.email)}`
+      );
+      if (response.ok) {
+        const data = await response.json();
+        setQuizResults(data.quizResults);
+      }
+    } catch (error) {
+      console.error("Failed to fetch quiz results:", error);
+    } finally {
+      setQuizResultsLoading(false);
+    }
+  };
+
+  const handleShowQuizResults = () => {
+    setShowQuizResultModal(true);
+    fetchQuizResults();
   };
 
   // Gravatar blank/identicon 등 기본 이미지는 이니셜로 대체
@@ -442,6 +494,14 @@ export default function DashboardPage() {
           >
             Payment History
           </button>
+
+          {/* Quiz Results Button */}
+          <button
+            onClick={handleShowQuizResults}
+            className="w-full bg-blue-600 text-white px-4 py-2 rounded font-semibold shadow hover:bg-blue-700 transition-colors"
+          >
+            Quiz Results
+          </button>
         </div>
 
         {/* Content Area */}
@@ -532,6 +592,191 @@ export default function DashboardPage() {
           </div>
         </div>
       </div>
+
+      {/* Quiz Results Modal */}
+      {showQuizResultModal && (
+        <div className="fixed inset-0 backdrop-blur-sm bg-black/50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-xl shadow-lg w-full max-w-6xl max-h-[90vh] overflow-hidden">
+            <div className="p-6 border-b border-gray-200">
+              <div className="flex justify-between items-center">
+                <h2 className="text-xl font-bold">Quiz Results</h2>
+                <button
+                  onClick={() => setShowQuizResultModal(false)}
+                  className="text-gray-500 hover:text-gray-700 text-2xl"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            <div className="p-6 overflow-y-auto max-h-[70vh]">
+              {quizResultsLoading ? (
+                <div className="text-gray-500 text-center py-8">Loading...</div>
+              ) : quizResults.length === 0 ? (
+                <div className="text-gray-500 text-center py-8">
+                  No quiz results found.
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {quizResults.map((result) => (
+                    <div
+                      key={result.progress_id}
+                      className="border border-gray-200 rounded-lg p-6 bg-gray-50"
+                    >
+                      {/* Quiz Header */}
+                      <div className="flex justify-between items-start mb-4">
+                        <div>
+                          <h3 className="text-lg font-semibold text-gray-800">
+                            {result.quiz_info.course_title} -{" "}
+                            {result.quiz_info.chapter_title}
+                          </h3>
+                          <div className="flex items-center gap-4 text-sm text-gray-600 mt-1">
+                            <span>
+                              Score: {result.score}/{result.total_questions}
+                            </span>
+                            <span
+                              className={`px-2 py-1 rounded text-xs font-medium ${
+                                result.passed
+                                  ? "bg-green-100 text-green-800"
+                                  : "bg-red-100 text-red-800"
+                              }`}
+                            >
+                              {result.passed ? "PASSED" : "FAILED"}
+                            </span>
+                            <span>
+                              {new Date(result.completed_at).toLocaleDateString(
+                                "en-US",
+                                {
+                                  year: "numeric",
+                                  month: "long",
+                                  day: "numeric",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                }
+                              )}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Action Buttons */}
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => {
+                              const printContent = document.getElementById(
+                                `quiz-result-${result.progress_id}`
+                              );
+                              if (printContent) {
+                                const printWindow = window.open("", "_blank");
+                                printWindow?.document.write(`
+                                  <html>
+                                    <head>
+                                      <title>Quiz Result - ${result.quiz_info.course_title}</title>
+                                      <style>
+                                        body { font-family: Arial, sans-serif; margin: 20px; }
+                                        .header { border-bottom: 2px solid #ccc; padding-bottom: 10px; margin-bottom: 20px; }
+                                        .question { margin-bottom: 15px; padding: 10px; border: 1px solid #ddd; border-radius: 5px; }
+                                        .correct { background-color: #f0f9ff; border-color: #10b981; }
+                                        .incorrect { background-color: #fef2f2; border-color: #ef4444; }
+                                        .question-text { font-weight: bold; margin-bottom: 5px; }
+                                        .answer { margin: 5px 0; }
+                                        .user-answer { color: #374151; }
+                                        .correct-answer { color: #059669; }
+                                        @media print { body { margin: 0; } }
+                                      </style>
+                                    </head>
+                                    <body>
+                                      ${printContent.innerHTML}
+                                    </body>
+                                  </html>
+                                `);
+                                printWindow?.document.close();
+                                printWindow?.print();
+                              }
+                            }}
+                            className="px-3 py-1 bg-gray-600 text-white text-sm rounded hover:bg-gray-700 transition-colors"
+                          >
+                            Print
+                          </button>
+                          <button
+                            onClick={() => {
+                              const dataStr = JSON.stringify(result, null, 2);
+                              const dataBlob = new Blob([dataStr], {
+                                type: "application/json",
+                              });
+                              const url = URL.createObjectURL(dataBlob);
+                              const link = document.createElement("a");
+                              link.href = url;
+                              link.download = `quiz-result-${
+                                result.quiz_info.course_title
+                              }-${
+                                new Date(result.completed_at)
+                                  .toISOString()
+                                  .split("T")[0]
+                              }.json`;
+                              link.click();
+                              URL.revokeObjectURL(url);
+                            }}
+                            className="px-3 py-1 bg-green-600 text-white text-sm rounded hover:bg-green-700 transition-colors"
+                          >
+                            Save
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Quiz Details (for printing) */}
+                      <div
+                        id={`quiz-result-${result.progress_id}`}
+                        className="space-y-3"
+                      >
+                        <div className="header">
+                          <h1>
+                            {result.quiz_info.course_title} -{" "}
+                            {result.quiz_info.chapter_title}
+                          </h1>
+                          <p>
+                            Score: {result.score}/{result.total_questions} |
+                            Status: {result.passed ? "PASSED" : "FAILED"} |
+                            Date:{" "}
+                            {new Date(result.completed_at).toLocaleDateString(
+                              "en-US"
+                            )}
+                          </p>
+                        </div>
+
+                        {result.user_answers.map((answer, index) => (
+                          <div
+                            key={answer.question_id}
+                            className={`question ${
+                              answer.is_correct ? "correct" : "incorrect"
+                            }`}
+                          >
+                            <div className="question-text">
+                              Q{index + 1}. {answer.question_text}
+                            </div>
+                            <div className="answer user-answer">
+                              <strong>Your Answer:</strong> {answer.user_answer}
+                            </div>
+                            {!answer.is_correct && (
+                              <div className="answer correct-answer">
+                                <strong>Status:</strong> Incorrect
+                              </div>
+                            )}
+                            {answer.is_correct && (
+                              <div className="answer correct-answer">
+                                <strong>Status:</strong> Correct ✓
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Payment History Modal */}
       {showPaymentModal && (

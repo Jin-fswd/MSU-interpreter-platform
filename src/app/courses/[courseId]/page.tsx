@@ -88,41 +88,34 @@ export default function CourseDetailPage() {
   };
 
   const handleAddToCart = (id: number, title: string) => {
-    let toastTitle = "";
-    let toastDescription = "";
-
     const cartRaw = localStorage.getItem("cart");
     const cartArr: number[] = cartRaw ? JSON.parse(cartRaw) : [];
-
     const existing = cartArr.includes(id);
 
     if (existing) {
-      toastTitle = "Already in the cart.";
-      toastDescription = `${title} is already in your cart.`;
-    } else {
-      cartArr.push(id);
-      localStorage.setItem("cart", JSON.stringify(cartArr));
-
-      toastTitle = "Added to the cart.";
-      toastDescription = `${title} has been added to your cart.`;
-
-      toast(toastTitle, {
-        description: toastDescription,
-        action: {
-          label: "Undo",
-          onClick: () => {
-            const updatedCart = cartArr.filter((item) => item !== id);
-            localStorage.setItem("cart", JSON.stringify(updatedCart));
-            toast("Removed from cart", {
-              description: `${title} has been removed from your cart.`,
-            });
-          },
-        },
+      toast("Already in the cart.", {
+        description: `${title} is already in your cart.`,
       });
       return;
     }
-    toast(toastTitle, {
-      description: toastDescription,
+
+    // Add to cart
+    cartArr.push(id);
+    localStorage.setItem("cart", JSON.stringify(cartArr));
+
+    // Show success toast with actions
+    toast("Added to the cart.", {
+      description: `${title} has been added to your cart.`,
+      cancel: {
+        label: "✕",
+        onClick: () => {},
+      },
+      action: {
+        label: "Go to Cart",
+        onClick: () => {
+          window.location.href = "/cart";
+        },
+      },
     });
   };
 
@@ -331,9 +324,7 @@ export default function CourseDetailPage() {
                 <IoCartOutline className="mr-2" />
                 ADD TO CART
               </Button>
-              <p className="text-gray-500 text-sm">
-                Taxes will apply upon checkout
-              </p>
+              <p className="text-gray-500 text-sm"></p>
             </>
           )}
         </div>

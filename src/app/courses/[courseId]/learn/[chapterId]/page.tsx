@@ -272,31 +272,40 @@ export default function LessonPage() {
   const isLastItem = (() => {
     if (!lessonId || !chapterId) return false;
 
-    const currentChapter = chaptersWithContent.find(
-      (ch) => ch.id === Number(chapterId)
+    // 모든 챕터의 모든 아이템을 평탄화
+    const allItems: { chapterId: number; itemId: number }[] = [];
+
+    chaptersWithContent.forEach((chapter) => {
+      // 각 챕터의 lessons와 quizzes를 순서대로 추가
+      const chapterItems = [
+        ...(chapter.lessons ?? []),
+        ...(chapter.quizzes ?? []),
+      ];
+
+      chapterItems.forEach((item) => {
+        allItems.push({
+          chapterId: chapter.id,
+          itemId: item.id,
+        });
+      });
+    });
+
+    // 현재 아이템이 전체 코스의 마지막 아이템인지 확인
+    const currentIndex = allItems.findIndex(
+      (item) => item.itemId === Number(lessonId)
     );
 
-    if (!currentChapter) return false;
-
-    const chapterItems = [
-      ...(currentChapter.lessons ?? []),
-      ...(currentChapter.quizzes ?? []),
-    ];
-
-    const currentIndex = chapterItems.findIndex(
-      (item) => item.id === Number(lessonId)
-    );
-
-    return currentIndex === chapterItems.length - 1;
+    return currentIndex === allItems.length - 1;
   })();
 
   const handleNextLesson = () => {
     if (!lessonId || !chapterId) return;
 
     // 현재 챕터 찾기
-    const currentChapter = chaptersWithContent.find(
+    const currentChapterIndex = chaptersWithContent.findIndex(
       (ch) => ch.id === Number(chapterId)
     );
+    const currentChapter = chaptersWithContent[currentChapterIndex];
 
     if (!currentChapter) return;
 
@@ -311,12 +320,29 @@ export default function LessonPage() {
       (item) => item.id === Number(lessonId)
     );
 
-    // 다음 아이템 존재하면 이동
+    // 같은 챕터 내 다음 아이템 존재하면 이동
     if (currentIndex !== -1 && currentIndex < chapterItems.length - 1) {
       const nextItem = chapterItems[currentIndex + 1];
       router.push(
         `/courses/${courseId}/learn/${chapterId}?lesson=${nextItem.id}`
       );
+    } else {
+      // 현재 챕터가 끝났으면 다음 챕터의 첫 번째 아이템으로 이동
+      const nextChapterIndex = currentChapterIndex + 1;
+      if (nextChapterIndex < chaptersWithContent.length) {
+        const nextChapter = chaptersWithContent[nextChapterIndex];
+        const nextChapterItems = [
+          ...(nextChapter.lessons ?? []),
+          ...(nextChapter.quizzes ?? []),
+        ];
+
+        if (nextChapterItems.length > 0) {
+          const firstItem = nextChapterItems[0];
+          router.push(
+            `/courses/${courseId}/learn/${nextChapter.id}?lesson=${firstItem.id}`
+          );
+        }
+      }
     }
   };
 

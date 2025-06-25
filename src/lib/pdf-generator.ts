@@ -295,22 +295,54 @@ export async function generateTestCertificatePDF(): Promise<string> {
 
     const pdfBytes = await pdfDoc.save();
     const fileName = "test_certificate.pdf";
-    const filePath = path.join(
-      process.cwd(),
-      "public",
-      "certificates",
-      fileName
-    );
 
-    const certificatesDir = path.join(process.cwd(), "public", "certificates");
+    // Google Cloud Storage에 업로드 시도
     try {
-      await fs.access(certificatesDir);
-    } catch {
-      await fs.mkdir(certificatesDir, { recursive: true });
-    }
+      const storageInstance = getStorage();
+      const bucketName =
+        process.env.GOOGLE_CLOUD_STORAGE_BUCKET || "utip_gcs_test";
+      const bucket = storageInstance.bucket(bucketName);
 
-    await fs.writeFile(filePath, pdfBytes);
-    return `/certificates/${fileName}`;
+      const file = bucket.file(`certificates/${fileName}`);
+
+      await file.save(pdfBytes, {
+        metadata: {
+          contentType: "application/pdf",
+        },
+      });
+
+      // 공개 URL 반환
+      const publicUrl = `https://storage.googleapis.com/${bucketName}/certificates/${fileName}`;
+      console.log("Test certificate uploaded to GCS:", publicUrl);
+      return publicUrl;
+    } catch (gcsError) {
+      console.warn(
+        "GCS upload failed for test certificate, falling back to local storage:",
+        gcsError
+      );
+
+      // GCS 실패 시 로컬 저장 (백업)
+      const filePath = path.join(
+        process.cwd(),
+        "public",
+        "certificates",
+        fileName
+      );
+
+      const certificatesDir = path.join(
+        process.cwd(),
+        "public",
+        "certificates"
+      );
+      try {
+        await fs.access(certificatesDir);
+      } catch {
+        await fs.mkdir(certificatesDir, { recursive: true });
+      }
+
+      await fs.writeFile(filePath, pdfBytes);
+      return `/certificates/${fileName}`;
+    }
   } catch (error) {
     console.error("Test PDF generation error:", error);
     throw error;

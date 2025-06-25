@@ -15,6 +15,24 @@ export async function GET(
       return NextResponse.json({ error: "Invalid file path" }, { status: 400 });
     }
 
+    // GCS URL인지 확인 (certificate_URL이 https://storage.googleapis.com/으로 시작하는 경우)
+    // 이 경우는 직접 리다이렉트로 처리
+    const bucketName =
+      process.env.GOOGLE_CLOUD_STORAGE_BUCKET || "utip_gcs_test";
+    const gcsUrl = `https://storage.googleapis.com/${bucketName}/certificates/${filePath}`;
+
+    // GCS에서 파일 존재 여부 확인
+    try {
+      const response = await fetch(gcsUrl, { method: "HEAD" });
+      if (response.ok) {
+        // GCS에 파일이 존재하면 리다이렉트
+        return NextResponse.redirect(gcsUrl);
+      }
+    } catch (gcsError) {
+      console.log("GCS file check failed, trying local:", gcsError);
+    }
+
+    // GCS에 파일이 없으면 로컬 파일 시도
     const fullPath = path.join(
       process.cwd(),
       "public",

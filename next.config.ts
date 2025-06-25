@@ -17,6 +17,7 @@ const nextConfig: NextConfig = {
       "media-exp1.licdn.com",
       "media-exp2.licdn.com",
       "cdn.lynda.com",
+      "storage.googleapis.com",
     ],
   },
   // 환경 변수 설정

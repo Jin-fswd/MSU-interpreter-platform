@@ -159,6 +159,7 @@ export default function AddCourse({
               id: String(chapter.id),
               title: chapter.title,
               order: chapter.order,
+              pass_score: chapter.pass_score,
               lessons: chapter.lessons.map((lesson) => ({
                 id: String(lesson.id),
                 title: lesson.title,
@@ -174,7 +175,11 @@ export default function AddCourse({
         const hasQuizzes = initializeChapters.some((c) => c.quizzes.length > 0);
         const hasLessons = initializeChapters.some((c) => c.lessons.length > 0);
 
-        if (hasQuizzes) {
+        // 통합강의 타입 감지: 퀴즈와 레슨이 모두 있는 경우
+        if (hasQuizzes && hasLessons) {
+          setSelectedType("integrated");
+          setShowSummary(true);
+        } else if (hasQuizzes) {
           setSelectedType("quiz");
           setShowSummary(true);
         } else if (hasLessons) {
@@ -579,7 +584,7 @@ export default function AddCourse({
           </div>
         )}
         <h1 className="font-semibold text-3xl md:text-4xl text-center">
-          Create New Course
+          {courseId ? "Edit Course" : "Create New Course"}
         </h1>
         <form
           onSubmit={handleSubmit}
@@ -803,69 +808,83 @@ export default function AddCourse({
                     >
                       <p className="text-xl font-semibold mb-3">
                         Chapter {i + 1}: {chapter.title}
+                        <span className="text-sm text-gray-500 ml-2">
+                          (Pass Score: {chapter.pass_score || 0}%)
+                        </span>
                       </p>
 
-                      {/* Lessons */}
-                      {chapter.lessons.map((lesson, j) => (
-                        <div
-                          key={lesson.id}
-                          className="mb-4 p-3 bg-blue-50 rounded-md"
-                        >
-                          <p className="text-lg font-medium text-blue-700">
-                            📹 Video {j + 1}: {lesson.title}
-                          </p>
-                          <div className="w-full max-w-[480px] mx-auto rounded-md overflow-hidden aspect-[16/9] mt-2">
-                            <iframe
-                              src={convertUrlToEmbed(lesson.videoUrl)}
-                              frameBorder="0"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                              className="w-full h-full"
-                              title={lesson.title}
-                            />
-                          </div>
-                        </div>
-                      ))}
-
-                      {/* Quizzes */}
-                      {chapter.quizzes.map((quiz, index) => (
-                        <div
-                          key={quiz.id}
-                          className="mb-4 p-3 bg-green-50 rounded-md"
-                        >
-                          <p className="text-lg font-medium text-green-700">
-                            ❓ Quiz {index + 1}
-                          </p>
-                          {quiz.questions.map((question) => (
-                            <div key={question.id} className="mt-2">
-                              <p className="text-md font-medium">
-                                Q: {question.title}
-                              </p>
-                              <ul className="text-sm space-y-1 mt-1">
-                                {question.options.map((option) => (
-                                  <li
-                                    key={option.id}
-                                    className="flex items-start gap-2"
-                                  >
-                                    {option.isCorrect ? (
-                                      <CiCircleCheck
-                                        className="text-green-500 mt-1"
-                                        size={16}
-                                      />
-                                    ) : (
-                                      <CiCircleRemove
-                                        className="text-red-500 mt-1"
-                                        size={16}
-                                      />
-                                    )}
-                                    <span>{option.text}</span>
-                                  </li>
-                                ))}
-                              </ul>
+                      <div className="space-y-3">
+                        {/* Lessons */}
+                        {chapter.lessons.map((lesson) => (
+                          <div
+                            key={lesson.id}
+                            className="p-3 bg-blue-50 rounded-md border-l-4 border-blue-400"
+                          >
+                            <p className="text-lg font-medium text-blue-700">
+                              📹 Video: {lesson.title}
+                            </p>
+                            <div className="w-full max-w-[480px] mx-auto rounded-md overflow-hidden aspect-[16/9] mt-2">
+                              <iframe
+                                src={convertUrlToEmbed(lesson.videoUrl)}
+                                frameBorder="0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                                className="w-full h-full"
+                                title={lesson.title}
+                              />
                             </div>
-                          ))}
-                        </div>
-                      ))}
+                          </div>
+                        ))}
+
+                        {/* Quizzes */}
+                        {chapter.quizzes.map((quiz) => (
+                          <div
+                            key={quiz.id}
+                            className="p-3 bg-green-50 rounded-md border-l-4 border-green-400"
+                          >
+                            <p className="text-lg font-medium text-green-700">
+                              ❓ Quiz ({quiz.questions.length} questions)
+                            </p>
+                            <div className="mt-2 space-y-2">
+                              {quiz.questions.map((question, qIndex) => (
+                                <div key={question.id} className="text-sm">
+                                  <p className="font-medium">
+                                    Q{qIndex + 1}: {question.title}
+                                  </p>
+                                  <ul className="text-xs space-y-1 mt-1 ml-4">
+                                    {question.options.map((option) => (
+                                      <li
+                                        key={option.id}
+                                        className="flex items-start gap-2"
+                                      >
+                                        {option.isCorrect ? (
+                                          <CiCircleCheck
+                                            className="text-green-500 mt-0.5"
+                                            size={14}
+                                          />
+                                        ) : (
+                                          <CiCircleRemove
+                                            className="text-red-500 mt-0.5"
+                                            size={14}
+                                          />
+                                        )}
+                                        <span>{option.text}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {chapter.lessons.length === 0 &&
+                        chapter.quizzes.length === 0 && (
+                          <p className="text-gray-500 italic">
+                            No content added yet
+                          </p>
+                        )}
                     </div>
                   ))}
                 </div>

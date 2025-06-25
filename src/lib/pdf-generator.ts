@@ -2,6 +2,7 @@ import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
 import fs from "fs/promises";
 import path from "path";
 import fontkit from "@pdf-lib/fontkit";
+import { Storage } from "@google-cloud/storage";
 
 export interface CertificateData {
   userName: string;
@@ -11,11 +12,41 @@ export interface CertificateData {
   CIN: string;
 }
 
+// GCS Storage 초기화 (lazy initialization)
+let storage: Storage | null = null;
+
+function getStorage(): Storage {
+  if (!storage) {
+    if (
+      process.env.GOOGLE_SERVICE_ACCOUNT_KEY &&
+      process.env.GOOGLE_SERVICE_ACCOUNT_KEY.trim() !== ""
+    ) {
+      const serviceAccountKey = JSON.parse(
+        process.env.GOOGLE_SERVICE_ACCOUNT_KEY
+      );
+      storage = new Storage({
+        projectId: process.env.GOOGLE_CLOUD_PROJECT_ID,
+        credentials: serviceAccountKey,
+      });
+    } else if (
+      process.env.GOOGLE_APPLICATION_CREDENTIALS &&
+      process.env.GOOGLE_APPLICATION_CREDENTIALS.trim() !== ""
+    ) {
+      storage = new Storage({
+        projectId: process.env.GOOGLE_CLOUD_PROJECT_ID,
+        keyFilename: process.env.GOOGLE_APPLICATION_CREDENTIALS,
+      });
+    } else {
+      throw new Error("Google Cloud Storage credentials not found");
+    }
+  }
+  return storage;
+}
+
 export async function generateCertificatePDF(
   data: CertificateData
 ): Promise<string> {
   try {
-    // PDF 문서 생성
     const pdfDoc = await PDFDocument.create();
     pdfDoc.registerFontkit(fontkit);
 
@@ -29,11 +60,10 @@ export async function generateCertificatePDF(
     const templateImageBytes = await fs.readFile(templatePath);
     const templateImage = await pdfDoc.embedPng(templateImageBytes);
 
-    // A4 landscape 페이지 생성
     const page = pdfDoc.addPage([842, 595]);
     const { width, height } = page.getSize();
 
-    // 템플릿 이미지를 페이지 전체에 그리기
+    // 템플릿 이미지 그리기
     page.drawImage(templateImage, {
       x: 0,
       y: 0,
@@ -41,11 +71,10 @@ export async function generateCertificatePDF(
       height: height,
     });
 
-    // 폰트 설정
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
-    // Cinzel Decorative 폰트 로드 (폰트 파일이 있는 경우)
-    let decorativeFont;
+    // Cinzel Decorative 폰트 로드
+    let nameFont;
     try {
       const fontPath = path.join(
         process.cwd(),
@@ -54,53 +83,38 @@ export async function generateCertificatePDF(
         "CinzelDecorative-Regular.ttf"
       );
       const fontBytes = await fs.readFile(fontPath);
-      decorativeFont = await pdfDoc.embedFont(fontBytes);
+      nameFont = await pdfDoc.embedFont(fontBytes);
     } catch (fontError) {
-      console.log(
-        "Cinzel Decorative 폰트를 찾을 수 없어 기본 폰트를 사용합니다.",
-        fontError
-      );
-      decorativeFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      console.log("Cinzel font loading failed, using fallback:", fontError);
+      nameFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     }
 
-    // 한글 포함 여부 확인 (사용자가 영문 이름을 입력했지만 혹시 모를 경우를 대비)
-    const hasKorean = /[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(data.userName);
+    const fontSize = 58;
 
-    // 한글이 포함된 경우 기본 폰트 사용, 아니면 decorative 폰트 사용
-    const nameFont = hasKorean ? font : decorativeFont;
-    const fontSize = hasKorean ? 48 : 58;
-
-    console.log("Font selection for name:", {
-      userName: data.userName,
-      hasKorean,
-      fontUsed: hasKorean ? "Helvetica" : "CinzelDecorative",
-      fontSize,
-    });
-
-    // 수료자 이름 추가 (425를 중심으로 정렬)
+    // 수료자 이름 추가
     const nameWidth = nameFont.widthOfTextAtSize(data.userName, fontSize);
     page.drawText(data.userName, {
-      x: 425 - nameWidth / 2, // 425를 중심으로 텍스트가 좌우로 퍼지게 정렬
-      y: 320, // Y 좌표 (테스트에서 조정한 값)
-      size: fontSize, // 글자 크기
-      font: nameFont, // 폰트 선택
-      color: rgb(0.2, 0.2, 0.2), // 검은색
+      x: 425 - nameWidth / 2,
+      y: 320,
+      size: fontSize,
+      font: nameFont,
+      color: rgb(0.2, 0.2, 0.2),
     });
 
-    // CIN (Certificate Identification Number) 추가
+    // CIN 추가
     page.drawText(data.CIN, {
-      x: width - 362, // 우하단 위치 (테스트에서 조정한 값)
-      y: 38, // 하단에서 37px 위
+      x: width - 362,
+      y: 38,
       size: 10,
       font: font,
       color: rgb(0.4, 0.4, 0.4),
     });
 
-    // 완료 날짜 추가 (DATE OF ISSUE 부분)
+    // 완료 날짜 추가
     page.drawText(data.completionDate, {
-      x: 425, // 고정 위치 (테스트에서 조정한 값)
-      y: 172, // 고정 위치 (테스트에서 조정한 값)
-      size: 12, // 날짜 글자 크기
+      x: 425,
+      y: 172,
+      size: 12,
       font: font,
       color: rgb(0.4, 0.4, 0.4),
     });
@@ -108,28 +122,54 @@ export async function generateCertificatePDF(
     // PDF 바이트 생성
     const pdfBytes = await pdfDoc.save();
 
-    // 파일 저장
+    // Google Cloud Storage에 업로드
     const fileName = `certificate_${data.CIN}.pdf`;
-    const filePath = path.join(
-      process.cwd(),
-      "public",
-      "certificates",
-      fileName
-    );
 
-    // certificates 디렉토리가 없으면 생성
-    const certificatesDir = path.join(process.cwd(), "public", "certificates");
     try {
-      await fs.access(certificatesDir);
-    } catch {
-      await fs.mkdir(certificatesDir, { recursive: true });
+      const storageInstance = getStorage();
+      const bucketName =
+        process.env.GOOGLE_CLOUD_STORAGE_BUCKET || "utip_gcs_test";
+      const bucket = storageInstance.bucket(bucketName);
+
+      const file = bucket.file(`certificates/${fileName}`);
+
+      await file.save(pdfBytes, {
+        metadata: {
+          contentType: "application/pdf",
+        },
+      });
+
+      // 공개 URL 반환
+      const publicUrl = `https://storage.googleapis.com/${bucketName}/certificates/${fileName}`;
+      return publicUrl;
+    } catch (gcsError) {
+      console.warn(
+        "GCS upload failed, falling back to local storage:",
+        gcsError
+      );
+
+      // GCS 실패 시 로컬 저장 (백업)
+      const filePath = path.join(
+        process.cwd(),
+        "public",
+        "certificates",
+        fileName
+      );
+
+      const certificatesDir = path.join(
+        process.cwd(),
+        "public",
+        "certificates"
+      );
+      try {
+        await fs.access(certificatesDir);
+      } catch {
+        await fs.mkdir(certificatesDir, { recursive: true });
+      }
+
+      await fs.writeFile(filePath, pdfBytes);
+      return `/certificates/${fileName}`;
     }
-
-    // 파일 저장
-    await fs.writeFile(filePath, pdfBytes);
-
-    // 공개 URL 반환 (API 경로 사용)
-    return `/certificates/${fileName}`;
   } catch (error) {
     console.error("PDF generation error:", error);
     throw new Error("수료증 PDF 생성 중 오류가 발생했습니다.");
@@ -255,22 +295,54 @@ export async function generateTestCertificatePDF(): Promise<string> {
 
     const pdfBytes = await pdfDoc.save();
     const fileName = "test_certificate.pdf";
-    const filePath = path.join(
-      process.cwd(),
-      "public",
-      "certificates",
-      fileName
-    );
 
-    const certificatesDir = path.join(process.cwd(), "public", "certificates");
+    // Google Cloud Storage에 업로드 시도
     try {
-      await fs.access(certificatesDir);
-    } catch {
-      await fs.mkdir(certificatesDir, { recursive: true });
-    }
+      const storageInstance = getStorage();
+      const bucketName =
+        process.env.GOOGLE_CLOUD_STORAGE_BUCKET || "utip_gcs_test";
+      const bucket = storageInstance.bucket(bucketName);
 
-    await fs.writeFile(filePath, pdfBytes);
-    return `/certificates/${fileName}`;
+      const file = bucket.file(`certificates/${fileName}`);
+
+      await file.save(pdfBytes, {
+        metadata: {
+          contentType: "application/pdf",
+        },
+      });
+
+      // 공개 URL 반환
+      const publicUrl = `https://storage.googleapis.com/${bucketName}/certificates/${fileName}`;
+      console.log("Test certificate uploaded to GCS:", publicUrl);
+      return publicUrl;
+    } catch (gcsError) {
+      console.warn(
+        "GCS upload failed for test certificate, falling back to local storage:",
+        gcsError
+      );
+
+      // GCS 실패 시 로컬 저장 (백업)
+      const filePath = path.join(
+        process.cwd(),
+        "public",
+        "certificates",
+        fileName
+      );
+
+      const certificatesDir = path.join(
+        process.cwd(),
+        "public",
+        "certificates"
+      );
+      try {
+        await fs.access(certificatesDir);
+      } catch {
+        await fs.mkdir(certificatesDir, { recursive: true });
+      }
+
+      await fs.writeFile(filePath, pdfBytes);
+      return `/certificates/${fileName}`;
+    }
   } catch (error) {
     console.error("Test PDF generation error:", error);
     throw error;

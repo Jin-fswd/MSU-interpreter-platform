@@ -36,19 +36,32 @@ export default function CourseQuizSection({
             </div>
 
             <div className="flex flex-wrap gap-1 mb-6">
-                {quiz.map((_, idx) => (
-                    <button
-                        key={idx}
-                        onClick={() => setCurrentQuestionIndex(idx)}
-                        className={`w-8 h-8 rounded-full flex items-center justify-center border text-sm font-medium
-        ${idx === currentQuestionIndex
-                                ? "bg-[#717F64] text-white"
-                                : "border-[#717F64] text-[#717F64]"
-                            }`}
-                    >
-                        {idx + 1}
-                    </button>
-                ))}
+                {quiz.map((question, idx) => {
+                    const questionId = question.id;
+                    const isCurrent = idx === currentQuestionIndex;
+                    const hasAnswered = userAnswers[questionId] !== undefined &&
+                        userAnswers[questionId] !== "" &&
+                        (!Array.isArray(userAnswers[questionId]) || userAnswers[questionId].length > 0);
+
+                    const baseStyle = "w-8 h-8 rounded-full flex items-center justify-center border text-sm font-medium";
+
+                    const style = isCurrent
+                        ? "bg-[#717F64] text-white"
+                        : hasAnswered
+                            ? "bg-[#D5DCCD] text-[#171740] border-[#D5DCCD]"
+                            : "border-[#717F64] text-[#717F64]";
+
+                    return (
+                        <button
+                            key={idx}
+                            onClick={() => setCurrentQuestionIndex(idx)}
+                            className={`${baseStyle} ${style}`}
+                        >
+                            {idx + 1}
+                        </button>
+                    );
+                })}
+
             </div>
 
 

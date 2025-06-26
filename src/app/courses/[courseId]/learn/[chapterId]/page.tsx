@@ -404,7 +404,6 @@ export default function LessonPage() {
 
     const flatQuizzes: { chapterId: number; quizId: number }[] = [];
 
-    // 모든 챕터의 퀴즈 평탄화
     chaptersWithContent.forEach((chapter) => {
       (chapter.quizzes ?? []).forEach((quiz) => {
         flatQuizzes.push({
@@ -426,7 +425,6 @@ export default function LessonPage() {
 
     const flatQuizzes: { chapterId: number; quizId: number }[] = [];
 
-    // 모든 챕터를 순회하면서 퀴즈를 평탄화
     chaptersWithContent.forEach((chapter) => {
       (chapter.quizzes ?? []).forEach((quiz) => {
         flatQuizzes.push({ chapterId: chapter.id, quizId: quiz.id });
@@ -442,8 +440,6 @@ export default function LessonPage() {
       router.push(
         `/courses/${courseId}/learn/${next.chapterId}?lesson=${next.quizId}`
       );
-    } else {
-      console.log("다음 퀴즈가 없습니다.");
     }
   };
 
@@ -486,7 +482,7 @@ export default function LessonPage() {
         {certificateEligibility &&
           !certificateEligibility.isAdmin &&
           certificateEligibility.reason !==
-            "This course does not support certificate issuance." && (
+          "This course does not support certificate issuance." && (
             <div className="mb-6 p-4 border rounded-lg bg-gray-50">
               <h3 className="text-lg font-semibold mb-2">Certificate</h3>
               {certificateEligibility.eligible ? (

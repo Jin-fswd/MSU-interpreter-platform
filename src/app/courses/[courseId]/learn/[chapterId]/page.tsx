@@ -53,6 +53,8 @@ export default function LessonPage() {
   const [isGeneratingCertificate, setIsGeneratingCertificate] = useState(false);
   const [certificateName, setCertificateName] = useState("");
   const [showNameInput, setShowNameInput] = useState(false);
+  const [showSubmitConfirmation, setShowSubmitConfirmation] = useState(false);
+  const [submitConfirm, setSubmitConfirm] = useState<boolean | null>(null);
 
   const router = useRouter();
 
@@ -171,12 +173,31 @@ export default function LessonPage() {
     if (currentQuestionIndex < quiz.length - 1) {
       setCurrentQuestionIndex((prev) => prev + 1);
     } else {
-      await submitQuiz();
+      await checkSubmittable();
+    }
+  };
+
+  const checkSubmittable = async () => {
+    setIsSubmitting(true);
+
+    const allQuestionsAnswered = quiz.every((question) => {
+      const answer = userAnswers[question.id];
+      return (
+        answer !== undefined &&
+        answer !== "" &&
+        (!Array.isArray(answer) || answer.length > 0)
+      );
+    });
+
+    if (!allQuestionsAnswered) {
+      setShowSubmitConfirmation(true);
+    } else {
+      setSubmitConfirm(true);
     }
   };
 
   const submitQuiz = async () => {
-    setIsSubmitting(true);
+    setShowSubmitConfirmation(false);
     const res = await fetch("/api/courses/program/quiz/submit", {
       method: "POST",
       body: JSON.stringify({
@@ -191,7 +212,18 @@ export default function LessonPage() {
 
     setQuizResult(data);
     setIsSubmitting(false);
-  };
+  }
+
+  useEffect(() => {
+    if (submitConfirm) {
+      submitQuiz();
+    }
+  }, [submitConfirm])
+
+  const cancelSubmit = () => {
+    setShowSubmitConfirmation(false);
+    setIsSubmitting(false);
+  }
 
   // multiple_choice 문제 핸들러
   const handleCheckboxChange = (questionId: number, option_text: string) => {
@@ -416,7 +448,6 @@ export default function LessonPage() {
 
     const flatQuizzes: { chapterId: number; quizId: number }[] = [];
 
-    // 모든 챕터의 퀴즈 평탄화
     chaptersWithContent.forEach((chapter) => {
       (chapter.quizzes ?? []).forEach((quiz) => {
         flatQuizzes.push({
@@ -580,7 +611,7 @@ export default function LessonPage() {
         {certificateEligibility &&
           !certificateEligibility.isAdmin &&
           certificateEligibility.reason !==
-            "This course does not support certificate issuance." && (
+          "This course does not support certificate issuance." && (
             <div className="mb-6 p-4 border rounded-lg bg-gray-50">
               <h3 className="text-lg font-semibold mb-2">Certificate</h3>
               {certificateEligibility.eligible ? (
@@ -698,6 +729,9 @@ export default function LessonPage() {
             handleTextChange={handleTextChange}
             nextQuestion={nextQuestion}
             isSubmitting={isSubmitting}
+            showSubmitConfirmation={showSubmitConfirmation}
+            setSubmitConfirm={setSubmitConfirm}
+            cancelSubmit={cancelSubmit}
           />
         ) : quizResult ? ( // 퀴즈 서브밋 후에 결과가 있을때
           <>

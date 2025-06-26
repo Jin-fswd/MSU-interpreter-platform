@@ -7,6 +7,7 @@ export type Chapter = {
     id?: string;
     title: string;
     videoUrl: string;
+    order?: number;
   }[];
   quizzes: Quiz[];
 };

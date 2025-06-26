@@ -1,5 +1,6 @@
 export type Quiz = {
   id?: string;
+  order?: number;
   questions: {
     id?: string;
     title: string;

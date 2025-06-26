@@ -96,25 +96,26 @@ export async function POST(req: Request) {
             video_link: lesson.videoUrl,
             duration,
             is_locked: isLocked ? 1 : 0,
-            order: lessonIndex + 1,
+            order: lesson.order || lessonIndex + 1, // lesson의 order 필드 사용
           });
         }
       }
 
       if (chapter.quizzes && chapter.quizzes.length > 0) {
-        let questionOrder = 1;
+        for (const [quizIndex, quiz] of chapter.quizzes.entries()) {
+          let questionOrder = 1;
 
-        const aQuiz = await db
-          .insert(quizzesTable)
-          .values({
-            chapter_id: chapterId,
-            duration,
-          })
-          .returning();
+          const aQuiz = await db
+            .insert(quizzesTable)
+            .values({
+              chapter_id: chapterId,
+              duration,
+              order: quiz.order || quizIndex + 1, // quiz의 order 필드 저장
+            })
+            .returning();
 
-        const quiz_id = aQuiz[0].id;
+          const quiz_id = aQuiz[0].id;
 
-        for (const quiz of chapter.quizzes) {
           for (const question of quiz.questions) {
             const aQuestion = await db
               .insert(quizQuestionsTable)

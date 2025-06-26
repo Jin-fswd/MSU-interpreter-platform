@@ -433,6 +433,50 @@ export default function LessonPage() {
     return currentIndex === flatQuizzes.length - 1;
   })();
 
+  // 퀴즈 완료 후 다음 컨텐츠가 같은 챕터에 있는지 확인
+  const getNextButtonText = () => {
+    if (!lessonId || !chapterId) return "Next";
+
+    // 현재 챕터 찾기
+    const currentChapterIndex = chaptersWithContent.findIndex(
+      (ch) => ch.id === Number(chapterId)
+    );
+    const currentChapter = chaptersWithContent[currentChapterIndex];
+
+    if (!currentChapter) return "Next";
+
+    // 챕터 내 콘텐츠를 order로 정렬
+    const chapterItems = [
+      ...(currentChapter.lessons ?? []).map((item) => ({
+        ...item,
+        type: "lesson",
+      })),
+      ...(currentChapter.quizzes ?? []).map((item) => ({
+        ...item,
+        type: "quiz",
+      })),
+    ].sort((a, b) => (a.order || 0) - (b.order || 0));
+
+    // 현재 아이템의 index
+    const currentIndex = chapterItems.findIndex(
+      (item) => item.id === Number(lessonId)
+    );
+
+    // 같은 챕터 내 다음 아이템이 있는지 확인
+    if (currentIndex !== -1 && currentIndex < chapterItems.length - 1) {
+      const nextItem = chapterItems[currentIndex + 1];
+      return nextItem.type === "lesson" ? "Next Lesson" : "Next Quiz";
+    } else {
+      // 다음 챕터가 있는지 확인
+      const nextChapterIndex = currentChapterIndex + 1;
+      if (nextChapterIndex < chaptersWithContent.length) {
+        return "Next Chapter";
+      } else {
+        return "Complete Course";
+      }
+    }
+  };
+
   const handleNextQuiz = () => {
     if (!lessonId || !chapterId) return;
 
@@ -440,36 +484,59 @@ export default function LessonPage() {
     const currentChapterIndex = chaptersWithContent.findIndex(
       (ch) => ch.id === Number(chapterId)
     );
+    const currentChapter = chaptersWithContent[currentChapterIndex];
 
-    // 다음 챕터로 이동
-    const nextChapterIndex = currentChapterIndex + 1;
-    if (nextChapterIndex < chaptersWithContent.length) {
-      const nextChapter = chaptersWithContent[nextChapterIndex];
+    if (!currentChapter) return;
 
-      // 다음 챕터의 첫 번째 아이템 찾기 (order로 정렬)
-      const nextChapterItems = [
-        ...(nextChapter.lessons ?? []).map((item) => ({
-          ...item,
-          type: "lesson",
-        })),
-        ...(nextChapter.quizzes ?? []).map((item) => ({
-          ...item,
-          type: "quiz",
-        })),
-      ].sort((a, b) => (a.order || 0) - (b.order || 0));
+    // 챕터 내 콘텐츠를 order로 정렬
+    const chapterItems = [
+      ...(currentChapter.lessons ?? []).map((item) => ({
+        ...item,
+        type: "lesson",
+      })),
+      ...(currentChapter.quizzes ?? []).map((item) => ({
+        ...item,
+        type: "quiz",
+      })),
+    ].sort((a, b) => (a.order || 0) - (b.order || 0));
 
-      if (nextChapterItems.length > 0) {
-        const firstItem = nextChapterItems[0];
-        router.push(
-          `/courses/${courseId}/learn/${nextChapter.id}?lesson=${firstItem.id}`
-        );
-      } else {
-        console.log("다음 챕터에 콘텐츠가 없습니다.");
-      }
+    // 현재 아이템의 index
+    const currentIndex = chapterItems.findIndex(
+      (item) => item.id === Number(lessonId)
+    );
+
+    // 같은 챕터 내 다음 아이템 존재하면 이동
+    if (currentIndex !== -1 && currentIndex < chapterItems.length - 1) {
+      const nextItem = chapterItems[currentIndex + 1];
+      router.push(
+        `/courses/${courseId}/learn/${chapterId}?lesson=${nextItem.id}`
+      );
     } else {
-      console.log("마지막 챕터입니다.");
-      // 코스 완료 페이지로 이동
-      router.push(`/courses/${courseId}`);
+      // 현재 챕터가 끝났으면 다음 챕터의 첫 번째 아이템으로 이동
+      const nextChapterIndex = currentChapterIndex + 1;
+      if (nextChapterIndex < chaptersWithContent.length) {
+        const nextChapter = chaptersWithContent[nextChapterIndex];
+        const nextChapterItems = [
+          ...(nextChapter.lessons ?? []).map((item) => ({
+            ...item,
+            type: "lesson",
+          })),
+          ...(nextChapter.quizzes ?? []).map((item) => ({
+            ...item,
+            type: "quiz",
+          })),
+        ].sort((a, b) => (a.order || 0) - (b.order || 0));
+
+        if (nextChapterItems.length > 0) {
+          const firstItem = nextChapterItems[0];
+          router.push(
+            `/courses/${courseId}/learn/${nextChapter.id}?lesson=${firstItem.id}`
+          );
+        }
+      } else {
+        // 코스 완료 페이지로 이동
+        router.push(`/courses/${courseId}`);
+      }
     }
   };
 
@@ -653,7 +720,7 @@ export default function LessonPage() {
                   onClick={handleNextQuiz}
                   className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
                 >
-                  Next Chapter
+                  {getNextButtonText()}
                 </Button>
               </div>
             )}

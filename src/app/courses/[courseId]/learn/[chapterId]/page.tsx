@@ -296,11 +296,11 @@ export default function LessonPage() {
     const allItems: { chapterId: number; itemId: number }[] = [];
 
     chaptersWithContent.forEach((chapter) => {
-      // 각 챕터의 lessons와 quizzes를 순서대로 추가
+      // 각 챕터의 lessons와 quizzes를 order로 정렬
       const chapterItems = [
-        ...(chapter.lessons ?? []),
-        ...(chapter.quizzes ?? []),
-      ];
+        ...(chapter.lessons ?? []).map((item) => ({ ...item, type: "lesson" })),
+        ...(chapter.quizzes ?? []).map((item) => ({ ...item, type: "quiz" })),
+      ].sort((a, b) => (a.order || 0) - (b.order || 0));
 
       chapterItems.forEach((item) => {
         allItems.push({
@@ -329,11 +329,17 @@ export default function LessonPage() {
 
     if (!currentChapter) return;
 
-    // 챕터 내 콘텐츠 정렬 (lesson → quiz 순)
+    // 챕터 내 콘텐츠를 order로 정렬
     const chapterItems = [
-      ...(currentChapter.lessons ?? []),
-      ...(currentChapter.quizzes ?? []),
-    ];
+      ...(currentChapter.lessons ?? []).map((item) => ({
+        ...item,
+        type: "lesson",
+      })),
+      ...(currentChapter.quizzes ?? []).map((item) => ({
+        ...item,
+        type: "quiz",
+      })),
+    ].sort((a, b) => (a.order || 0) - (b.order || 0));
 
     // 현재 아이템의 index
     const currentIndex = chapterItems.findIndex(
@@ -352,9 +358,15 @@ export default function LessonPage() {
       if (nextChapterIndex < chaptersWithContent.length) {
         const nextChapter = chaptersWithContent[nextChapterIndex];
         const nextChapterItems = [
-          ...(nextChapter.lessons ?? []),
-          ...(nextChapter.quizzes ?? []),
-        ];
+          ...(nextChapter.lessons ?? []).map((item) => ({
+            ...item,
+            type: "lesson",
+          })),
+          ...(nextChapter.quizzes ?? []).map((item) => ({
+            ...item,
+            type: "quiz",
+          })),
+        ].sort((a, b) => (a.order || 0) - (b.order || 0));
 
         if (nextChapterItems.length > 0) {
           const firstItem = nextChapterItems[0];
@@ -421,25 +433,42 @@ export default function LessonPage() {
   })();
 
   const handleNextQuiz = () => {
-    if (!lessonId) return;
+    if (!lessonId || !chapterId) return;
 
-    const flatQuizzes: { chapterId: number; quizId: number }[] = [];
-
-    chaptersWithContent.forEach((chapter) => {
-      (chapter.quizzes ?? []).forEach((quiz) => {
-        flatQuizzes.push({ chapterId: chapter.id, quizId: quiz.id });
-      });
-    });
-
-    const currentIndex = flatQuizzes.findIndex(
-      (item) => item.quizId === Number(lessonId)
+    // 현재 챕터 찾기
+    const currentChapterIndex = chaptersWithContent.findIndex(
+      (ch) => ch.id === Number(chapterId)
     );
 
-    if (currentIndex !== -1 && currentIndex < flatQuizzes.length - 1) {
-      const next = flatQuizzes[currentIndex + 1];
-      router.push(
-        `/courses/${courseId}/learn/${next.chapterId}?lesson=${next.quizId}`
-      );
+    // 다음 챕터로 이동
+    const nextChapterIndex = currentChapterIndex + 1;
+    if (nextChapterIndex < chaptersWithContent.length) {
+      const nextChapter = chaptersWithContent[nextChapterIndex];
+
+      // 다음 챕터의 첫 번째 아이템 찾기 (order로 정렬)
+      const nextChapterItems = [
+        ...(nextChapter.lessons ?? []).map((item) => ({
+          ...item,
+          type: "lesson",
+        })),
+        ...(nextChapter.quizzes ?? []).map((item) => ({
+          ...item,
+          type: "quiz",
+        })),
+      ].sort((a, b) => (a.order || 0) - (b.order || 0));
+
+      if (nextChapterItems.length > 0) {
+        const firstItem = nextChapterItems[0];
+        router.push(
+          `/courses/${courseId}/learn/${nextChapter.id}?lesson=${firstItem.id}`
+        );
+      } else {
+        console.log("다음 챕터에 콘텐츠가 없습니다.");
+      }
+    } else {
+      console.log("마지막 챕터입니다.");
+      // 코스 완료 페이지로 이동
+      router.push(`/courses/${courseId}`);
     }
   };
 
@@ -472,6 +501,7 @@ export default function LessonPage() {
               lessonId={lessonId ?? ""}
               courseId={courseId ?? ""}
               userProgress={userProgress}
+              allChapters={chaptersWithContent}
             />
           ))
         )}
@@ -608,6 +638,13 @@ export default function LessonPage() {
               totalQuiz={quiz.length}
               courseName={courseName}
               chapterName={currentChapterName}
+              onRetakeQuiz={() => {
+                setQuizResult(undefined);
+                setCurrentQuestionIndex(0);
+                setUserAnswers({});
+                setTimeLeft(600); // 10분으로 리셋
+                setTimerStarted(false);
+              }}
             />
             {!isLastQuiz && (
               <div className="flex justify-end mt-4">
@@ -615,7 +652,7 @@ export default function LessonPage() {
                   onClick={handleNextQuiz}
                   className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
                 >
-                  Next Quiz
+                  Next Chapter
                 </Button>
               </div>
             )}

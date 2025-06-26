@@ -63,7 +63,8 @@ export async function getChaptersWithContent(courseId: number) {
         const quizzes = await db
           .select()
           .from(quizzesTable)
-          .where(eq(quizzesTable.chapter_id, chapter.id));
+          .where(eq(quizzesTable.chapter_id, chapter.id))
+          .orderBy(asc(quizzesTable.order));
 
         return {
           ...chapter,

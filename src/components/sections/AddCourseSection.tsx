@@ -11,6 +11,7 @@ import { getTags } from "@/db/queries/tags";
 import { Tag } from "@/db/schema";
 import ProgramFormSection from "./ProgramFormSection";
 import QuizFormSection from "./QuizFormSection";
+import IntegratedFormSection from "./IntegratedFormSection";
 import { IoClose } from "react-icons/io5";
 import { CiCircleCheck, CiCircleRemove } from "react-icons/ci";
 import { Chapter } from "@/types/Chapter";
@@ -47,7 +48,9 @@ export default function AddCourse({
   const [tags, setTags] = useState<Tag[]>([]);
   const [showPopup, setShowPopup] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
-  const [selectedType, setSelectedType] = useState<"program" | "quiz" | "">("");
+  const [selectedType, setSelectedType] = useState<
+    "program" | "quiz" | "integrated" | ""
+  >("");
   const [formData, setFormData] = useState<{
     courseName: string;
     fileUrl: string | File | null;
@@ -134,6 +137,7 @@ export default function AddCourse({
                 return {
                   id: String(quiz.id),
                   duration: quiz.duration,
+                  order: quiz.order || 1,
                   questions:
                     fullQuiz?.questions.map((question) => ({
                       id: String(question.id),
@@ -156,10 +160,12 @@ export default function AddCourse({
               id: String(chapter.id),
               title: chapter.title,
               order: chapter.order,
+              pass_score: chapter.pass_score,
               lessons: chapter.lessons.map((lesson) => ({
                 id: String(lesson.id),
                 title: lesson.title,
                 videoUrl: lesson.video_link,
+                order: lesson.order || 1,
               })),
               quizzes,
             };
@@ -171,7 +177,11 @@ export default function AddCourse({
         const hasQuizzes = initializeChapters.some((c) => c.quizzes.length > 0);
         const hasLessons = initializeChapters.some((c) => c.lessons.length > 0);
 
-        if (hasQuizzes) {
+        // 통합강의 타입 감지: 퀴즈와 레슨이 모두 있는 경우
+        if (hasQuizzes && hasLessons) {
+          setSelectedType("integrated");
+          setShowSummary(true);
+        } else if (hasQuizzes) {
           setSelectedType("quiz");
           setShowSummary(true);
         } else if (hasLessons) {
@@ -551,8 +561,32 @@ export default function AddCourse({
             </div>
           </div>
         )}
+        {showPopup && selectedType === "integrated" && (
+          <div className="fixed inset-0 flex items-end md:items-center justify-center z-20 overflow-y-auto">
+            <div
+              className="absolute inset-0 bg-black opacity-50"
+              onClick={handleClosePopup}
+            ></div>
+            <div className="z-30 bg-white rounded-t-lg md:rounded-lg w-full md:mx-8 max-h-[90vh] overflow-hidden relative">
+              <button
+                onClick={handleClosePopup}
+                className="absolute top-3 right-4 z-50"
+              >
+                <IoClose size={23} />
+              </button>
+              <div className="overflow-y-auto max-h-[calc(90vh-90px)]">
+                <form onSubmit={handleProgramSubmit}>
+                  <IntegratedFormSection
+                    chapters={chapters}
+                    setChapters={setChapters}
+                  />
+                </form>
+              </div>
+            </div>
+          </div>
+        )}
         <h1 className="font-semibold text-3xl md:text-4xl text-center">
-          Create New Course
+          {courseId ? "Edit Course" : "Create New Course"}
         </h1>
         <form
           onSubmit={handleSubmit}
@@ -693,17 +727,23 @@ export default function AddCourse({
                 <RadioGroup
                   className="text-lg"
                   onValueChange={(value: string) => {
-                    setSelectedType(value as "program" | "quiz");
+                    setSelectedType(value as "program" | "quiz" | "integrated");
                     setShowPopup(true);
                   }}
                 >
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="program" id="r1" />
-                    <label htmlFor="r1">Program</label>
+                    <label htmlFor="r1">Program (Videos Only)</label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="quiz" id="r2" />
-                    <label htmlFor="r2">Quiz</label>
+                    <label htmlFor="r2">Quiz (Questions Only)</label>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <RadioGroupItem value="integrated" id="r3" />
+                    <label htmlFor="r3">
+                      Integrated Course (Videos + Quizzes)
+                    </label>
                   </div>
                 </RadioGroup>
               </div>
@@ -745,6 +785,109 @@ export default function AddCourse({
                         </div>
                       ))}
                     </span>
+                  ))}
+                </div>
+              </>
+            ) : selectedType === "integrated" ? (
+              <>
+                <h2 className="font-semibold text-2xl md:text-3xl text-center">
+                  Integrated Course Summary
+                </h2>
+                <div className="relative flex flex-col gap-2 border border-gray-300 rounded-md p-3 max-h-[500px] overflow-y-auto">
+                  <Button
+                    onClick={() => {
+                      setShowSummary(false);
+                      setShowPopup(true);
+                    }}
+                    className="absolute top-3 right-4 z-50 bg-[#7a8468] hover:bg-[#5F6A52]"
+                  >
+                    Edit
+                  </Button>
+                  {chapters.map((chapter, i) => (
+                    <div
+                      key={i}
+                      className="border-l-4 border-blue-500 pl-4 mb-4"
+                    >
+                      <p className="text-xl font-semibold mb-3">
+                        Chapter {i + 1}: {chapter.title}
+                        <span className="text-sm text-gray-500 ml-2">
+                          (Pass Score: {chapter.pass_score || 0}%)
+                        </span>
+                      </p>
+
+                      <div className="space-y-3">
+                        {/* Lessons */}
+                        {chapter.lessons.map((lesson) => (
+                          <div
+                            key={lesson.id}
+                            className="p-3 bg-blue-50 rounded-md border-l-4 border-blue-400"
+                          >
+                            <p className="text-lg font-medium text-blue-700">
+                              📹 Video: {lesson.title}
+                            </p>
+                            <div className="w-full max-w-[480px] mx-auto rounded-md overflow-hidden aspect-[16/9] mt-2">
+                              <iframe
+                                src={convertUrlToEmbed(lesson.videoUrl)}
+                                frameBorder="0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowFullScreen
+                                className="w-full h-full"
+                                title={lesson.title}
+                              />
+                            </div>
+                          </div>
+                        ))}
+
+                        {/* Quizzes */}
+                        {chapter.quizzes.map((quiz) => (
+                          <div
+                            key={quiz.id}
+                            className="p-3 bg-green-50 rounded-md border-l-4 border-green-400"
+                          >
+                            <p className="text-lg font-medium text-green-700">
+                              ❓ Quiz ({quiz.questions.length} questions)
+                            </p>
+                            <div className="mt-2 space-y-2">
+                              {quiz.questions.map((question, qIndex) => (
+                                <div key={question.id} className="text-sm">
+                                  <p className="font-medium">
+                                    Q{qIndex + 1}: {question.title}
+                                  </p>
+                                  <ul className="text-xs space-y-1 mt-1 ml-4">
+                                    {question.options.map((option) => (
+                                      <li
+                                        key={option.id}
+                                        className="flex items-start gap-2"
+                                      >
+                                        {option.isCorrect ? (
+                                          <CiCircleCheck
+                                            className="text-green-500 mt-0.5"
+                                            size={14}
+                                          />
+                                        ) : (
+                                          <CiCircleRemove
+                                            className="text-red-500 mt-0.5"
+                                            size={14}
+                                          />
+                                        )}
+                                        <span>{option.text}</span>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {chapter.lessons.length === 0 &&
+                        chapter.quizzes.length === 0 && (
+                          <p className="text-gray-500 italic">
+                            No content added yet
+                          </p>
+                        )}
+                    </div>
                   ))}
                 </div>
               </>

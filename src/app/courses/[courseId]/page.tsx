@@ -12,7 +12,7 @@ import {
   getTagsByCourseId,
   getChaptersWithContent,
 } from "@/db/queries/courses";
-import { Course, Tag, Lesson } from "@/db/schema";
+import { Course, Tag } from "@/db/schema";
 import { ChapterWithContent } from "@/types/ChapterWContent";
 import { FaYoutube } from "react-icons/fa";
 import { MdQuiz } from "react-icons/md";
@@ -283,22 +283,25 @@ export default function CourseDetailPage() {
           {hasPurchased || userRole === "admin" ? (
             <Button
               onClick={() => {
-                // 첫 번째 챕터의 첫 번째 콘텐츠(레슨 또는 퀴즈)로 이동
+                // 첫 번째 챕터의 첫 번째 콘텐츠(order 순서대로)로 이동
                 if (chaptersWithContent.length > 0) {
                   const firstChapter = chaptersWithContent[0];
 
-                  // 레슨이 있으면 첫 번째 레슨으로
-                  if (firstChapter.lessons && firstChapter.lessons.length > 0) {
-                    const firstLesson = firstChapter.lessons[0];
-                    window.location.href = `/courses/${courseId}/learn/${firstChapter.id}?lesson=${firstLesson.id}`;
-                  }
-                  // 레슨이 없고 퀴즈가 있으면 퀴즈로
-                  else if (
-                    firstChapter.quizzes &&
-                    firstChapter.quizzes.length > 0
-                  ) {
-                    const firstQuiz = firstChapter.quizzes[0];
-                    window.location.href = `/courses/${courseId}/learn/${firstChapter.id}?lesson=${firstQuiz.id}`;
+                  // 레슨과 퀴즈를 order로 정렬해서 첫 번째 아이템 찾기
+                  const sortedItems = [
+                    ...(firstChapter.lessons || []).map((item) => ({
+                      ...item,
+                      type: "lesson" as const,
+                    })),
+                    ...(firstChapter.quizzes || []).map((item) => ({
+                      ...item,
+                      type: "quiz" as const,
+                    })),
+                  ].sort((a, b) => (a.order || 0) - (b.order || 0));
+
+                  if (sortedItems.length > 0) {
+                    const firstItem = sortedItems[0];
+                    window.location.href = `/courses/${courseId}/learn/${firstChapter.id}?lesson=${firstItem.id}`;
                   }
                 }
               }}
@@ -342,57 +345,47 @@ export default function CourseDetailPage() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              {[...(chapter.lessons as Lesson[])].map((lesson) => (
-                <div
-                  key={lesson.id}
-                  className="p-2 rounded-md border bg-white hover:bg-slate-100"
-                >
-                  {hasPurchased || userRole === "admin" ? (
-                    <Link
-                      href={`/courses/${courseId}/learn/${chapter.id}?lesson=${lesson.id}`}
-                      className="flex items-center gap-2"
-                    >
-                      <span className="text-sm">
-                        <FaYoutube />
-                      </span>
-                      <span className="text-sm truncate">{lesson.title}</span>
-                    </Link>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">
-                        <FaYoutube />
-                      </span>
-                      <span className="text-sm truncate">{lesson.title}</span>
-                    </div>
-                  )}
-                </div>
-              ))}
-
-              {chapter.quizzes?.length > 0 && (
-                <div
-                  key={chapter.quizzes[0].id}
-                  className="p-2 rounded-md border bg-white hover:bg-slate-100"
-                >
-                  {hasPurchased || userRole === "admin" ? (
-                    <Link
-                      href={`/courses/${courseId}/learn/${chapter.id}?lesson=${chapter.quizzes[0].id}`}
-                      className="flex items-center gap-2"
-                    >
-                      <span className="text-sm">
-                        <MdQuiz />
-                      </span>
-                      <span className="text-sm truncate">Quiz</span>
-                    </Link>
-                  ) : (
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm">
-                        <MdQuiz />
-                      </span>
-                      <span className="text-sm truncate">Quiz</span>
-                    </div>
-                  )}
-                </div>
-              )}
+              {/* 레슨과 퀴즈를 order로 정렬해서 통합 렌더링 */}
+              {[
+                ...(chapter.lessons || []).map((item) => ({
+                  ...item,
+                  type: "lesson" as const,
+                })),
+                ...(chapter.quizzes || []).map((item) => ({
+                  ...item,
+                  type: "quiz" as const,
+                })),
+              ]
+                .sort((a, b) => (a.order || 0) - (b.order || 0))
+                .map((item) => (
+                  <div
+                    key={`${item.type}-${item.id}`}
+                    className="p-2 rounded-md border bg-white hover:bg-slate-100"
+                  >
+                    {hasPurchased || userRole === "admin" ? (
+                      <Link
+                        href={`/courses/${courseId}/learn/${chapter.id}?lesson=${item.id}`}
+                        className="flex items-center gap-2"
+                      >
+                        <span className="text-sm">
+                          {item.type === "lesson" ? <FaYoutube /> : <MdQuiz />}
+                        </span>
+                        <span className="text-sm truncate">
+                          {item.type === "lesson" ? item.title : "Quiz"}
+                        </span>
+                      </Link>
+                    ) : (
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm">
+                          {item.type === "lesson" ? <FaYoutube /> : <MdQuiz />}
+                        </span>
+                        <span className="text-sm truncate">
+                          {item.type === "lesson" ? item.title : "Quiz"}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                ))}
             </div>
           </div>
         ))}

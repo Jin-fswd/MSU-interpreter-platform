@@ -164,23 +164,25 @@ export default function CourseQuizSection({
         )}
       </div>
 
-      <div className="flex justify-between">
-        {currentQuestionIndex > 0 && (
-          <Button
-            onClick={() => setCurrentQuestionIndex(currentQuestionIndex - 1)}
-            className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2Icon className="animate-spin mr-2 inline" />
-                Submitting...
-              </>
-            ) : (
-              "Prev"
-            )}
-          </Button>
-        )}
+      <div className="flex justify-end gap-3">
+        <Button
+          onClick={() => setCurrentQuestionIndex(currentQuestionIndex - 1)}
+          className={`px-6 py-2 text-white rounded ${
+            currentQuestionIndex === 0
+              ? "bg-gray-300 cursor-not-allowed"
+              : "bg-gray-500 hover:bg-gray-600"
+          }`}
+          disabled={isSubmitting || currentQuestionIndex === 0}
+        >
+          {isSubmitting ? (
+            <>
+              <Loader2Icon className="animate-spin mr-2 inline" />
+              Submitting...
+            </>
+          ) : (
+            "Prev"
+          )}
+        </Button>
         <Button
           onClick={nextQuestion}
           className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"

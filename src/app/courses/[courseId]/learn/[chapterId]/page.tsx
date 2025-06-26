@@ -36,9 +36,7 @@ export default function LessonPage() {
   }>({});
 
   // userAnswers 상태 변화 추적
-  useEffect(() => {
-    console.log("userAnswers changed:", userAnswers);
-  }, [userAnswers]);
+  useEffect(() => {}, [userAnswers]);
   const [quizResult, setQuizResult] = useState();
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [timerStarted, setTimerStarted] = useState<boolean>(false);
@@ -121,12 +119,10 @@ export default function LessonPage() {
         lesson = lessons.filter((a) => a.id === Number(lessonId));
       } else {
         const quizData = await getQuizWithQuestionsAndOptions(Number(lessonId));
-        console.log("Raw quiz data:", quizData);
         const normalizedQuestions = (quizData?.questions ?? []).map(
           (question) => ({
             ...question,
             options: question.options.map((opt) => {
-              console.log("Option data:", opt);
               return {
                 ...opt,
                 option_text: opt.option_text ?? "",
@@ -134,7 +130,6 @@ export default function LessonPage() {
             }),
           })
         );
-        console.log("Normalized quiz questions:", normalizedQuestions);
         setQuiz(normalizedQuestions);
         setTimeLeft(Number(quizData?.duration ?? 0) * 60);
       }
@@ -245,13 +240,11 @@ export default function LessonPage() {
 
   // multiple_choice 문제 핸들러
   const handleCheckboxChange = (questionId: number, option_text: string) => {
-    console.log("handleCheckboxChange called:", { questionId, option_text });
     setUserAnswers((prev) => {
       const newAnswers = {
         ...prev,
         [questionId]: option_text,
       };
-      console.log("Setting userAnswers:", newAnswers);
       return newAnswers;
     });
   };
@@ -532,9 +525,6 @@ export default function LessonPage() {
   };
 
   const handleNextQuiz = () => {
-    console.log("handleNextQuiz called");
-    console.log("lessonId:", lessonId, "chapterId:", chapterId);
-
     if (!lessonId || !chapterId) return;
 
     // 현재 챕터 찾기
@@ -543,7 +533,6 @@ export default function LessonPage() {
     );
     const currentChapter = chaptersWithContent[currentChapterIndex];
 
-    console.log("currentChapter:", currentChapter);
     if (!currentChapter) return;
 
     // 챕터 내 콘텐츠를 order로 정렬
@@ -563,13 +552,9 @@ export default function LessonPage() {
       (item) => item.id === Number(lessonId)
     );
 
-    console.log("chapterItems:", chapterItems);
-    console.log("currentIndex:", currentIndex);
-
     // 같은 챕터 내 다음 아이템 존재하면 이동
     if (currentIndex !== -1 && currentIndex < chapterItems.length - 1) {
       const nextItem = chapterItems[currentIndex + 1];
-      console.log("Moving to next item in same chapter:", nextItem);
       // 퀴즈 결과 페이지에서는 강제 새로고침으로 이동 (상태 초기화를 위해)
       window.location.href = `/courses/${courseId}/learn/${chapterId}?lesson=${nextItem.id}`;
     } else {

@@ -158,8 +158,6 @@ export async function getLessonByChapterId(chapterId: number) {
       .from(chapterVideosTable)
       .where(eq(chapterVideosTable.chapter_id, chapterId));
 
-    console.log(lessons);
-
     return lessons;
   } catch (error) {
     console.error("Error fetching Lessons", error);
@@ -200,7 +198,6 @@ export async function getQuizWithQuestionsAndOptions(quizId: number) {
 }
 
 export async function getCoursesByIds(courseIds: number[]) {
-  console.log(typeof courseIds);
   try {
     const courses = await db
       .select()

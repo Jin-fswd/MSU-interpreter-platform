@@ -278,9 +278,7 @@ export default function AdminPage() {
                             <td className="px-4 py-2">
                               <button
                                 className="px-3 py-1 bg-[#717f64] text-white rounded hover:bg-[#5F6A52] transition"
-                                onClick={() => {
-                                  console.log("User detail:", user);
-                                }}
+                                onClick={() => {}}
                               >
                                 Detail
                               </button>

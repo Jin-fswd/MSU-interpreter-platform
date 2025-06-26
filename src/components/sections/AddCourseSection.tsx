@@ -402,7 +402,6 @@ export default function AddCourse({
 
       if (!curriculumRes.ok) throw new Error("Failed to update curriculum");
 
-      console.log("✅ Course and curriculum successfully updated!");
       if (curriculumRes.ok) {
         applyCourseChange();
         handleCloseAddCourse();
@@ -490,7 +489,6 @@ export default function AddCourse({
         });
 
         if (storeCurriculum.ok) {
-          console.log("course successfully created.");
           applyCourseChange();
           handleCloseAddCourse();
         }

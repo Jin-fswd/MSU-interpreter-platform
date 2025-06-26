@@ -49,7 +49,6 @@ export default function AdminPaymentHistory() {
       if (response.ok) {
         const data = await response.json();
         setPayments(data);
-        console.log("Fetched payments:", data); // 디버그 로그
       }
     } catch (error) {
       console.error("Error fetching payment history:", error);
@@ -66,7 +65,6 @@ export default function AdminPaymentHistory() {
       if (response.ok) {
         const eventTypes = await response.json();
         setAvailableEventTypes(eventTypes);
-        console.log("Available event types:", eventTypes); // 디버그 로그
       }
     } catch (error) {
       console.error("Error fetching event types:", error);
@@ -79,7 +77,6 @@ export default function AdminPaymentHistory() {
       if (response.ok) {
         const data = await response.json();
         setDebugInfo(data);
-        console.log("Debug info:", data); // 디버그 로그
       }
     } catch (error) {
       console.error("Error fetching debug info:", error);
@@ -118,15 +115,6 @@ export default function AdminPaymentHistory() {
   const totalTransactions = successfulPayments.length;
   const averageOrderValue =
     totalTransactions > 0 ? totalRevenue / totalTransactions : 0;
-
-  console.log("Statistics calculation:", {
-    totalPayments: payments.length,
-    successfulPayments: successfulPayments.length,
-    totalRevenue,
-    totalTransactions,
-    averageOrderValue,
-    samplePayment: payments[0],
-  });
 
   // 이벤트 타입별 색상
   const getEventTypeColor = (eventType: string) => {

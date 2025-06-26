@@ -38,7 +38,6 @@ export default function CourseCard({
   const [lessons, setLessons] = useState<Lesson[]>([]);
 
   useEffect(() => {
-    console.log(userRole);
     if (isPurchased) {
       const getChaptersAndLessons = async () => {
         const chapters = await getChapterByCourseId(id);

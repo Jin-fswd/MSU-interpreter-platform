@@ -5,5 +5,6 @@ export type ChapterWithContent = Chapter & {
   quizzes: {
     id: number;
     duration: number;
+    order: number | null;
   }[];
 };

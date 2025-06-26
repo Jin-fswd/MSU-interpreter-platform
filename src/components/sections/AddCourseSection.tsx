@@ -137,6 +137,7 @@ export default function AddCourse({
                 return {
                   id: String(quiz.id),
                   duration: quiz.duration,
+                  order: quiz.order || 1,
                   questions:
                     fullQuiz?.questions.map((question) => ({
                       id: String(question.id),
@@ -164,6 +165,7 @@ export default function AddCourse({
                 id: String(lesson.id),
                 title: lesson.title,
                 videoUrl: lesson.video_link,
+                order: lesson.order || 1,
               })),
               quizzes,
             };

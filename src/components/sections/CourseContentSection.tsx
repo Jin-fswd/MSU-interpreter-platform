@@ -55,94 +55,66 @@ export default function CourseContentSection({
       </div>
 
       <ul className="mt-2 space-y-1">
-        {(chapter.lessons || []).map((lesson) => {
-          const isActive = String(lesson.id) === lessonId;
-          const isPassed = userProgress[lesson.id];
+        {/* 레슨과 퀴즈를 order로 정렬해서 통합 렌더링 */}
+        {[
+          ...(chapter.lessons || []).map((item) => ({
+            ...item,
+            type: "lesson" as const,
+          })),
+          ...(chapter.quizzes || []).map((item) => ({
+            ...item,
+            type: "quiz" as const,
+          })),
+        ]
+          .sort((a, b) => (a.order || 0) - (b.order || 0))
+          .map((item) => {
+            const isActive = String(item.id) === lessonId;
+            const isPassed = userProgress[item.id];
 
-          return (
-            <li key={lesson.id}>
-              <button
-                onClick={() => {
-                  if (!isChapterLocked) {
-                    router.push(
-                      `/courses/${courseId}/learn/${chapter.id}?lesson=${lesson.id}`
-                    );
-                  }
-                }}
-                disabled={isChapterLocked}
-                className={`flex justify-between items-center text-left w-full px-3 py-3 text-sm ${
-                  isActive
-                    ? "bg-[#717F64] text-white"
-                    : isChapterLocked
-                    ? "cursor-not-allowed text-gray-400"
-                    : "hover:bg-gray-100 text-[#171740]"
-                }`}
-              >
-                <span className="flex items-center gap-2">
-                  <FaYoutube />
-                  {lesson.title}
-                </span>
-                {isPassed ? (
-                  <span
-                    title="Completed"
-                    className="text-green-500 font-semibold text-lg ml-2"
-                  >
-                    <FaCheckCircle />
-                  </span>
-                ) : (
-                  <span
-                    title="Not completed"
-                    className="text-gray-400 font-semibold text-lg ml-2"
-                  >
-                    <FaCheckCircle />
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-
-        {chapter.quizzes?.length > 0 && (
-          <li key={`quiz-${chapter.id}`}>
-            <button
-              onClick={() => {
-                if (!isChapterLocked) {
-                  router.push(
-                    `/courses/${courseId}/learn/${chapter.id}?lesson=${chapter.quizzes[0].id}`
-                  );
-                }
-              }}
-              disabled={isChapterLocked}
-              className={`flex justify-between items-center text-left w-full px-3 py-3 text-sm ${
-                String(chapter.quizzes[0].id) === lessonId
-                  ? "bg-[#717F64] text-white"
-                  : isChapterLocked
-                  ? "cursor-not-allowed text-gray-400"
-                  : "hover:bg-gray-100 text-[#171740]"
-              }`}
-            >
-              <span className="flex items-center gap-2">
-                <MdQuiz />
-                Quiz
-              </span>
-              {userProgress[chapter.quizzes[0].id] ? (
-                <span
-                  title="Passed"
-                  className="text-green-500 font-semibold text-lg ml-2"
+            return (
+              <li key={`${item.type}-${item.id}`}>
+                <button
+                  onClick={() => {
+                    if (!isChapterLocked) {
+                      router.push(
+                        `/courses/${courseId}/learn/${chapter.id}?lesson=${item.id}`
+                      );
+                    }
+                  }}
+                  disabled={isChapterLocked}
+                  className={`flex justify-between items-center text-left w-full px-3 py-3 text-sm ${
+                    isActive
+                      ? "bg-[#717F64] text-white"
+                      : isChapterLocked
+                      ? "cursor-not-allowed text-gray-400"
+                      : "hover:bg-gray-100 text-[#171740]"
+                  }`}
                 >
-                  <FaCheckCircle />
-                </span>
-              ) : (
-                <span
-                  title="Not Passed"
-                  className="text-gray-400 font-semibold text-lg ml-2"
-                >
-                  <FaCheckCircle />
-                </span>
-              )}
-            </button>
-          </li>
-        )}
+                  <span className="flex items-center gap-2">
+                    {item.type === "lesson" ? <FaYoutube /> : <MdQuiz />}
+                    {item.type === "lesson" ? item.title : "Quiz"}
+                  </span>
+                  {isPassed ? (
+                    <span
+                      title={item.type === "lesson" ? "Completed" : "Passed"}
+                      className="text-green-500 font-semibold text-lg ml-2"
+                    >
+                      <FaCheckCircle />
+                    </span>
+                  ) : (
+                    <span
+                      title={
+                        item.type === "lesson" ? "Not completed" : "Not Passed"
+                      }
+                      className="text-gray-400 font-semibold text-lg ml-2"
+                    >
+                      <FaCheckCircle />
+                    </span>
+                  )}
+                </button>
+              </li>
+            );
+          })}
       </ul>
     </div>
   );

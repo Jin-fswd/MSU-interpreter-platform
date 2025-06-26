@@ -54,14 +54,13 @@ export default function IntegratedForm({
   // 챕터의 lessons와 quizzes를 통합 아이템으로 변환
   const getIntegratedItems = (): IntegratedItem[] => {
     const items: IntegratedItem[] = [];
-    let currentOrder = 0;
 
     // lessons를 통합 아이템으로 변환
     chapter.lessons.forEach((lesson, index) => {
       items.push({
         id: lesson.id || `lesson-${Date.now()}-${index}`,
         type: "lesson",
-        order: currentOrder++,
+        order: lesson.order || index + 1, // 실제 order 값 사용, 없으면 index + 1
         title: lesson.title,
         videoUrl: lesson.videoUrl,
       });
@@ -72,7 +71,7 @@ export default function IntegratedForm({
       items.push({
         id: quiz.id || `quiz-${Date.now()}-${index}`,
         type: "quiz",
-        order: currentOrder++,
+        order: quiz.order || chapter.lessons.length + index + 1, // 실제 order 값 사용, 없으면 lessons 다음 순서
         questions: quiz.questions,
       });
     });
@@ -86,17 +85,19 @@ export default function IntegratedForm({
     updatedChapter.lessons = [];
     updatedChapter.quizzes = [];
 
-    items.forEach((item) => {
+    items.forEach((item, index) => {
       if (item.type === "lesson") {
         updatedChapter.lessons.push({
           id: item.id,
           title: item.title || "",
           videoUrl: item.videoUrl || "",
+          order: index + 1, // 통합 순서를 order로 설정
         });
       } else if (item.type === "quiz") {
         updatedChapter.quizzes.push({
           id: item.id,
           questions: item.questions || [],
+          order: index + 1, // 통합 순서를 order로 설정
         });
       }
     });

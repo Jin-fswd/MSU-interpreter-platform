@@ -35,6 +35,7 @@ type LessonInput = {
 type QuizInput = {
   id?: number | string;
   duration?: number;
+  order?: number;
   questions: QuizQuestionInput[];
 };
 
@@ -270,7 +271,10 @@ export async function PUT(req: NextRequest) {
         // 기존 퀴즈 업데이트
         await db
           .update(quizzesTable)
-          .set({ duration: quizData.duration ?? 0 })
+          .set({
+            duration: quizData.duration ?? 0,
+            order: quizData.order ?? 1,
+          })
           .where(eq(quizzesTable.id, quizId));
 
         // 다른 기존 퀴즈들 삭제 (하나의 퀴즈만 유지)
@@ -332,7 +336,11 @@ export async function PUT(req: NextRequest) {
 
         const [newQuiz] = await db
           .insert(quizzesTable)
-          .values({ chapter_id: chapterId, duration: quizData.duration ?? 0 })
+          .values({
+            chapter_id: chapterId,
+            duration: quizData.duration ?? 0,
+            order: quizData.order ?? 1,
+          })
           .returning({ id: quizzesTable.id });
         quizId = newQuiz.id;
       }

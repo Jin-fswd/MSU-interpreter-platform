@@ -75,6 +75,11 @@ export default function CourseContentSection({
               <li key={`${item.type}-${item.id}`}>
                 <button
                   onClick={() => {
+                    console.log("Sidebar item clicked:", {
+                      item,
+                      isChapterLocked,
+                      targetUrl: `/courses/${courseId}/learn/${chapter.id}?lesson=${item.id}`,
+                    });
                     if (!isChapterLocked) {
                       router.push(
                         `/courses/${courseId}/learn/${chapter.id}?lesson=${item.id}`

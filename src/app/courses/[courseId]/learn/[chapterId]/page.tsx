@@ -34,6 +34,11 @@ export default function LessonPage() {
   const [userAnswers, setUserAnswers] = useState<{
     [questionId: number]: string | string[];
   }>({});
+
+  // userAnswers 상태 변화 추적
+  useEffect(() => {
+    console.log("userAnswers changed:", userAnswers);
+  }, [userAnswers]);
   const [quizResult, setQuizResult] = useState();
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [timerStarted, setTimerStarted] = useState<boolean>(false);
@@ -116,15 +121,20 @@ export default function LessonPage() {
         lesson = lessons.filter((a) => a.id === Number(lessonId));
       } else {
         const quizData = await getQuizWithQuestionsAndOptions(Number(lessonId));
+        console.log("Raw quiz data:", quizData);
         const normalizedQuestions = (quizData?.questions ?? []).map(
           (question) => ({
             ...question,
-            options: question.options.map((opt) => ({
-              ...opt,
-              option_text: opt.option_text ?? "",
-            })),
+            options: question.options.map((opt) => {
+              console.log("Option data:", opt);
+              return {
+                ...opt,
+                option_text: opt.option_text ?? "",
+              };
+            }),
           })
         );
+        console.log("Normalized quiz questions:", normalizedQuestions);
         setQuiz(normalizedQuestions);
         setTimeLeft(Number(quizData?.duration ?? 0) * 60);
       }
@@ -191,6 +201,7 @@ export default function LessonPage() {
 
     if (!allQuestionsAnswered) {
       setShowSubmitConfirmation(true);
+      setIsSubmitting(false); // 확인창 표시 시 로딩 상태 해제
     } else {
       setSubmitConfirm(true);
     }
@@ -211,26 +222,38 @@ export default function LessonPage() {
     const data = await res.json();
 
     setQuizResult(data);
+
+    // 퀴즈 완료 후 사용자 진행상황과 수료증 자격 다시 확인
+    if (user?.email) {
+      await Promise.all([fetchUserProgress(), checkCertificateEligibility()]);
+    }
+
     setIsSubmitting(false);
-  }
+  };
 
   useEffect(() => {
     if (submitConfirm) {
       submitQuiz();
+      setSubmitConfirm(null); // 제출 후 상태 초기화
     }
-  }, [submitConfirm])
+  }, [submitConfirm]);
 
   const cancelSubmit = () => {
     setShowSubmitConfirmation(false);
     setIsSubmitting(false);
-  }
+  };
 
   // multiple_choice 문제 핸들러
   const handleCheckboxChange = (questionId: number, option_text: string) => {
-    setUserAnswers((prev) => ({
-      ...prev,
-      [questionId]: option_text,
-    }));
+    console.log("handleCheckboxChange called:", { questionId, option_text });
+    setUserAnswers((prev) => {
+      const newAnswers = {
+        ...prev,
+        [questionId]: option_text,
+      };
+      console.log("Setting userAnswers:", newAnswers);
+      return newAnswers;
+    });
   };
 
   // short_answer 문제 핸들러
@@ -509,6 +532,9 @@ export default function LessonPage() {
   };
 
   const handleNextQuiz = () => {
+    console.log("handleNextQuiz called");
+    console.log("lessonId:", lessonId, "chapterId:", chapterId);
+
     if (!lessonId || !chapterId) return;
 
     // 현재 챕터 찾기
@@ -517,6 +543,7 @@ export default function LessonPage() {
     );
     const currentChapter = chaptersWithContent[currentChapterIndex];
 
+    console.log("currentChapter:", currentChapter);
     if (!currentChapter) return;
 
     // 챕터 내 콘텐츠를 order로 정렬
@@ -536,12 +563,15 @@ export default function LessonPage() {
       (item) => item.id === Number(lessonId)
     );
 
+    console.log("chapterItems:", chapterItems);
+    console.log("currentIndex:", currentIndex);
+
     // 같은 챕터 내 다음 아이템 존재하면 이동
     if (currentIndex !== -1 && currentIndex < chapterItems.length - 1) {
       const nextItem = chapterItems[currentIndex + 1];
-      router.push(
-        `/courses/${courseId}/learn/${chapterId}?lesson=${nextItem.id}`
-      );
+      console.log("Moving to next item in same chapter:", nextItem);
+      // 퀴즈 결과 페이지에서는 강제 새로고침으로 이동 (상태 초기화를 위해)
+      window.location.href = `/courses/${courseId}/learn/${chapterId}?lesson=${nextItem.id}`;
     } else {
       // 현재 챕터가 끝났으면 다음 챕터의 첫 번째 아이템으로 이동
       const nextChapterIndex = currentChapterIndex + 1;
@@ -560,13 +590,12 @@ export default function LessonPage() {
 
         if (nextChapterItems.length > 0) {
           const firstItem = nextChapterItems[0];
-          router.push(
-            `/courses/${courseId}/learn/${nextChapter.id}?lesson=${firstItem.id}`
-          );
+          // 퀴즈 결과 페이지에서는 강제 새로고침으로 이동 (상태 초기화를 위해)
+          window.location.href = `/courses/${courseId}/learn/${nextChapter.id}?lesson=${firstItem.id}`;
         }
       } else {
         // 코스 완료 페이지로 이동
-        router.push(`/courses/${courseId}`);
+        window.location.href = `/courses/${courseId}`;
       }
     }
   };
@@ -611,7 +640,7 @@ export default function LessonPage() {
         {certificateEligibility &&
           !certificateEligibility.isAdmin &&
           certificateEligibility.reason !==
-          "This course does not support certificate issuance." && (
+            "This course does not support certificate issuance." && (
             <div className="mb-6 p-4 border rounded-lg bg-gray-50">
               <h3 className="text-lg font-semibold mb-2">Certificate</h3>
               {certificateEligibility.eligible ? (

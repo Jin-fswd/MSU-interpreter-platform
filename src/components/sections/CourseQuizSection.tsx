@@ -17,6 +17,9 @@ export default function CourseQuizSection({
     handleTextChange,
     nextQuestion,
     isSubmitting,
+    showSubmitConfirmation,
+    setSubmitConfirm,
+    cancelSubmit
 }: {
     timeLeft: number,
     currentQuestionIndex: number,
@@ -27,9 +30,45 @@ export default function CourseQuizSection({
     handleTextChange: (questionId: number, value: string) => void,
     nextQuestion: () => void,
     isSubmitting: boolean,
+    showSubmitConfirmation: boolean,
+    setSubmitConfirm: (bool: boolean) => void,
+    cancelSubmit: () => void,
 }) {
     return (
         <>
+            {showSubmitConfirmation && (
+                <div className="fixed inset-0 flex items-end md:items-center justify-center z-20 overflow-y-auto">
+                    <div
+                        className="absolute inset-0 bg-black opacity-50"
+                    //   onClick={handleClosePopup}
+                    ></div>
+                    <div className="z-30 bg-white rounded-t-lg md:rounded-lg w-full md:mx-8 max-h-[90vh] overflow-hidden relative">
+                        <div className="overflow-y-auto max-h-[calc(90vh-90px)]">
+                            <div className="w-full max-w-6xl mx-auto px-4 mb-12">
+                                <div className="flex flex-col gap-12 w-full h-full py-8 rounded-lg bg-white items-center justify-center text-black">
+                                    <h1 className="font-semibold text-xl md:text-2xl text-center">
+                                        Some questions are unanswered. Are you sure you want to submit?
+                                    </h1>
+                                    <div className="flex gap-4 mt-6 justify-center">
+                                        <button
+                                            onClick={() => setSubmitConfirm(true)}
+                                            className="px-4 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
+                                        >
+                                            Yes, submit anyway
+                                        </button>
+                                        <button
+                                            onClick={() => cancelSubmit()}
+                                            className="px-4 py-2 bg-gray-200 text-black rounded hover:bg-gray-300"
+                                        >
+                                            No, back to quiz
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
             <div className="mb-6 text-gray-600 text-sm flex justify-between items-center">
                 <div>Questions No: <b>{currentQuestionIndex + 1}/{quiz.length}</b></div>
                 <div>Time remaining: <b>{Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}</b></div>

@@ -1,10 +1,12 @@
 import { QuizWithOptions } from "@/types/QuizWOptions";
 import { Loader2Icon } from "lucide-react";
 import { Button } from "../ui/button";
+import Image from "next/image";
 
 interface Option {
   option_text: string;
   is_correct: number;
+  question_imgUrl?: string | null;
 }
 
 export default function CourseQuizSection({
@@ -131,22 +133,36 @@ export default function CourseQuizSection({
           quiz[currentQuestionIndex].options.map((opt: Option, i: number) => (
             <label
               key={i}
-              className="flex items-center gap-2 p-4 border rounded-md cursor-pointer hover:bg-gray-50"
+              className="flex flex-col gap-2 p-4 border rounded-md cursor-pointer hover:bg-gray-50"
             >
-              <input
-                type="radio"
-                name={`question-${quiz[currentQuestionIndex].id}`}
-                checked={
-                  userAnswers[quiz[currentQuestionIndex].id] === opt.option_text
-                }
-                onChange={() =>
-                  handleCheckboxChange(
-                    quiz[currentQuestionIndex].id,
+              <div className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name={`question-${quiz[currentQuestionIndex].id}`}
+                  checked={
+                    userAnswers[quiz[currentQuestionIndex].id] ===
                     opt.option_text
-                  )
-                }
-              />
-              <span className="text-black">{opt.option_text}</span>
+                  }
+                  onChange={() =>
+                    handleCheckboxChange(
+                      quiz[currentQuestionIndex].id,
+                      opt.option_text
+                    )
+                  }
+                />
+                <span className="text-black">{opt.option_text}</span>
+              </div>
+              {opt.question_imgUrl && (
+                <div className="mt-2">
+                  <Image
+                    src={opt.question_imgUrl}
+                    alt={`Option ${i + 1} image`}
+                    width={200}
+                    height={150}
+                    className="w-full max-w-[200px] h-auto object-cover rounded border"
+                  />
+                </div>
+              )}
             </label>
           ))
         ) : (

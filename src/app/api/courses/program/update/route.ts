@@ -30,6 +30,7 @@ type LessonInput = {
   title: string;
   videoUrl: string;
   duration?: number;
+  order?: number;
 };
 
 type QuizInput = {
@@ -203,7 +204,7 @@ export async function PUT(req: NextRequest) {
             .set({
               title: lesson.title,
               video_link: lesson.videoUrl,
-              order: existingLesson.order,
+              order: lesson.order ?? existingLesson.order,
             })
             .where(eq(chapterVideosTable.id, lesson.id));
         } else {
@@ -211,7 +212,8 @@ export async function PUT(req: NextRequest) {
             .filter((l: LessonInput) => typeof l.id !== "number")
             .indexOf(lesson as LessonInput);
 
-          const nextLessonOrder = existingLessons.length + newLessonIndex + 1;
+          const nextLessonOrder =
+            lesson.order ?? existingLessons.length + newLessonIndex + 1;
 
           await db.insert(chapterVideosTable).values({
             chapter_id: chapterId,

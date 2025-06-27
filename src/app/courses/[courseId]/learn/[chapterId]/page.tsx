@@ -37,7 +37,19 @@ export default function LessonPage() {
 
   // userAnswers 상태 변화 추적
   useEffect(() => {}, [userAnswers]);
-  const [quizResult, setQuizResult] = useState();
+  const [quizResult, setQuizResult] = useState<
+    | {
+        score: number;
+        passed: number;
+        details: {
+          question: string;
+          user_answer: string;
+          correct_answers: string[];
+          is_correct: boolean;
+        }[];
+      }
+    | undefined
+  >();
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [timerStarted, setTimerStarted] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -527,6 +539,14 @@ export default function LessonPage() {
   const handleNextQuiz = () => {
     if (!lessonId || !chapterId) return;
 
+    // 퀴즈 통과 여부 확인
+    if (quizResult && quizResult.passed === 0) {
+      alert(
+        "퀴즈를 통과해야 다음 챕터로 진행할 수 있습니다. 퀴즈를 다시 시도해주세요."
+      );
+      return;
+    }
+
     // 현재 챕터 찾기
     const currentChapterIndex = chaptersWithContent.findIndex(
       (ch) => ch.id === Number(chapterId)
@@ -762,7 +782,7 @@ export default function LessonPage() {
                 setTimerStarted(false);
               }}
             />
-            {!isLastQuiz && (
+            {!isLastQuiz && quizResult.passed === 1 && (
               <div className="flex justify-end mt-4">
                 <Button
                   onClick={handleNextQuiz}

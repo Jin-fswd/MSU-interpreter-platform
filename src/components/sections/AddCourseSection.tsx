@@ -809,7 +809,7 @@ export default function AddCourse({
                       <p className="text-xl font-semibold mb-3">
                         Chapter {i + 1}: {chapter.title}
                         <span className="text-sm text-gray-500 ml-2">
-                          (Pass Score: {chapter.pass_score || 0}%)
+                          (correct answers required: {chapter.pass_score || 0})
                         </span>
                       </p>
 

@@ -4,13 +4,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function CourseCardSkeleton() {
     return (
-        <div className="bg-white rounded-2xl shadow-lg overflow-hidden">
-            <div className="relative h-[198px] w-full bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6]">
+        <div className="bg-white rounded-2xl overflow-hidden border border-gray-200">
+            <div className="relative h-[162px] w-full bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6]">
                 <Skeleton className="absolute top-2 left-2 h-8 w-3/5 rounded-sm" />
                 <Skeleton className="w-full h-full" />
             </div>
 
-            <div className="p-4 space-y-4">
+            <div className="p-3 space-y-3">
                 <Skeleton className="h-4 w-4/5" />
                 <Skeleton className="h-4 w-3/4" />
 

@@ -116,7 +116,7 @@ export default function CardSection({ cards, userRole }: CardSectionProps) {
           </button>
 
           {/* 카드 컨테이너 */}
-          <div className="overflow-hidden">
+          <div className="overflow-x-hidden overflow-y-visible pb-6">
             <div
               className="flex transition-transform duration-500 ease-in-out"
               style={{ transform: `translateX(0%)` }}

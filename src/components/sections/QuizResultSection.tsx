@@ -247,3 +247,4 @@ export default function QuizResultSection({
     </div>
   );
 }
+//이건미친짓이야 빨리 나좀 내보내줘

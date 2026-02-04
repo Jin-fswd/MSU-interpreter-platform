@@ -59,9 +59,9 @@ export default function CourseCard({
 
   return (
     <Link href={`/courses/${id}`}>
-      <div className="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-2xl transition-shadow duration-400">
-        <div className="relative aspect-[4/3]">
-          <div className="absolute top-2 left-2 z-10 bg-black/60 text-white px-3 py-1 rounded-sm text-2xl font-semibold">
+      <div className="bg-white rounded-2xl overflow-hidden border border-gray-200 transition-transform duration-200 ease-out hover:scale-[1.03] hover:z-10">
+        <div className="relative aspect-[13/8]">
+          <div className="absolute top-2 left-2 z-10 bg-black/60 text-white px-3 py-1 rounded-sm text-xl font-semibold">
             {title}
           </div>
           {isNew && (
@@ -81,17 +81,17 @@ export default function CourseCard({
             />
           </div>
         </div>
-        <div className="p-4">
+        <div className="p-3">
           <p
-            className="text-[#242464] mb-6 line-clamp-2 min-h-[3.5rem]"
+            className="text-[#242464] mb-4 line-clamp-2 min-h-[3rem]"
             style={{
               display: "-webkit-box",
               WebkitLineClamp: 2,
               WebkitBoxOrient: "vertical",
               overflow: "hidden",
               textOverflow: "ellipsis",
-              minHeight: "3.5rem",
-              maxHeight: "3.5rem",
+              minHeight: "3rem",
+              maxHeight: "3rem",
             }}
           >
             {shortDescription}
@@ -144,7 +144,7 @@ export default function CourseCard({
                       handleAddToCart?.(id, title);
                     }
                   }}
-                  className="flex-1 bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors"
+                  className="flex-1 bg-[#717F64] text-white rounded-lg px-6 py-2.5 font-semibold hover:bg-[#5F6A52] transition-colors"
                 >
                   {buttonText}
                 </button>

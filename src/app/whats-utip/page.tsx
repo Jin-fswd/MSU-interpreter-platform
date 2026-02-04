@@ -3,13 +3,13 @@ import { FaGraduationCap, FaUsers, FaHandshake } from "react-icons/fa";
 
 export default function AboutPage() {
   return (
-    <div className="mb-16 bg-gradient-to-b from-[#f7fafc] to-white min-h-screen">
+    <div className="mb-16 pt-10 bg-gradient-to-b from-[#f7fafc] to-white min-h-screen">
       <div className="flex flex-col items-center justify-center mb-12">
         <h1 className="text-5xl md:text-6xl font-extrabold text-[#7a8468] drop-shadow-sm tracking-tight mb-4">
-          What&apos;s UTIP?
+          What&apos;s MSU?
         </h1>
         <p className="text-lg text-gray-600 max-w-2xl text-center mt-2">
-          Welcome to UTIP, the global community for language professionals.
+          Welcome to MSU, the global community for language professionals.
         </p>
       </div>
       <div className="flex flex-col md:flex-row items-stretch justify-center gap-10 px-6 md:px-12 lg:px-24 max-w-6xl mx-auto">
@@ -42,7 +42,7 @@ export default function AboutPage() {
           <h3 className="text-xl font-bold mb-2 text-[#666F5B]">Our Mission</h3>
           <p className="text-gray-700">
             <span className="font-semibold text-[#7a8468]">
-              UTIP (Ubiquitous Translating and Interpreting Professionals)
+              MSU (Mason School of Interpreting and Translating)
             </span>{" "}
             is dedicated to breaking down language barriers worldwide. We focus
             on education, community building, and connecting language service
@@ -82,7 +82,7 @@ export default function AboutPage() {
             Our Vision
           </span>
           <p className="max-w-2xl">
-            At UTIP, we are committed to breaking down language barriers and
+            At MSU, we are committed to breaking down language barriers and
             creating a world where language services are truly ubiquitous.
             Through education, community, and connection, we believe we can make
             this vision a reality.

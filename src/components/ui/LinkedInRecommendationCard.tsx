@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import { LinkedinRecommendation } from "@/db/schema";
 
@@ -10,17 +11,34 @@ interface LinkedInRecommendationCardProps {
 export default function LinkedInRecommendationCard({
   recommendation,
 }: LinkedInRecommendationCardProps) {
+  const [imageFailed, setImageFailed] = useState(false);
+
+  const initial = useMemo(() => {
+    const name = recommendation.recommender_name?.trim();
+    return name ? name[0]!.toUpperCase() : "U";
+  }, [recommendation.recommender_name]);
+
   return (
     <div className="flex flex-col items-center text-center bg-white rounded-lg p-6 shadow-lg hover:shadow-xl transition-shadow duration-300">
       {/* 프로필 이미지 */}
       <div className="w-16 h-16 rounded-full overflow-hidden mb-4 border-2 border-[#E0E0FF]">
-        <Image
-          src={recommendation.profile_image_url}
-          alt={`${recommendation.recommender_name} profile`}
-          width={64}
-          height={64}
-          className="w-full h-full object-cover"
-        />
+        {imageFailed || !recommendation.profile_image_url ? (
+          <div className="w-full h-full flex items-center justify-center bg-[#FAFAFF] text-[#171740] font-semibold">
+            {initial}
+          </div>
+        ) : (
+          <Image
+            src={recommendation.profile_image_url}
+            alt={`${recommendation.recommender_name} profile`}
+            width={64}
+            height={64}
+            sizes="64px"
+            unoptimized
+            referrerPolicy="no-referrer"
+            onError={() => setImageFailed(true)}
+            className="w-full h-full object-cover"
+          />
+        )}
       </div>
 
       {/* 추천자 이름 */}

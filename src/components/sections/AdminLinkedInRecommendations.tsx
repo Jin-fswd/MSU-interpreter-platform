@@ -517,6 +517,13 @@ export default function AdminLinkedInRecommendations() {
                         alt={rec.recommender_name}
                         width={64}
                         height={64}
+                        sizes="64px"
+                        unoptimized
+                        referrerPolicy="no-referrer"
+                        onError={(e) => {
+                          const img = e.currentTarget as HTMLImageElement;
+                          img.src = "/images/placeholders/avatar.svg";
+                        }}
                         className="w-full h-full object-cover"
                       />
                     </div>

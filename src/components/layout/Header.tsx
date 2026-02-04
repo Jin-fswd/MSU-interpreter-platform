@@ -105,8 +105,8 @@ export default function Header() {
           <div className="flex items-center lg:static absolute left-1/2 -translate-x-1/2">
             <Link href="/">
               <Image
-                src="/images/logo/f_3.png"
-                alt="UTIP logo"
+                src="/images/logo/logo3.png"
+                alt="MSU logo"
                 width={75}
                 height={75}
               />
@@ -117,7 +117,7 @@ export default function Header() {
             <ul className="flex gap-6 text-[15px] text-[#3a3a5a] font-medium">
               <li>
                 <Link href="/whats-utip" className="hover:text-[#6b7280]">
-                  What&apos;s UTIP
+                  What&apos;s MSU
                 </Link>
               </li>
               <li>

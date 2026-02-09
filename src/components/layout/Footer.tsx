@@ -11,7 +11,7 @@ export default function Footer() {
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           <div className="flex flex-col gap-4">
-            <h2 className="text-2xl font-bold mb-2">UTIP</h2>
+            <h2 className="text-2xl font-bold mb-2">MSU</h2>
             <div className="flex flex-wrap gap-4">
               <Link
                 href="#"
@@ -117,7 +117,7 @@ export default function Footer() {
             >
               <li>
                 <Link href="/whats-utip" className="hover:underline">
-                  What&apos;s UTIP?
+                  What&apos;s MSU?
                 </Link>
               </li>
               <li>

@@ -1,11 +1,21 @@
 import { Input } from "@/components/ui/input";
-import Image from "next/image";
 import React, { useCallback, useEffect, useState } from "react";
 
 interface ImageUploadProps {
-    fileUrl: string | File | null;
+    fileUrl: string | File | null | undefined;
     onImageSelect?: (file: File | null) => void;
     error?: string;
+}
+
+function normalizePreviewUrl(src: string) {
+    const value = (src ?? "").trim();
+    if (!value) return null;
+    if (value === "undefined" || value === "null") return null;
+    if (value.startsWith("storage.googleapis.com/")) return `https://${value}`;
+    if (value.startsWith("blob:") || value.startsWith("data:")) return value;
+    if (value.startsWith("http://") || value.startsWith("https://")) return value;
+    if (value.startsWith("/")) return value;
+    return null;
 }
 
 export default function ImageUpload({
@@ -22,7 +32,7 @@ export default function ImageUpload({
             setPreviewUrl(url);
             return () => URL.revokeObjectURL(url);
         } else {
-            setPreviewUrl(fileUrl);
+            setPreviewUrl(typeof fileUrl === "string" ? normalizePreviewUrl(fileUrl) : null);
         }
     }, [fileUrl]);
 
@@ -40,18 +50,26 @@ export default function ImageUpload({
             }
 
             if (file.size > 4 * 1024 * 1024) {
-                setInternalError("Image must be less than 5MB");
+                setInternalError("Image must be less than 4MB");
                 return;
             }
 
             setInternalError("");
+            // cleanup previous object URL if we created one
+            if (previewUrl?.startsWith("blob:")) {
+                try {
+                    URL.revokeObjectURL(previewUrl);
+                } catch {
+                    // ignore
+                }
+            }
             const newPreviewUrl = URL.createObjectURL(file);
             setPreviewUrl(newPreviewUrl);
             onImageSelect?.(file);
 
             return () => URL.revokeObjectURL(newPreviewUrl);
         },
-        [onImageSelect]
+        [onImageSelect, previewUrl]
     );
 
     const handleDrag = useCallback((e: React.DragEvent) => {
@@ -107,8 +125,8 @@ export default function ImageUpload({
             >
                 {previewUrl ? (
                     <>
-                        <Image
-                            fill
+                        {/* Preview doesn't need optimization; use <img> to avoid next/image URL parsing errors */}
+                        <img
                             src={previewUrl}
                             alt="Preview"
                             className="w-full h-48 object-cover rounded-lg border"

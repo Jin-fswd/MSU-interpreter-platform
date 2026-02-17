@@ -13,13 +13,26 @@ interface CardProps {
   title: string;
   shortDescription: string;
   buttonText: string;
-  imageSrc: string;
+  imageSrc?: string | null;
   id: number;
   price?: number;
   isPurchased?: boolean;
   isNew?: boolean;
   userRole: string;
   handleAddToCart?: (id: number, title: string) => void;
+}
+
+function normalizeImageSrc(src?: string | null) {
+  const fallback = "/images/placeholders/course.svg";
+  const value = (src ?? "").trim();
+
+  if (!value) return fallback;
+  if (value.startsWith("blob:")) return fallback; // Next/Image can't render blob URLs safely
+  if (value.startsWith("storage.googleapis.com/")) return `https://${value}`;
+  if (value.startsWith("http://") || value.startsWith("https://")) return value;
+  if (value.startsWith("/")) return value;
+
+  return fallback;
 }
 
 export default function CourseCard({
@@ -36,6 +49,7 @@ export default function CourseCard({
 }: CardProps) {
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const safeImageSrc = normalizeImageSrc(imageSrc);
 
   useEffect(() => {
     console.log(userRole);
@@ -74,7 +88,7 @@ export default function CourseCard({
 
           <div className="w-full h-full bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6] rounded-xl">
             <Image
-              src={imageSrc}
+              src={safeImageSrc}
               alt={title}
               fill
               className="object-contain rounded-xl"

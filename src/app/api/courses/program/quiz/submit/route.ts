@@ -83,7 +83,25 @@ export async function POST(req: Request) {
         (opt) => opt.question_id === q.id
       );
 
-      if (!userAnswer || correctOpts.length === 0) continue;
+      if (!userAnswer || correctOpts.length === 0) {
+        // Unanswered (or no correct option configured) counts as incorrect
+        await db.insert(userAnswersTable).values({
+          progress_id: userProgress[0].id,
+          question_id: q.id,
+          user_answer: typeof userAnswer === "string" ? userAnswer : "",
+          is_correct: 0,
+        });
+
+        details.push({
+          question: q.question_text,
+          user_answer: typeof userAnswer === "string" ? userAnswer : "",
+          correct_answers: correctOpts.map((opt) =>
+            opt.option_text?.trim().toLowerCase()
+          ),
+          is_correct: 0,
+        });
+        continue;
+      }
 
       const correctAnswers = correctOpts.map((opt) =>
         opt.option_text?.trim().toLowerCase()
@@ -111,7 +129,11 @@ export async function POST(req: Request) {
       });
     }
 
-    const passed = correctCount >= chapter[0].pass_score ? 1 : 0;
+    // pass_score is configured as a percentage in the admin UI (e.g. 60%)
+    const totalQuestions = questions.length;
+    const percentage =
+      totalQuestions === 0 ? 0 : (correctCount / totalQuestions) * 100;
+    const passed = percentage >= chapter[0].pass_score ? 1 : 0;
 
     await db
       .update(userProgressTable)
@@ -124,6 +146,9 @@ export async function POST(req: Request) {
     return new Response(
       JSON.stringify({
         score: correctCount,
+        total: totalQuestions,
+        percentage: Math.round(percentage),
+        passScore: chapter[0].pass_score,
         passed,
         details,
       }),

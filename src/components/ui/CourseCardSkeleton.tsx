@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function CourseCardSkeleton() {
     return (
         <div className="bg-white rounded-2xl overflow-hidden border border-gray-200">
-            <div className="relative h-[162px] w-full bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6]">
+            <div className="relative aspect-video w-full bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6]">
                 <Skeleton className="absolute top-2 left-2 h-8 w-3/5 rounded-sm" />
                 <Skeleton className="w-full h-full" />
             </div>

@@ -74,7 +74,7 @@ export default function CourseCard({
   return (
     <Link href={`/courses/${id}`}>
       <div className="bg-white rounded-2xl overflow-hidden border border-gray-200 transition-transform duration-200 ease-out hover:scale-[1.03] hover:z-10">
-        <div className="relative aspect-[13/8]">
+        <div className="relative aspect-video">
           <div className="absolute top-2 left-2 z-10 bg-black/60 text-white px-3 py-1 rounded-sm text-xl font-semibold">
             {title}
           </div>
@@ -91,7 +91,7 @@ export default function CourseCard({
               src={safeImageSrc}
               alt={title}
               fill
-              className="object-contain rounded-xl"
+              className="object-cover object-center rounded-xl"
             />
           </div>
         </div>

@@ -57,7 +57,7 @@ export default function InstructorsPage() {
           <h1 className="text-5xl font-semibold text-black">
             Mason Min-Soo Uim,
             <br />
-            <p className="font-normal">CMI-Korean, CoreCHI™</p>
+            <p className="font-normal">CMI-Korean, CoreCHI-Performance™</p>
           </h1>
           <p className="text-lg my-6">
             Are your interpreters &quot;properly&quot; trained?

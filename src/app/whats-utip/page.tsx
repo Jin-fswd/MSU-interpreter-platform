@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { FaGraduationCap, FaUsers, FaHandshake } from "react-icons/fa";
 
 export default function AboutPage() {
@@ -9,29 +8,19 @@ export default function AboutPage() {
           What&apos;s MSU?
         </h1>
         <p className="text-lg text-gray-600 max-w-2xl text-center mt-2">
-          Welcome to MSU, the global community for language professionals.
+          Welcome to MSU INSTITUDE, the global community for language professionals.
         </p>
       </div>
-      <div className="flex flex-col md:flex-row items-stretch justify-center gap-10 px-6 md:px-12 lg:px-24 max-w-6xl mx-auto">
-        <div className="flex-1 flex justify-center items-center bg-white shadow-xl rounded-2xl overflow-hidden min-h-[180px]">
-          <Image
-            src="/images/banner/banner1.png"
-            alt="UTIP banner"
-            width={420}
-            height={420}
-            className="w-full h-full object-contain"
-            style={{ objectFit: "contain" }}
-            priority
-          />
-        </div>
-        <div className="flex-1 bg-white/80 rounded-2xl shadow-lg p-8 md:p-10 text-center md:text-left flex flex-col justify-center">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#666F5B] mb-2">
-            Where <span className="text-[#7a8468]">Language</span> Meets{" "}
-            <span className="text-[#7a8468]">Purpose</span>
+      <div className="px-6 md:px-12 lg:px-24 max-w-6xl mx-auto">
+        <div className="w-full bg-gradient-to-br from-[#7a8468] to-[#93A186] rounded-2xl shadow-xl p-12 md:p-16 text-center flex flex-col items-center justify-center gap-4">
+          <h2 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight drop-shadow">
+            Where <span className="text-[#dde8d4]">Language</span> Meets{" "}
+            <span className="text-[#dde8d4]">Purpose</span>
           </h2>
-          <p className="text-base md:text-lg text-gray-700 mt-2">
+          <p className="text-lg md:text-xl text-white/90 max-w-2xl mt-2 leading-relaxed">
             We empower language professionals and build a global community
-            together.
+            together — connecting translators, interpreters, and learners
+            around the world.
           </p>
         </div>
       </div>
@@ -42,7 +31,7 @@ export default function AboutPage() {
           <h3 className="text-xl font-bold mb-2 text-[#666F5B]">Our Mission</h3>
           <p className="text-gray-700">
             <span className="font-semibold text-[#7a8468]">
-              MSU (Mason School of Interpreting and Translating)
+            MSU INSTITUDE 
             </span>{" "}
             is dedicated to breaking down language barriers worldwide. We focus
             on education, community building, and connecting language service
@@ -82,7 +71,7 @@ export default function AboutPage() {
             Our Vision
           </span>
           <p className="max-w-2xl">
-            At MSU, we are committed to breaking down language barriers and
+            At MSU INSTITUDE, we are committed to breaking down language barriers and
             creating a world where language services are truly ubiquitous.
             Through education, community, and connection, we believe we can make
             this vision a reality.

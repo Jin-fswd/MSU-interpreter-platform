@@ -34,16 +34,50 @@ const testimonials = [
 
 export default function AboutUsPage() {
   return (
-    <div className="mb-16 bg-gradient-to-b from-[#f7fafc] to-white min-h-screen">
+    <div className="bg-gradient-to-b from-[#f7fafc] to-white min-h-screen">
 
       {/* ── Hero Banner ── */}
       <div className="flex flex-col items-center justify-center pt-16 pb-10 px-6">
         <h1 className="text-5xl md:text-6xl font-extrabold text-[#7a8468] drop-shadow-sm tracking-tight mb-4">
           About Us
         </h1>
-        <p className="text-lg text-gray-600 max-w-2xl text-center mt-2">
-          Welcome to MSU INSTITUTE, the global community for language professionals.
-        </p>
+      </div>
+
+      {/* ── What's MSU Institute ── */}
+      <div className="flex items-center gap-4 px-6 md:px-12 lg:px-24 max-w-6xl mx-auto mb-4">
+        <div className="flex-1 h-px bg-gray-200" />
+        <span className="text-2xl font-bold text-[#666F5B] whitespace-nowrap">What&apos;s MSU Institute</span>
+        <div className="flex-1 h-px bg-gray-200" />
+      </div>
+
+      {/* ── Mission Banner ── */}
+      <div className="px-6 md:px-12 lg:px-24 max-w-6xl mx-auto mt-8">
+        <div className="w-full bg-gradient-to-br from-[#7a8468] to-[#93A186] rounded-2xl shadow-xl p-12 md:p-16 text-center flex flex-col items-center justify-center gap-4">
+          <h2 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight drop-shadow">
+            Where <span className="text-[#dde8d4]">Language</span> Meets{" "}
+            <span className="text-[#dde8d4]">Purpose</span>
+          </h2>
+          <p className="text-lg md:text-xl text-white/90 max-w-2xl mt-2 leading-relaxed">
+            We empower language professionals and build a global community
+            together — connecting translators, interpreters, and learners
+            around the world.
+          </p>
+        </div>
+      </div>
+
+      {/* ── Vision ── */}
+      <div className="w-full px-6 md:px-12 lg:px-24 max-w-6xl mx-auto mt-16 mb-16">
+        <div className="bg-[#f7fafc] rounded-2xl shadow py-10 text-lg leading-relaxed text-gray-800 text-center flex flex-col items-center">
+          <span className="inline-block bg-[#7a8468] text-white px-4 py-2 rounded-full font-semibold mb-4">
+            Our Vision
+          </span>
+          <p className="max-w-2xl">
+            At MSU INSTITUTE, we are committed to breaking down language barriers and
+            creating a world where language services are truly ubiquitous.
+            Through education, community, and connection, we believe we can make
+            this vision a reality.
+          </p>
+        </div>
       </div>
 
       {/* ── Instructor Profile ── */}
@@ -111,7 +145,7 @@ export default function AboutUsPage() {
               href="/courses"
               className="px-6 py-4 rounded-full text-base md:text-lg font-semibold bg-[#717F64] hover:bg-[#5f6d54] text-white shadow-lg text-center transition-colors"
             >
-              Get the Course
+              Courses
             </Link>
             <Link
               href="https://www.linkedin.com/in/mason-min-soo-uim-00084777/"
@@ -208,7 +242,7 @@ export default function AboutUsPage() {
         subtitle="See what interpreters who learned from Mason say about learning at MSU Institute"
       />
 
-      {/* ── Testimonials ── */}
+      {/* ── Professional Recommendations Carousel ── */}
       <section id="testimonial">
         <TestimonialCarousel
           testimonials={testimonials}
@@ -217,45 +251,8 @@ export default function AboutUsPage() {
         />
       </section>
 
-      {/* ── Divider ── */}
-      <div className="flex items-center gap-4 px-6 md:px-12 lg:px-24 max-w-6xl mx-auto mt-20 mb-4">
-        <div className="flex-1 h-px bg-gray-200" />
-        <span className="text-2xl font-bold text-[#666F5B] whitespace-nowrap">What&apos;s MSU?</span>
-        <div className="flex-1 h-px bg-gray-200" />
-      </div>
-
-      {/* ── Mission Banner ── */}
-      <div className="px-6 md:px-12 lg:px-24 max-w-6xl mx-auto mt-8">
-        <div className="w-full bg-gradient-to-br from-[#7a8468] to-[#93A186] rounded-2xl shadow-xl p-12 md:p-16 text-center flex flex-col items-center justify-center gap-4">
-          <h2 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight drop-shadow">
-            Where <span className="text-[#dde8d4]">Language</span> Meets{" "}
-            <span className="text-[#dde8d4]">Purpose</span>
-          </h2>
-          <p className="text-lg md:text-xl text-white/90 max-w-2xl mt-2 leading-relaxed">
-            We empower language professionals and build a global community
-            together — connecting translators, interpreters, and learners
-            around the world.
-          </p>
-        </div>
-      </div>
-
-      {/* ── Vision ── */}
-      <div className="w-full px-6 md:px-12 lg:px-24 max-w-6xl mx-auto mt-16">
-        <div className="bg-[#f7fafc] rounded-2xl shadow py-10 text-lg leading-relaxed text-gray-800 text-center flex flex-col items-center">
-          <span className="inline-block bg-[#7a8468] text-white px-4 py-2 rounded-full font-semibold mb-4">
-            Our Vision
-          </span>
-          <p className="max-w-2xl">
-            At MSU INSTITUTE, we are committed to breaking down language barriers and
-            creating a world where language services are truly ubiquitous.
-            Through education, community, and connection, we believe we can make
-            this vision a reality.
-          </p>
-        </div>
-      </div>
-
       {/* ── CTA Banner ── */}
-      <section className="bg-[#717F64] my-12 py-20 px-6 md:px-24 relative overflow-hidden text-white">
+      <section className="bg-[#717F64] mt-12 py-20 px-6 md:px-24 relative overflow-hidden text-white">
         <div className="absolute top-[-150px] left-[-150px] w-[500px] h-[500px] rounded-full border-2 border-white/30" />
         <div className="absolute bottom-[-150px] right-[-150px] w-[500px] h-[500px] rounded-full border-2 border-white/30" />
         <div

@@ -5,7 +5,6 @@ import HeroSection from "@/components/sections/HeroSection";
 import CardSection from "@/components/sections/CardSection";
 import CardSectionSkeleton from "@/components/sections/CardSectionSkeleton";
 import VideoSectionWrapper from "@/components/sections/VideoSectionWrapper";
-import LinkedInRecommendationsSection from "@/components/sections/LinkedInRecommendationsSection";
 import Link from "next/link";
 import AOS from "aos";
 import Image from "next/image";
@@ -128,15 +127,6 @@ export default function Home() {
         />
       </div>
 
-      {/* LinkedIn 추천 섹션 */}
-      <div
-        data-aos="fade-up"
-        data-aos-duration="800"
-        data-aos-delay="100"
-        className="bg-white"
-      >
-        <LinkedInRecommendationsSection />
-      </div>
     </div>
   );
 }

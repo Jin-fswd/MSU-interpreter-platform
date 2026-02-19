@@ -12,6 +12,8 @@ interface TestimonialData {
 
 interface CarouselProps {
   testimonials: TestimonialData[];
+  title?: string;
+  subtitle?: string;
 }
 
 function useIsMobile() {
@@ -26,7 +28,7 @@ function useIsMobile() {
   return isMobile;
 }
 
-export default function TestimonialCarousel({ testimonials }: CarouselProps) {
+export default function TestimonialCarousel({ testimonials, title, subtitle }: CarouselProps) {
   const isMobile = useIsMobile();
   const itemsPerSlide = isMobile ? 1 : 3;
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -61,10 +63,10 @@ export default function TestimonialCarousel({ testimonials }: CarouselProps) {
       <div className="container mx-auto px-4">
         <div className="text-center mb-12">
           <h2 className="text-3xl text-black md:text-4xl font-bold text-center mb-4">
-            Testimonial for Mason&apos;s interpreting
+            {title ?? "Testimonial for Mason\u2019s interpreting"}
           </h2>
           <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-            Trusted by professionals in healthcare, technology, and more.
+            {subtitle ?? "Trusted by professionals in healthcare, technology, and more."}
           </p>
         </div>
 

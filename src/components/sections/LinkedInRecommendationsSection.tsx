@@ -3,8 +3,15 @@
 import { useLinkedInRecommendations } from "@/hooks/useLinkedInRecommendations";
 import LinkedInRecommendationCard from "@/components/ui/LinkedInRecommendationCard";
 
-export default function LinkedInRecommendationsSection() {
+interface Props {
+  title?: string;
+  subtitle?: string;
+}
+
+export default function LinkedInRecommendationsSection({ title, subtitle }: Props = {}) {
   const { recommendations, loading, error } = useLinkedInRecommendations();
+  const displayTitle = title ?? "Professional Recommendations";
+  const displaySubtitle = subtitle ?? "See what industry professionals and clients say about working with MSU\u2019s team.";
 
   if (loading) {
     return (
@@ -12,11 +19,10 @@ export default function LinkedInRecommendationsSection() {
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold text-[#171740] mb-4">
-              Professional Recommendations
+              {displayTitle}
             </h2>
             <p className="text-[#242464] max-w-2xl mx-auto">
-              See what industry professionals and clients say about working with
-              MSU&apos;s team.
+              {displaySubtitle}
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -43,7 +49,7 @@ export default function LinkedInRecommendationsSection() {
         <div className="container mx-auto px-4">
           <div className="text-center">
             <h2 className="text-3xl font-bold text-[#171740] mb-4">
-              Professional Recommendations
+              {displayTitle}
             </h2>
             <p className="text-red-500">{error}</p>
           </div>
@@ -58,7 +64,7 @@ export default function LinkedInRecommendationsSection() {
         <div className="container mx-auto px-4">
           <div className="text-center">
             <h2 className="text-3xl font-bold text-[#171740] mb-4">
-              Professional Recommendations
+              {displayTitle}
             </h2>
             <p className="text-[#242464]">
               No recommendations available at the moment.
@@ -75,11 +81,10 @@ export default function LinkedInRecommendationsSection() {
         {/* 섹션 헤더 */}
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-[#171740] mb-4">
-            Professional Recommendations
+            {displayTitle}
           </h2>
           <p className="text-lg text-gray-600 mb-12 max-w-3xl mx-auto">
-            See what industry professionals and clients say about working with
-            MSU INSTITUDE&apos;s team
+            {displaySubtitle}
           </p>
         </div>
 

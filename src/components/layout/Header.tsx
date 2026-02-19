@@ -116,13 +116,8 @@ export default function Header() {
           <nav className="hidden lg:flex ml-8">
             <ul className="flex gap-6 text-[15px] text-[#3a3a5a] font-medium">
               <li>
-                <Link href="/whats-utip" className="hover:text-[#6b7280]">
-                  What&apos;s MSU
-                </Link>
-              </li>
-              <li>
-                <Link href="/instructors" className="hover:text-[#6b7280]">
-                  Instructors
+                <Link href="/about-us" className="hover:text-[#6b7280]">
+                  About Us
                 </Link>
               </li>
               <li>
@@ -223,18 +218,10 @@ export default function Header() {
             <ul className="flex flex-col gap-4 text-[15px] text-[#3a3a5a] font-medium mb-4">
               <li>
                 <Link
-                  href="/whats-utip"
+                  href="/about-us"
                   className="hover:text-[#6b7280] block py-2"
                 >
-                  What&apos;s MSU INSTITUDE
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/instructors"
-                  className="hover:text-[#6b7280] block py-2"
-                >
-                  Instructors
+                  About Us
                 </Link>
               </li>
               <li>

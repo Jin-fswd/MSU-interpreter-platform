@@ -41,7 +41,7 @@ export default function HeroSection({
           <p className="text-xl md:text-2xl text-[#242464]">{description}</p>
           <div className="flex flex-wrap gap-4 mt-4">
             <Link
-              href="/whats-utip"
+              href="/about-us"
               className="bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors"
             >
               {primaryBtnText}

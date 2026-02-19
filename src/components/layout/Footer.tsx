@@ -116,13 +116,8 @@ export default function Footer() {
               } mt-2 md:text-right`}
             >
               <li>
-                <Link href="/whats-utip" className="hover:underline">
-                  What&apos;s MSU?
-                </Link>
-              </li>
-              <li>
-                <Link href="/instructors" className="hover:underline">
-                  Instructors
+                <Link href="/about-us" className="hover:underline">
+                  About Us
                 </Link>
               </li>
               <li>

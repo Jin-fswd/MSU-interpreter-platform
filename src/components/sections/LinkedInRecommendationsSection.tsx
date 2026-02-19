@@ -16,7 +16,7 @@ export default function LinkedInRecommendationsSection() {
             </h2>
             <p className="text-[#242464] max-w-2xl mx-auto">
               See what industry professionals and clients say about working with
-              UTIP&apos;s team.
+              MSU&apos;s team.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -79,7 +79,7 @@ export default function LinkedInRecommendationsSection() {
           </h2>
           <p className="text-lg text-gray-600 mb-12 max-w-3xl mx-auto">
             See what industry professionals and clients say about working with
-            UTIP&apos;s team
+            MSU INSTITUDE&apos;s team
           </p>
         </div>
 

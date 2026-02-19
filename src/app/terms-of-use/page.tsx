@@ -192,7 +192,7 @@ export default function TermsOfUsePage() {
           <h2 className="text-2xl font-semibold mb-4">Contact Information</h2>
           <p className="text-gray-700 leading-relaxed mb-4">
             If you have any questions about this Agreement or the Service,
-            please contact us at info@utip.ca.
+            please contact us at info@msu.institute.
           </p>
         </section>
       </div>

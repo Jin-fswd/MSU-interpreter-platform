@@ -226,7 +226,7 @@ export default function Header() {
                   href="/whats-utip"
                   className="hover:text-[#6b7280] block py-2"
                 >
-                  What&apos;s UTIP
+                  What&apos;s MSU INSTITUDE
                 </Link>
               </li>
               <li>

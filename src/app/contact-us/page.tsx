@@ -108,7 +108,7 @@ export default function ContactPage() {
         <div className="flex flex-col justify-center items-center my-12">
           <h1 className="text-5xl font-semibold">Contact Us</h1>
           <span className="text-center my-6">
-            Do you have any questions? Send an email to info@utip.ca or fill out
+            Do you have any questions? Send an email to info@msu.institute or fill out
             a form below!
           </span>
         </div>
@@ -123,7 +123,7 @@ export default function ContactPage() {
                 <div className="space-y-6 mt-12">
                   <div className="flex items-center">
                     <HiOutlineMail className="mr-4" size={20} />
-                    <span>info@utip.ca</span>
+                    <span>info@msu.institute</span>
                   </div>
                 </div>
               </div>

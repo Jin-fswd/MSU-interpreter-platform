@@ -13,9 +13,8 @@ export default function TermsOfUsePage() {
           <h2 className="text-2xl font-semibold mb-4">1. Introduction</h2>
           <p className="text-gray-700 leading-relaxed mb-4">
             These Terms of Use (&quot;Agreement&quot;) govern your use of the
-            Ubiquitous Translating and Interpreting Professionals website
-            (&quot;Service&quot;) provided by Ubiquitous Translating and
-            Interpreting Professionals (&quot;Company,&quot; &quot;we,&quot;
+            MSU Institute website
+            (&quot;Service&quot;) provided by MSU Institute (&quot;Company,&quot; &quot;we,&quot;
             &quot;us,&quot; or &quot;our&quot;). By accessing or using the
             Service, you agree to be bound by this Agreement. If you disagree
             with any part of this Agreement, do not access or use the Service.

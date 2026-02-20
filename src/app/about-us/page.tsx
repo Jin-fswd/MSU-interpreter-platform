@@ -239,7 +239,7 @@ export default function AboutUsPage() {
       {/* ── Student Testimonials ── */}
       <LinkedInRecommendationsSection
         title="Student Testimonials"
-        subtitle="See what interpreters who learned from Mason say about learning at MSU Institute"
+        subtitle="Here are some anonymous feedback received by Mason's previous trainee interpreters!"
       />
 
       {/* ── Professional Recommendations Carousel ── */}
@@ -247,7 +247,7 @@ export default function AboutUsPage() {
         <TestimonialCarousel
           testimonials={testimonials}
           title="Professional Recommendations from Mason's past clients"
-          subtitle="Trusted by professionals in healthcare, technology, and more."
+          subtitle="Here are some professional recommendations for Mason's interpretation service from his past clients!"
         />
       </section>
 

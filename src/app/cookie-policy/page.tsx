@@ -201,9 +201,9 @@ export default function CookiePolicyPage() {
           </p>
           <div className="bg-gray-50 p-4 rounded-lg">
             <p className="text-gray-700">
-              Email: info@utip.ca
+              Email: info@msu.institute
               <br />
-              Website: utip.ca
+              Website: msu.institute
               <br />
               <br />
               We will respond to your inquiry within 30 days.

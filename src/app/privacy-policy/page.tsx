@@ -11,9 +11,9 @@ export default function PrivacyPolicyPage() {
       <div className="prose prose-lg max-w-none">
         <section className="mb-8">
           <p className="text-gray-700 leading-relaxed mb-4">
-            Ubiquitous Translating and Interpreting Professionals
+            MSU Institute
             (&quot;us&quot;, &quot;we&quot;, or &quot;our&quot;) operates the
-            https://www.utip.ca website (the &quot;Service&quot;).
+            https://www.msu.institute website (the &quot;Service&quot;).
           </p>
           <p className="text-gray-700 leading-relaxed mb-4">
             This page informs you of our policies regarding the collection, use,
@@ -23,7 +23,7 @@ export default function PrivacyPolicyPage() {
             the collection and use of information in accordance with this
             policy. Unless otherwise defined in this Privacy Policy, terms used
             in this Privacy Policy have the same meanings as in our Terms and
-            Conditions, accessible from https://www.utip.ca.
+            Conditions, accessible from https://www.msu.institute.
           </p>
         </section>
 
@@ -111,7 +111,7 @@ export default function PrivacyPolicyPage() {
         <section className="mb-8">
           <h2 className="text-2xl font-semibold mb-4">Use of Data</h2>
           <p className="text-gray-700 leading-relaxed mb-4">
-            Ubiquitous Translating and Interpreting Professionals uses the
+            MSU Institute uses the
             collected data for various purposes:
           </p>
           <ul className="list-disc list-inside text-gray-700 mb-4 ml-4">
@@ -145,7 +145,7 @@ export default function PrivacyPolicyPage() {
             agreement to that transfer.
           </p>
           <p className="text-gray-700 leading-relaxed mb-4">
-            Ubiquitous Translating and Interpreting Professionals will take all
+            MSU Institute will take all
             steps reasonably necessary to ensure that your data is treated
             securely and in accordance with this Privacy Policy and no transfer
             of your Personal Data will take place to an organization or a
@@ -159,15 +159,14 @@ export default function PrivacyPolicyPage() {
           <div className="mb-6">
             <h3 className="text-xl font-semibold mb-3">Legal Requirements</h3>
             <p className="text-gray-700 leading-relaxed mb-4">
-              Ubiquitous Translating and Interpreting Professionals may disclose
+              MSU Institute may disclose
               your Personal Data in the good faith belief that such action is
               necessary to:
             </p>
             <ul className="list-disc list-inside text-gray-700 mb-4 ml-4">
               <li>To comply with a legal obligation</li>
               <li>
-                To protect and defend the rights or property of Ubiquitous
-                Translating and Interpreting Professionals
+                To protect and defend the rights or property of MSU Institute
               </li>
               <li>
                 To prevent or investigate possible wrongdoing in connection with
@@ -261,8 +260,8 @@ export default function PrivacyPolicyPage() {
             us:
           </p>
           <ul className="list-disc list-inside text-gray-700 mb-4 ml-4">
-            <li>By email: info@utip.ca</li>
-            <li>By visiting this page on our website: https://www.utip.ca</li>
+            <li>By email: info@msu.institute</li>
+            <li>By visiting this page on our website: https://www.msu.institute</li>
           </ul>
         </section>
       </div>

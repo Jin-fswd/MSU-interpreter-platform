@@ -57,7 +57,7 @@ export default function Home() {
       <div data-aos="fade-up" data-aos-duration="800" className="bg-white">
         <HeroSection
           title="BECOME AN INTERPRETER WITH MSU INSTITUTE"
-          description="Hello, this is Mason, the interpreter!You want to become an interpreter, but not sure where to start? Let me help!"
+          description="Hello, this is Mason, the interpreter! You want to become an interpreter, but not sure where to start? Let me help!"
           primaryBtnText="What's MSU Institute?"
           secondaryBtnText="Explore Courses"
           videoUrl="https://www.youtube.com/watch?v=KE6sx-iILjo&amp;ab_channel=Mason%2CtheInterpreter%ED%86%B5%EC%97%AD%EC%82%AC%EB%A9%94%EC%9D%B4%EC%8A%A8"

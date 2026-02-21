@@ -641,7 +641,7 @@ export default function AddCourse({
               </div>
               <p className="text-sm text-gray-600">
                 Check this box to allow learners to receive a certificate after
-                completing all videos.
+                completing all course items.
               </p>
             </div>
           </div>

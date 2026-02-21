@@ -240,8 +240,8 @@ export default function CourseDetailPage() {
                     Certificate Available
                   </h4>
                   <p className="text-sm text-green-700">
-                    You will receive a certificate upon completing all videos in
-                    this course.
+                    You will receive a certificate upon completing all course
+                    items in this course.
                   </p>
                   <button
                     className="mt-2 text-sm text-green-600 hover:text-green-800 underline"

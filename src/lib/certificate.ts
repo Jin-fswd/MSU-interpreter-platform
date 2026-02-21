@@ -5,6 +5,7 @@ import {
   userCertificatesTable,
   userProgressTable,
   chapterVideosTable,
+  quizzesTable,
   courseChapterTable,
   usersTable,
   rolesTable,
@@ -101,7 +102,7 @@ export async function checkCertificateEligibility(
       }
     }
 
-    // 5. 코스의 모든 비디오 가져오기
+    // 5. 코스의 모든 비디오와 퀴즈 가져오기
     const allVideos = await db
       .select({ id: chapterVideosTable.id })
       .from(chapterVideosTable)
@@ -111,19 +112,27 @@ export async function checkCertificateEligibility(
       )
       .where(eq(courseChapterTable.course_id, courseId));
 
-    console.log(
-      "All videos for course:",
-      allVideos.map((v) => v.id)
-    );
+    const allQuizzes = await db
+      .select({ id: quizzesTable.id })
+      .from(quizzesTable)
+      .innerJoin(
+        courseChapterTable,
+        eq(quizzesTable.chapter_id, courseChapterTable.id)
+      )
+      .where(eq(courseChapterTable.course_id, courseId));
 
-    if (allVideos.length === 0) {
+    console.log("All videos for course:", allVideos.map((v) => v.id));
+    console.log("All quizzes for course:", allQuizzes.map((q) => q.id));
+
+    const totalItems = allVideos.length + allQuizzes.length;
+    if (totalItems === 0) {
       return {
         eligible: false,
-        reason: "This course does not have any videos.",
+        reason: "This course does not have any learning content.",
       };
     }
 
-    // 6. 사용자가 완료한 비디오 체크 (passed = 1)
+    // 6. 사용자가 완료한 비디오/퀴즈 체크 (passed = 1)
     const completedVideos = await db
       .selectDistinct({ lesson_id: userProgressTable.lesson_id })
       .from(userProgressTable)
@@ -138,12 +147,31 @@ export async function checkCertificateEligibility(
         )
       );
 
+    const completedQuizzes = await db
+      .selectDistinct({ quiz_id: userProgressTable.quiz_id })
+      .from(userProgressTable)
+      .where(
+        and(
+          eq(userProgressTable.user_id, userId),
+          eq(userProgressTable.passed, 1),
+          inArray(
+            userProgressTable.quiz_id,
+            allQuizzes.map((q) => q.id)
+          )
+        )
+      );
+
     console.log(
       "Completed videos:",
       completedVideos.map((v) => ({ lessonId: v.lesson_id }))
     );
+    console.log(
+      "Completed quizzes:",
+      completedQuizzes.map((q) => ({ quizId: q.quiz_id }))
+    );
 
-    const completionRate = completedVideos.length / allVideos.length;
+    const completedItems = completedVideos.length + completedQuizzes.length;
+    const completionRate = completedItems / totalItems;
     const isAllCompleted = completionRate === 1;
 
     console.log("Certificate eligibility check:", {
@@ -152,7 +180,9 @@ export async function checkCertificateEligibility(
       userEmail,
       isAdmin,
       allVideosCount: allVideos.length,
+      allQuizzesCount: allQuizzes.length,
       completedVideosCount: completedVideos.length,
+      completedQuizzesCount: completedQuizzes.length,
       completionRate,
       isAllCompleted,
       certificateEnabled: course[0].certificate_enabled,
@@ -171,10 +201,10 @@ export async function checkCertificateEligibility(
       eligible: isAllCompleted,
       reason: isAllCompleted
         ? "Certificate issuance conditions are met."
-        : `${completedVideos.length}/${allVideos.length} videos completed. All videos must be completed.`,
+        : `${completedItems}/${totalItems} course items completed. Complete all videos and quizzes.`,
       completionRate,
-      completedCount: completedVideos.length,
-      totalCount: allVideos.length,
+      completedCount: completedItems,
+      totalCount: totalItems,
       userCourseId: userCourse[0].id,
     };
   } catch (error) {

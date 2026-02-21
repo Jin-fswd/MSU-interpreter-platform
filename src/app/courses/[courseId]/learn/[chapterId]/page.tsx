@@ -227,11 +227,16 @@ export default function LessonPage() {
 
     const allQuestionsAnswered = quiz.every((question) => {
       const answer = userAnswers[question.id];
-      return (
-        answer !== undefined &&
-        answer !== "" &&
-        (!Array.isArray(answer) || answer.length > 0)
-      );
+
+      if (answer === undefined) return false;
+
+      // For short answers, require non-empty text input.
+      if (question.question_type === "short_answer") {
+        return typeof answer === "string" && answer.trim() !== "";
+      }
+
+      // For multiple-choice, any selected option is considered answered.
+      return typeof answer === "string";
     });
 
     if (!allQuestionsAnswered) {
@@ -256,6 +261,7 @@ export default function LessonPage() {
 
       const data = await res.json();
       setQuizResult(data);
+      await Promise.all([fetchUserProgress(), checkCertificateEligibility()]);
     } finally {
       setIsSubmitting(false);
       setSubmitConfirm(false);
@@ -626,7 +632,7 @@ export default function LessonPage() {
                   {certificateEligibility.completedCount !== undefined && (
                     <p className="text-sm text-gray-600">
                       Progress: {certificateEligibility.completedCount}/
-                      {certificateEligibility.totalCount} videos completed
+                      {certificateEligibility.totalCount} items completed
                     </p>
                   )}
                 </div>

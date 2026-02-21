@@ -11,7 +11,7 @@ export default function SubmitRecommendationPage() {
             Share Your LinkedIn Recommendation
           </h1>
           <p className="text-lg text-[#242464] max-w-2xl mx-auto">
-            Help others discover MSU INSTITUDE by sharing your professional
+            Help others discover MSU INSTITUTE by sharing your professional
             recommendation. Your testimonial will be reviewed and may be
             featured on our main page.
           </p>

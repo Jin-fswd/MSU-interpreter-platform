@@ -21,6 +21,17 @@ import QuizResultSection from "@/components/sections/QuizResultSection";
 import { QuizWithOptions } from "@/types/QuizWOptions";
 import { Button } from "@/components/ui/button";
 
+type QuizResultData = {
+  score: number;
+  passed: number;
+  details: {
+    question: string;
+    user_answer: string;
+    correct_answers: string[];
+    is_correct: boolean;
+  }[];
+};
+
 export default function LessonPage() {
   const { isAuthenticated, user } = useKindeBrowserClient();
   const [lesson, setLesson] = useState<Lesson[]>([]);
@@ -34,7 +45,7 @@ export default function LessonPage() {
   const [userAnswers, setUserAnswers] = useState<{
     [questionId: number]: string | string[];
   }>({});
-  const [quizResult, setQuizResult] = useState();
+  const [quizResult, setQuizResult] = useState<QuizResultData | undefined>();
   const [timeLeft, setTimeLeft] = useState<number>(0);
   const [timerStarted, setTimerStarted] = useState<boolean>(false);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -66,6 +77,7 @@ export default function LessonPage() {
     : params.courseId;
   const chapterId = params.chapterId;
   const lessonId = searchParams.get("lesson");
+  const contentTypeParam = searchParams.get("type");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -102,13 +114,32 @@ export default function LessonPage() {
         setCurrentChapterName(currentChapter.title);
       }
 
-      const allItems = chaptersData.flatMap((chapter) => [
-        ...(chapter.lessons || []),
-        ...(chapter.quizzes || []),
-      ]);
+      const chapterFromParams = chaptersData.find(
+        (chapter) => chapter.id === Number(chapterId)
+      );
+      const currentChapterItems = [
+        ...((chapterFromParams?.lessons ?? []).map((item) => ({
+          ...item,
+          type: "lesson" as const,
+        })) || []),
+        ...((chapterFromParams?.quizzes ?? []).map((item) => ({
+          ...item,
+          type: "quiz" as const,
+        })) || []),
+      ];
 
-      const current = allItems.find((item) => item.id === Number(lessonId));
-      const isLesson = current && "video_link" in current;
+      const current = currentChapterItems.find(
+        (item) =>
+          item.id === Number(lessonId) &&
+          (!contentTypeParam || item.type === contentTypeParam)
+      );
+
+      const isLesson =
+        contentTypeParam === "lesson"
+          ? true
+          : contentTypeParam === "quiz"
+          ? false
+          : Boolean(current && "video_link" in current);
 
       let lesson: Lesson[] = [];
       if (isLesson) {
@@ -146,7 +177,15 @@ export default function LessonPage() {
     };
 
     fetchData();
-  }, [courseId, chapterId, lessonId, isAuthenticated, router, user?.email]);
+  }, [
+    courseId,
+    chapterId,
+    lessonId,
+    contentTypeParam,
+    isAuthenticated,
+    router,
+    user?.email,
+  ]);
 
   useEffect(() => {
     if (timeLeft <= 0 || !timerStarted) return;
@@ -378,11 +417,22 @@ export default function LessonPage() {
       (item) => item.id === Number(lessonId)
     );
 
+    if (currentIndex === -1) {
+      console.warn("Current item not found in chapter sequence:", {
+        chapterId,
+        lessonId,
+      });
+      return;
+    }
+
     // 같은 챕터 내 다음 아이템 존재하면 이동
-    if (currentIndex !== -1 && currentIndex < chapterItems.length - 1) {
+    if (currentIndex < chapterItems.length - 1) {
       const nextItem = chapterItems[currentIndex + 1];
+      setQuizResult(undefined);
+      setCurrentQuestionIndex(0);
+      setUserAnswers({});
       router.push(
-        `/courses/${courseId}/learn/${chapterId}?lesson=${nextItem.id}`
+        `/courses/${courseId}/learn/${chapterId}?lesson=${nextItem.id}&type=${nextItem.type}`
       );
     } else {
       // 현재 챕터가 끝났으면 다음 챕터의 첫 번째 아이템으로 이동
@@ -402,8 +452,11 @@ export default function LessonPage() {
 
         if (nextChapterItems.length > 0) {
           const firstItem = nextChapterItems[0];
+          setQuizResult(undefined);
+          setCurrentQuestionIndex(0);
+          setUserAnswers({});
           router.push(
-            `/courses/${courseId}/learn/${nextChapter.id}?lesson=${firstItem.id}`
+            `/courses/${courseId}/learn/${nextChapter.id}?lesson=${firstItem.id}&type=${firstItem.type}`
           );
         }
       }
@@ -443,67 +496,6 @@ export default function LessonPage() {
     }
   };
 
-  const isLastQuiz = (() => {
-    if (!lessonId) return false;
-
-    const flatQuizzes: { chapterId: number; quizId: number }[] = [];
-
-    chaptersWithContent.forEach((chapter) => {
-      (chapter.quizzes ?? []).forEach((quiz) => {
-        flatQuizzes.push({
-          chapterId: chapter.id,
-          quizId: quiz.id,
-        });
-      });
-    });
-
-    const currentIndex = flatQuizzes.findIndex(
-      (item) => item.quizId === Number(lessonId)
-    );
-
-    return currentIndex === flatQuizzes.length - 1;
-  })();
-
-  const handleNextQuiz = () => {
-    if (!lessonId || !chapterId) return;
-
-    // 현재 챕터 찾기
-    const currentChapterIndex = chaptersWithContent.findIndex(
-      (ch) => ch.id === Number(chapterId)
-    );
-
-    // 다음 챕터로 이동
-    const nextChapterIndex = currentChapterIndex + 1;
-    if (nextChapterIndex < chaptersWithContent.length) {
-      const nextChapter = chaptersWithContent[nextChapterIndex];
-
-      // 다음 챕터의 첫 번째 아이템 찾기 (order로 정렬)
-      const nextChapterItems = [
-        ...(nextChapter.lessons ?? []).map((item) => ({
-          ...item,
-          type: "lesson",
-        })),
-        ...(nextChapter.quizzes ?? []).map((item) => ({
-          ...item,
-          type: "quiz",
-        })),
-      ].sort((a, b) => (a.order || 0) - (b.order || 0));
-
-      if (nextChapterItems.length > 0) {
-        const firstItem = nextChapterItems[0];
-        router.push(
-          `/courses/${courseId}/learn/${nextChapter.id}?lesson=${firstItem.id}`
-        );
-      } else {
-        console.log("다음 챕터에 콘텐츠가 없습니다.");
-      }
-    } else {
-      console.log("마지막 챕터입니다.");
-      // 코스 완료 페이지로 이동
-      router.push(`/courses/${courseId}`);
-    }
-  };
-
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
       <aside className="flex flex-col w-full md:w-1/5 border-r max-h-screen md:max-h-screen overflow-y-auto">
@@ -531,6 +523,7 @@ export default function LessonPage() {
               chapter={chapter}
               chapterIndex={chapterIndex}
               lessonId={lessonId ?? ""}
+              currentType={contentTypeParam ?? ""}
               courseId={courseId ?? ""}
               userProgress={userProgress}
               allChapters={chaptersWithContent}
@@ -681,13 +674,13 @@ export default function LessonPage() {
                 setTimerStarted(false);
               }}
             />
-            {!isLastQuiz && (
+            {quizResult.passed === 1 && !isLastItem && (
               <div className="flex justify-end mt-4">
                 <Button
-                  onClick={handleNextQuiz}
+                  onClick={handleNextLesson}
                   className="px-6 py-2 bg-[#717F64] text-white rounded hover:bg-[#5F6A52]"
                 >
-                  Next Chapter
+                  Next
                 </Button>
               </div>
             )}

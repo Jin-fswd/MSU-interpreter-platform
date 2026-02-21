@@ -301,7 +301,7 @@ export default function CourseDetailPage() {
 
                   if (sortedItems.length > 0) {
                     const firstItem = sortedItems[0];
-                    window.location.href = `/courses/${courseId}/learn/${firstChapter.id}?lesson=${firstItem.id}`;
+                    window.location.href = `/courses/${courseId}/learn/${firstChapter.id}?lesson=${firstItem.id}&type=${firstItem.type}`;
                   }
                 }
               }}
@@ -364,7 +364,7 @@ export default function CourseDetailPage() {
                   >
                     {hasPurchased || userRole === "admin" ? (
                       <Link
-                        href={`/courses/${courseId}/learn/${chapter.id}?lesson=${item.id}`}
+                        href={`/courses/${courseId}/learn/${chapter.id}?lesson=${item.id}&type=${item.type}`}
                         className="flex items-center gap-2"
                       >
                         <span className="text-sm">

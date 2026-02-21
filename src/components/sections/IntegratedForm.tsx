@@ -144,7 +144,7 @@ export default function IntegratedForm({
     // order 재정렬
     const reorderedItems = items.map((item, index) => ({
       ...item,
-      order: index,
+      order: index + 1,
     }));
     updateChapterFromItems(reorderedItems);
   };
@@ -382,7 +382,7 @@ export default function IntegratedForm({
     // order 값 재할당
     const reorderedItems = newItems.map((item, index) => ({
       ...item,
-      order: index,
+      order: index + 1,
     }));
 
     updateChapterFromItems(reorderedItems);

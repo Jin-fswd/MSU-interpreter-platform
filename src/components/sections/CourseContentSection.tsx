@@ -8,6 +8,7 @@ export default function CourseContentSection({
   chapter,
   chapterIndex,
   lessonId,
+  currentType,
   courseId,
   userProgress,
   allChapters,
@@ -15,6 +16,7 @@ export default function CourseContentSection({
   chapter: ChapterWithContent;
   chapterIndex: number;
   lessonId: string;
+  currentType: string;
   courseId: string;
   userProgress: Record<number, boolean>;
   allChapters: ChapterWithContent[];
@@ -68,7 +70,8 @@ export default function CourseContentSection({
         ]
           .sort((a, b) => (a.order || 0) - (b.order || 0))
           .map((item) => {
-            const isActive = String(item.id) === lessonId;
+            const isActive =
+              String(item.id) === lessonId && item.type === currentType;
             const isPassed = userProgress[item.id];
 
             return (
@@ -77,7 +80,7 @@ export default function CourseContentSection({
                   onClick={() => {
                     if (!isChapterLocked) {
                       router.push(
-                        `/courses/${courseId}/learn/${chapter.id}?lesson=${item.id}`
+                        `/courses/${courseId}/learn/${chapter.id}?lesson=${item.id}&type=${item.type}`
                       );
                     }
                   }}

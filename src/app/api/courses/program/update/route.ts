@@ -59,6 +59,28 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    const deleteQuizWithRelations = async (quizId: number) => {
+      const questionsToDelete = await db
+        .select()
+        .from(quizQuestionsTable)
+        .where(eq(quizQuestionsTable.quiz_id, quizId));
+
+      for (const question of questionsToDelete) {
+        await db
+          .delete(userAnswersTable)
+          .where(eq(userAnswersTable.question_id, question.id));
+        await db
+          .delete(quizOptions)
+          .where(eq(quizOptions.question_id, question.id));
+      }
+
+      await db
+        .delete(quizQuestionsTable)
+        .where(eq(quizQuestionsTable.quiz_id, quizId));
+      await db.delete(userProgressTable).where(eq(userProgressTable.quiz_id, quizId));
+      await db.delete(quizzesTable).where(eq(quizzesTable.id, quizId));
+    };
+
     // 1. 기존 챕터들 조회
     const existingChapters = await db
       .select()
@@ -104,31 +126,8 @@ export async function PUT(req: NextRequest) {
         .where(eq(quizzesTable.chapter_id, chapterToDelete.id));
 
       for (const quiz of quizzesToDelete) {
-        const questionsToDelete = await db
-          .select()
-          .from(quizQuestionsTable)
-          .where(eq(quizQuestionsTable.quiz_id, quiz.id));
-
-        for (const question of questionsToDelete) {
-          // user_answers 먼저 삭제
-          await db
-            .delete(userAnswersTable)
-            .where(eq(userAnswersTable.question_id, question.id));
-          // 그 다음에 quiz_options 삭제
-          await db
-            .delete(quizOptions)
-            .where(eq(quizOptions.question_id, question.id));
-        }
-        await db
-          .delete(quizQuestionsTable)
-          .where(eq(quizQuestionsTable.quiz_id, quiz.id));
-        await db
-          .delete(userProgressTable)
-          .where(eq(userProgressTable.quiz_id, quiz.id));
+        await deleteQuizWithRelations(quiz.id);
       }
-      await db
-        .delete(quizzesTable)
-        .where(eq(quizzesTable.chapter_id, chapterToDelete.id));
 
       // 마지막으로 챕터 삭제
       await db
@@ -203,193 +202,122 @@ export async function PUT(req: NextRequest) {
             .set({
               title: lesson.title,
               video_link: lesson.videoUrl,
-              order: existingLesson.order,
+              order: lesson.order ?? existingLesson.order ?? 1,
             })
             .where(eq(chapterVideosTable.id, lesson.id));
         } else {
-          const newLessonIndex = (chapter.lessons || [])
-            .filter((l: LessonInput) => typeof l.id !== "number")
-            .indexOf(lesson as LessonInput);
-
-          const nextLessonOrder = existingLessons.length + newLessonIndex + 1;
-
           await db.insert(chapterVideosTable).values({
             chapter_id: chapterId,
             title: lesson.title,
             video_link: lesson.videoUrl,
             duration: lesson.duration ?? 0,
             is_locked: 0,
-            order: nextLessonOrder,
+            order: lesson.order ?? existingLessons.length + 1,
           });
         }
       }
 
-      // 기존 퀴즈들 조회
+      // 기존 퀴즈들 조회 및 동기화 (다수 퀴즈 지원)
       const existingQuizzes = await db
         .select()
         .from(quizzesTable)
         .where(eq(quizzesTable.chapter_id, chapterId));
 
-      const quizData = chapter.quizzes?.[0];
-
-      if (!quizData) {
-        // 퀴즈가 없으면 기존 퀴즈들 모두 삭제
-        for (const existingQuiz of existingQuizzes) {
-          // 퀴즈와 관련된 모든 데이터 삭제
-          const existingQuestions = await db
-            .select()
-            .from(quizQuestionsTable)
-            .where(eq(quizQuestionsTable.quiz_id, existingQuiz.id));
-
-          for (const question of existingQuestions) {
-            // user_answers 먼저 삭제
-            await db
-              .delete(userAnswersTable)
-              .where(eq(userAnswersTable.question_id, question.id));
-            // 그 다음에 quiz_options 삭제
-            await db
-              .delete(quizOptions)
-              .where(eq(quizOptions.question_id, question.id));
-            await db
-              .delete(userProgressTable)
-              .where(eq(userProgressTable.quiz_id, existingQuiz.id));
-          }
-
-          await db
-            .delete(quizQuestionsTable)
-            .where(eq(quizQuestionsTable.quiz_id, existingQuiz.id));
-          await db
-            .delete(quizzesTable)
-            .where(eq(quizzesTable.id, existingQuiz.id));
-        }
-        continue;
-      }
-
-      let quizId = quizData.id;
-      // 문자열 ID는 새로운 퀴즈로 처리
-      if (quizId && typeof quizId === "number") {
-        // 기존 퀴즈 업데이트
-        await db
-          .update(quizzesTable)
-          .set({
-            duration: quizData.duration ?? 0,
-            order: quizData.order ?? 1,
-          })
-          .where(eq(quizzesTable.id, quizId));
-
-        // 다른 기존 퀴즈들 삭제 (하나의 퀴즈만 유지)
-        const otherQuizzes = existingQuizzes.filter((q) => q.id !== quizId);
-        for (const otherQuiz of otherQuizzes) {
-          const questionsToDelete = await db
-            .select()
-            .from(quizQuestionsTable)
-            .where(eq(quizQuestionsTable.quiz_id, otherQuiz.id));
-
-          for (const question of questionsToDelete) {
-            // user_answers 먼저 삭제
-            await db
-              .delete(userAnswersTable)
-              .where(eq(userAnswersTable.question_id, question.id));
-            // 그 다음에 quiz_options 삭제
-            await db
-              .delete(quizOptions)
-              .where(eq(quizOptions.question_id, question.id));
-          }
-          await db
-            .delete(quizQuestionsTable)
-            .where(eq(quizQuestionsTable.quiz_id, otherQuiz.id));
-          await db
-            .delete(userProgressTable)
-            .where(eq(userProgressTable.quiz_id, otherQuiz.id));
-          await db
-            .delete(quizzesTable)
-            .where(eq(quizzesTable.id, otherQuiz.id));
-        }
-      } else {
-        // 모든 기존 퀴즈 삭제 후 새로운 퀴즈 생성
-        for (const existingQuiz of existingQuizzes) {
-          const questionsToDelete = await db
-            .select()
-            .from(quizQuestionsTable)
-            .where(eq(quizQuestionsTable.quiz_id, existingQuiz.id));
-
-          for (const question of questionsToDelete) {
-            // user_answers 먼저 삭제
-            await db
-              .delete(userAnswersTable)
-              .where(eq(userAnswersTable.question_id, question.id));
-            // 그 다음에 quiz_options 삭제
-            await db
-              .delete(quizOptions)
-              .where(eq(quizOptions.question_id, question.id));
-          }
-          await db
-            .delete(quizQuestionsTable)
-            .where(eq(quizQuestionsTable.quiz_id, existingQuiz.id));
-          await db
-            .delete(userProgressTable)
-            .where(eq(userProgressTable.quiz_id, existingQuiz.id));
-          await db
-            .delete(quizzesTable)
-            .where(eq(quizzesTable.id, existingQuiz.id));
-        }
-
-        const [newQuiz] = await db
-          .insert(quizzesTable)
-          .values({
-            chapter_id: chapterId,
-            duration: quizData.duration ?? 0,
-            order: quizData.order ?? 1,
-          })
-          .returning({ id: quizzesTable.id });
-        quizId = newQuiz.id;
-      }
-
-      // 기존 질문들 조회
-      const existingQuestions = await db
-        .select()
-        .from(quizQuestionsTable)
-        .where(eq(quizQuestionsTable.quiz_id, quizId));
-
-      // 들어오는 질문 ID들 (숫자만)
-      const incomingQuestionIds = new Set(
-        quizData.questions
-          .map((q: QuizQuestionInput) => q.id)
-          .filter((id: number | string | undefined) => typeof id === "number")
+      const incomingQuizIds = new Set(
+        (chapter.quizzes || [])
+          .map((q: QuizInput) => q.id)
+          .filter(
+            (id: number | string | undefined): id is number =>
+              typeof id === "number" && !Number.isNaN(id)
+          )
       );
 
-      // 삭제할 질문들 찾기
-      const questionsToDelete = existingQuestions.filter(
-        (question) => !incomingQuestionIds.has(question.id)
+      const quizzesToRemove = existingQuizzes.filter(
+        (quiz) => !incomingQuizIds.has(quiz.id)
       );
-
-      // 불필요한 질문들 삭제
-      for (const question of questionsToDelete) {
-        // user_answers 먼저 삭제
-        await db
-          .delete(userAnswersTable)
-          .where(eq(userAnswersTable.question_id, question.id));
-        // 그 다음에 quiz_options 삭제
-        await db
-          .delete(quizOptions)
-          .where(eq(quizOptions.question_id, question.id));
-        // 마지막에 quiz_questions 삭제
-        await db
-          .delete(quizQuestionsTable)
-          .where(eq(quizQuestionsTable.id, question.id));
+      for (const quiz of quizzesToRemove) {
+        await deleteQuizWithRelations(quiz.id);
       }
 
-      for (const [qIdx, question] of quizData.questions.entries()) {
-        let questionId: number;
+      for (const [quizIndex, quizData] of (chapter.quizzes || []).entries()) {
+        let quizId: number;
+        const incomingQuizId =
+          typeof quizData.id === "number" ? quizData.id : undefined;
 
-        // 문자열 ID는 새로운 질문으로 처리
-        if (question.id && typeof question.id === "number") {
-          const existing = existingQuestions.find((q) => q.id === question.id);
-          if (existing) {
-            if (
-              existing.question_text !== question.title ||
-              existing.question_type !== question.question_type
-            ) {
+        if (incomingQuizId) {
+          const existingQuiz = existingQuizzes.find((q) => q.id === incomingQuizId);
+          if (existingQuiz) {
+            await db
+              .update(quizzesTable)
+              .set({
+                duration: quizData.duration ?? existingQuiz.duration ?? 0,
+                order: quizData.order ?? quizIndex + 1,
+              })
+              .where(eq(quizzesTable.id, incomingQuizId));
+            quizId = incomingQuizId;
+          } else {
+            const [newQuiz] = await db
+              .insert(quizzesTable)
+              .values({
+                chapter_id: chapterId,
+                duration: quizData.duration ?? 0,
+                order: quizData.order ?? quizIndex + 1,
+              })
+              .returning({ id: quizzesTable.id });
+            quizId = newQuiz.id;
+          }
+        } else {
+          const [newQuiz] = await db
+            .insert(quizzesTable)
+            .values({
+              chapter_id: chapterId,
+              duration: quizData.duration ?? 0,
+              order: quizData.order ?? quizIndex + 1,
+            })
+            .returning({ id: quizzesTable.id });
+          quizId = newQuiz.id;
+        }
+
+        const existingQuestions = await db
+          .select()
+          .from(quizQuestionsTable)
+          .where(eq(quizQuestionsTable.quiz_id, quizId));
+
+        const incomingQuestionIds = new Set(
+          quizData.questions
+            .map((q: QuizQuestionInput) => q.id)
+            .filter(
+              (id: number | string | undefined): id is number =>
+                typeof id === "number" && !Number.isNaN(id)
+            )
+        );
+
+        const questionsToDelete = existingQuestions.filter(
+          (question) => !incomingQuestionIds.has(question.id)
+        );
+
+        for (const question of questionsToDelete) {
+          await db
+            .delete(userAnswersTable)
+            .where(eq(userAnswersTable.question_id, question.id));
+          await db
+            .delete(quizOptions)
+            .where(eq(quizOptions.question_id, question.id));
+          await db
+            .delete(quizQuestionsTable)
+            .where(eq(quizQuestionsTable.id, question.id));
+        }
+
+        for (const [qIdx, question] of quizData.questions.entries()) {
+          let questionId: number;
+          const incomingQuestionId =
+            typeof question.id === "number" ? question.id : undefined;
+
+          if (incomingQuestionId) {
+            const existingQuestion = existingQuestions.find(
+              (q) => q.id === incomingQuestionId
+            );
+            if (existingQuestion) {
               await db
                 .update(quizQuestionsTable)
                 .set({
@@ -397,9 +325,20 @@ export async function PUT(req: NextRequest) {
                   question_type: question.question_type,
                   order: qIdx + 1,
                 })
-                .where(eq(quizQuestionsTable.id, question.id));
+                .where(eq(quizQuestionsTable.id, incomingQuestionId));
+              questionId = incomingQuestionId;
+            } else {
+              const [newQ] = await db
+                .insert(quizQuestionsTable)
+                .values({
+                  quiz_id: quizId,
+                  question_text: question.title,
+                  question_type: question.question_type,
+                  order: qIdx + 1,
+                })
+                .returning({ id: quizQuestionsTable.id });
+              questionId = newQ.id;
             }
-            questionId = question.id;
           } else {
             const [newQ] = await db
               .insert(quizQuestionsTable)
@@ -412,60 +351,55 @@ export async function PUT(req: NextRequest) {
               .returning({ id: quizQuestionsTable.id });
             questionId = newQ.id;
           }
-        } else {
-          const [newQ] = await db
-            .insert(quizQuestionsTable)
-            .values({
-              quiz_id: quizId,
-              question_text: question.title,
-              question_type: question.question_type,
-              order: qIdx + 1,
-            })
-            .returning({ id: quizQuestionsTable.id });
-          questionId = newQ.id;
-        }
 
-        const existingOptions = await db
-          .select()
-          .from(quizOptions)
-          .where(eq(quizOptions.question_id, questionId));
+          const existingOptions = await db
+            .select()
+            .from(quizOptions)
+            .where(eq(quizOptions.question_id, questionId));
 
-        const incomingOptionIds = new Set(
-          question.options
-            .map((o: QuizQuestionInput) => o.id)
-            .filter((id: number) => typeof id === "number")
-        );
+          const incomingOptionIds = new Set(
+            question.options
+              .map((o: QuizOptionInput) => o.id)
+              .filter(
+                (id: number | string | undefined): id is number =>
+                  typeof id === "number" && !Number.isNaN(id)
+              )
+          );
 
-        const optionsToDelete = existingOptions.filter(
-          (opt) => !incomingOptionIds.has(opt.id)
-        );
-        for (const opt of optionsToDelete) {
-          await db.delete(quizOptions).where(eq(quizOptions.id, opt.id));
-        }
-
-        for (const option of question.options) {
-          // 문자열 ID나 undefined ID는 새로운 옵션으로 처리
-          if (option.id && typeof option.id === "number") {
-            const existing = existingOptions.find((o) => o.id === option.id);
-            if (existing) {
-              await db
-                .update(quizOptions)
-                .set({
-                  option_text: option.text,
-                  question_imgUrl: option.imgUrl ?? null,
-                  is_correct: option.isCorrect ? 1 : 0,
-                })
-                .where(eq(quizOptions.id, option.id));
-              continue;
-            }
+          const optionsToDelete = existingOptions.filter(
+            (opt) => !incomingOptionIds.has(opt.id)
+          );
+          for (const opt of optionsToDelete) {
+            await db.delete(quizOptions).where(eq(quizOptions.id, opt.id));
           }
 
-          await db.insert(quizOptions).values({
-            question_id: questionId,
-            option_text: option.text,
-            question_imgUrl: option.imgUrl ?? null,
-            is_correct: option.isCorrect ? 1 : 0,
-          });
+          for (const option of question.options) {
+            const incomingOptionId =
+              typeof option.id === "number" ? option.id : undefined;
+            if (incomingOptionId) {
+              const existingOption = existingOptions.find(
+                (o) => o.id === incomingOptionId
+              );
+              if (existingOption) {
+                await db
+                  .update(quizOptions)
+                  .set({
+                    option_text: option.text,
+                    question_imgUrl: option.imgUrl ?? null,
+                    is_correct: option.isCorrect ? 1 : 0,
+                  })
+                  .where(eq(quizOptions.id, incomingOptionId));
+                continue;
+              }
+            }
+
+            await db.insert(quizOptions).values({
+              question_id: questionId,
+              option_text: option.text,
+              question_imgUrl: option.imgUrl ?? null,
+              is_correct: option.isCorrect ? 1 : 0,
+            });
+          }
         }
       }
     }

@@ -85,7 +85,7 @@ export default function CoursesPage() {
       <div className="flex flex-col justify-center items-center my-12">
         <h1 className="text-5xl font-semibold">Courses</h1>
         <span className="text-center my-6">
-          Explore MSU’s professional training programs designed for
+          Explore MSU Institute’s professional training programs designed for
           interpreters and translators. Our courses combine practical knowledge,
           industry insights, and real-world scenarios to help you thrive in the
           language services field.

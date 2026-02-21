@@ -133,33 +133,38 @@ export async function checkCertificateEligibility(
     }
 
     // 6. 사용자가 완료한 비디오/퀴즈 체크 (passed = 1)
-    const completedVideos = await db
-      .selectDistinct({ lesson_id: userProgressTable.lesson_id })
-      .from(userProgressTable)
-      .where(
-        and(
-          eq(userProgressTable.user_id, userId),
-          eq(userProgressTable.passed, 1),
-          inArray(
-            userProgressTable.lesson_id,
-            allVideos.map((v) => v.id)
-          )
-        )
-      );
+    const videoIds = allVideos.map((v) => v.id);
+    const quizIds = allQuizzes.map((q) => q.id);
 
-    const completedQuizzes = await db
-      .selectDistinct({ quiz_id: userProgressTable.quiz_id })
-      .from(userProgressTable)
-      .where(
-        and(
-          eq(userProgressTable.user_id, userId),
-          eq(userProgressTable.passed, 1),
-          inArray(
-            userProgressTable.quiz_id,
-            allQuizzes.map((q) => q.id)
-          )
-        )
-      );
+    // NOTE: inArray([], ...) can throw/produce invalid SQL on some drivers.
+    // Guard empty lists so quiz-only/video-only courses are handled safely.
+    const completedVideos =
+      videoIds.length > 0
+        ? await db
+            .selectDistinct({ lesson_id: userProgressTable.lesson_id })
+            .from(userProgressTable)
+            .where(
+              and(
+                eq(userProgressTable.user_id, userId),
+                eq(userProgressTable.passed, 1),
+                inArray(userProgressTable.lesson_id, videoIds)
+              )
+            )
+        : [];
+
+    const completedQuizzes =
+      quizIds.length > 0
+        ? await db
+            .selectDistinct({ quiz_id: userProgressTable.quiz_id })
+            .from(userProgressTable)
+            .where(
+              and(
+                eq(userProgressTable.user_id, userId),
+                eq(userProgressTable.passed, 1),
+                inArray(userProgressTable.quiz_id, quizIds)
+              )
+            )
+        : [];
 
     console.log(
       "Completed videos:",

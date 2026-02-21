@@ -512,9 +512,41 @@ export default function LessonPage() {
     }
   };
 
+  const showSidebarCertificateAction =
+    !!certificateEligibility &&
+    !certificateEligibility.isAdmin &&
+    certificateEligibility.reason !==
+      "This course does not support certificate issuance." &&
+    (certificateEligibility.eligible ||
+      Boolean(certificateEligibility.certificateUrl));
+
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
       <aside className="flex flex-col w-full md:w-1/5 border-r max-h-screen md:max-h-screen overflow-y-auto">
+        {showSidebarCertificateAction && (
+          <div className="px-3 pt-3">
+            {certificateEligibility?.eligible ? (
+              <Button
+                onClick={handleCertificateDownload}
+                disabled={isGeneratingCertificate}
+                className="w-full bg-[#717F64] text-white hover:bg-[#5F6A52]"
+              >
+                {isGeneratingCertificate
+                  ? "Generating..."
+                  : "Generate Certificate"}
+              </Button>
+            ) : (
+              <Button
+                onClick={() =>
+                  window.open(certificateEligibility?.certificateUrl, "_blank")
+                }
+                className="w-full bg-[#717F64] text-white hover:bg-[#5F6A52]"
+              >
+                Download Certificate
+              </Button>
+            )}
+          </div>
+        )}
         <h2 className="text-xl text-center font-semibold my-4 text-black">
           Course Content
         </h2>

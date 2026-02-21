@@ -81,6 +81,12 @@ export default function LessonPage() {
 
   useEffect(() => {
     const fetchData = async () => {
+      // Reset transient quiz UI state whenever content changes.
+      setIsSubmitting(false);
+      setShowSubmitConfirmation(false);
+      setSubmitConfirm(false);
+      setQuizResult(undefined);
+
       if (isAuthenticated && user?.email) {
         const [purchased, roleRes] = await Promise.all([
           checkUserBoughtCourse(Number(courseId), user.email),
@@ -237,21 +243,24 @@ export default function LessonPage() {
 
   const submitQuiz = async () => {
     setShowSubmitConfirmation(false);
-    const res = await fetch("/api/courses/program/quiz/submit", {
-      method: "POST",
-      body: JSON.stringify({
-        answers: userAnswers,
-        quizId: lessonId,
-        userEmail: user?.email,
-        chapterId,
-      }),
-    });
+    try {
+      const res = await fetch("/api/courses/program/quiz/submit", {
+        method: "POST",
+        body: JSON.stringify({
+          answers: userAnswers,
+          quizId: lessonId,
+          userEmail: user?.email,
+          chapterId,
+        }),
+      });
 
-    const data = await res.json();
-
-    setQuizResult(data);
-    setIsSubmitting(false);
-  }
+      const data = await res.json();
+      setQuizResult(data);
+    } finally {
+      setIsSubmitting(false);
+      setSubmitConfirm(false);
+    }
+  };
 
   useEffect(() => {
     if (submitConfirm) {
@@ -262,7 +271,8 @@ export default function LessonPage() {
   const cancelSubmit = () => {
     setShowSubmitConfirmation(false);
     setIsSubmitting(false);
-  }
+    setSubmitConfirm(false);
+  };
 
   // multiple_choice 문제 핸들러
   const handleCheckboxChange = (questionId: number, option_text: string) => {

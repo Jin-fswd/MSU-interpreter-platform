@@ -14,7 +14,9 @@ export default function Footer() {
             <h2 className="text-2xl font-bold mb-2">MSU Institute</h2>
             <div className="flex flex-wrap gap-4">
               <Link
-                href="#"
+                href="https://www.youtube.com/@masontheinterpreter"
+                target="_blank"
+                rel="noopener noreferrer"
                 aria-label="YouTube"
                 className="hover:opacity-80 transition-opacity"
               >

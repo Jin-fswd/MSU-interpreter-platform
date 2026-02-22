@@ -56,7 +56,7 @@ export async function generateCertificatePDF(
       process.cwd(),
       "public",
       "templates",
-      "certificate-template.png"
+      "TEMPLATE.png"
     );
     const templateImageBytes = await fs.readFile(templatePath);
     const templateImage = await pdfDoc.embedPng(templateImageBytes);
@@ -190,7 +190,7 @@ export async function generateTestCertificatePDF(): Promise<string> {
       process.cwd(),
       "public",
       "templates",
-      "certificate-template.png"
+      "TEMPLATE.png"
     );
     const templateImageBytes = await fs.readFile(templatePath);
     const templateImage = await pdfDoc.embedPng(templateImageBytes);

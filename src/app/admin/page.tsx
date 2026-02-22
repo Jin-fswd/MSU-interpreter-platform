@@ -74,6 +74,8 @@ export default function AdminPage() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [sortKey, setSortKey] = useState<string>("id");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [userSearch, setUserSearch] = useState("");
+  const [certificateSearch, setCertificateSearch] = useState("");
   const [reissuingId, setReissuingId] = useState<number | null>(null);
   const [isReissueModalOpen, setIsReissueModalOpen] = useState(false);
   const [selectedCertificate, setSelectedCertificate] =
@@ -211,6 +213,42 @@ export default function AdminPage() {
       : String(bValue).localeCompare(String(aValue));
   });
 
+  const normalizedUserSearch = userSearch.trim().toLowerCase();
+  const filteredUsers = sortedUsers.filter((item) => {
+    if (!normalizedUserSearch) return true;
+
+    const searchableValues = [
+      String(item.id),
+      item.firstname || "",
+      item.lastname || "",
+      item.email || "",
+      item.roleName || "",
+      item.username || "",
+    ];
+
+    return searchableValues.some((value) =>
+      value.toLowerCase().includes(normalizedUserSearch)
+    );
+  });
+
+  const normalizedCertificateSearch = certificateSearch.trim().toLowerCase();
+  const filteredCertificates = certificates.filter((cert) => {
+    if (!normalizedCertificateSearch) return true;
+
+    const searchableValues = [
+      cert.CIN,
+      cert.userName,
+      cert.userEmail,
+      cert.courseName,
+      cert.certificate_name || "",
+      String(cert.id),
+    ];
+
+    return searchableValues.some((value) =>
+      value.toLowerCase().includes(normalizedCertificateSearch)
+    );
+  });
+
   if (isLoading || userRole === null) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -250,6 +288,21 @@ export default function AdminPage() {
         {selected === "users" && (
           <div>
             <h1 className="text-2xl font-bold mb-4">User Management</h1>
+            <div className="mb-4">
+              <input
+                type="text"
+                value={userSearch}
+                onChange={(e) => setUserSearch(e.target.value)}
+                placeholder="Search by ID, name, email, username, or role"
+                className="w-full max-w-md rounded border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#717f64]"
+              />
+              {!loading && (
+                <p className="mt-1 text-xs text-gray-500">
+                  {filteredUsers.length} result
+                  {filteredUsers.length === 1 ? "" : "s"}
+                </p>
+              )}
+            </div>
             <div className="relative">
               {/* 스켈레톤 테이블 */}
               <div className="overflow-x-auto w-full">
@@ -301,7 +354,7 @@ export default function AdminPage() {
                   <tbody>
                     {loading
                       ? [...Array(5)].map((_, i) => <UserSkeleton key={i} />)
-                      : sortedUsers.map((user) => (
+                      : filteredUsers.map((user) => (
                           <tr key={user.id} className="border-t">
                             <td className="px-4 py-2">{user.id}</td>
                             <td className="px-4 py-2">{user.firstname}</td>
@@ -358,6 +411,16 @@ export default function AdminPage() {
                             </td>
                           </tr>
                         ))}
+                    {!loading && filteredUsers.length === 0 && (
+                      <tr className="border-t">
+                        <td
+                          colSpan={6}
+                          className="px-4 py-8 text-center text-sm text-gray-500"
+                        >
+                          No users found for your search.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>
@@ -374,6 +437,21 @@ export default function AdminPage() {
         {selected === "certificates" && (
           <div>
             <h1 className="text-2xl font-bold mb-4">Certificate Management</h1>
+            <div className="mb-4">
+              <input
+                type="text"
+                value={certificateSearch}
+                onChange={(e) => setCertificateSearch(e.target.value)}
+                placeholder="Search by CIN, user, email, course, or certificate name"
+                className="w-full max-w-md rounded border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#717f64]"
+              />
+              {!loading && (
+                <p className="mt-1 text-xs text-gray-500">
+                  {filteredCertificates.length} result
+                  {filteredCertificates.length === 1 ? "" : "s"}
+                </p>
+              )}
+            </div>
             <div className="relative">
               <div className="overflow-x-auto w-full">
                 <table className="min-w-full border border-gray-200 rounded-lg">
@@ -390,7 +468,7 @@ export default function AdminPage() {
                   <tbody>
                     {loading
                       ? [...Array(5)].map((_, i) => <UserSkeleton key={i} />)
-                      : certificates.map((cert) => (
+                      : filteredCertificates.map((cert) => (
                           <tr key={cert.id} className="border-t">
                             <td className="px-4 py-2">{cert.id}</td>
                             <td className="px-4 py-2 font-mono text-sm">
@@ -438,6 +516,16 @@ export default function AdminPage() {
                             </td>
                           </tr>
                         ))}
+                    {!loading && filteredCertificates.length === 0 && (
+                      <tr className="border-t">
+                        <td
+                          colSpan={6}
+                          className="px-4 py-8 text-center text-sm text-gray-500"
+                        >
+                          No certificates found for your search.
+                        </td>
+                      </tr>
+                    )}
                   </tbody>
                 </table>
               </div>

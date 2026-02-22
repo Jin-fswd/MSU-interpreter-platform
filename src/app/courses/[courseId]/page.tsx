@@ -260,7 +260,7 @@ export default function CourseDetailPage() {
                   <div className="relative max-w-md mx-auto">
                     <div className="relative">
                       <Image
-                        src="/other/certificate.png"
+                        src="/other/SAMPLE.png"
                         alt="Certificate Sample"
                         width={600}
                         height={450}

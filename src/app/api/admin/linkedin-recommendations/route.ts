@@ -3,6 +3,8 @@ import { linkedinRecommendationsTable, usersTable } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
+const DEFAULT_PROFILE_IMAGE_URL = "/images/other/unnamed.png";
+
 // GET: 모든 LinkedIn Recommendations 가져오기 (관리자용)
 export async function GET() {
   try {
@@ -85,7 +87,7 @@ export async function PUT(request: NextRequest) {
       company,
     } = await request.json();
 
-    if (!id || !recommender_name || !profile_image_url || !content) {
+    if (!id || !recommender_name || !content) {
       return NextResponse.json(
         { error: "Missing required fields" },
         { status: 400 }
@@ -96,7 +98,9 @@ export async function PUT(request: NextRequest) {
       .update(linkedinRecommendationsTable)
       .set({
         recommender_name,
-        profile_image_url,
+        profile_image_url:
+          (profile_image_url as string | undefined)?.trim() ||
+          DEFAULT_PROFILE_IMAGE_URL,
         content,
         position: position || null,
         company: company || null,

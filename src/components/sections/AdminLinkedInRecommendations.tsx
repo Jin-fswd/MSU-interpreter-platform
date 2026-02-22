@@ -26,6 +26,8 @@ interface NewRecommendationForm {
   company: string;
 }
 
+const DEFAULT_PROFILE_IMAGE_URL = "/images/other/unnamed.png";
+
 export default function AdminLinkedInRecommendations() {
   const { user } = useKindeBrowserClient();
   const [recommendations, setRecommendations] = useState<
@@ -51,6 +53,12 @@ export default function AdminLinkedInRecommendations() {
   });
   const [addFormLoading, setAddFormLoading] = useState(false);
   const [addFormMessage, setAddFormMessage] = useState("");
+  const [addProfileImageFile, setAddProfileImageFile] = useState<File | null>(
+    null
+  );
+  const [editProfileImageFile, setEditProfileImageFile] = useState<File | null>(
+    null
+  );
 
   const fetchRecommendations = async () => {
     try {
@@ -70,6 +78,37 @@ export default function AdminLinkedInRecommendations() {
   useEffect(() => {
     fetchRecommendations();
   }, []);
+
+  const uploadProfileImage = async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+
+    const uploadRes = await fetch("/api/courses/uploads", {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!uploadRes.ok) {
+      throw new Error("Image upload failed");
+    }
+
+    const uploadData = await uploadRes.json();
+    if (!uploadData?.filePath) {
+      throw new Error("Uploaded image URL was not returned");
+    }
+
+    return uploadData.filePath as string;
+  };
+
+  const resolveProfileImageUrl = async (
+    inputUrl: string,
+    file: File | null
+  ) => {
+    if (file) {
+      return uploadProfileImage(file);
+    }
+    return inputUrl.trim() || DEFAULT_PROFILE_IMAGE_URL;
+  };
 
   const handleStatusUpdate = async (id: number, is_active: number) => {
     try {
@@ -96,6 +135,7 @@ export default function AdminLinkedInRecommendations() {
 
   const handleEdit = (rec: LinkedInRecommendation) => {
     setEditingId(rec.id);
+    setEditProfileImageFile(null);
     setEditFormData({
       recommender_name: rec.recommender_name,
       profile_image_url: rec.profile_image_url,
@@ -108,6 +148,11 @@ export default function AdminLinkedInRecommendations() {
   const handleEditSave = async (id: number) => {
     try {
       setActionLoading(id);
+      const profileImageUrl = await resolveProfileImageUrl(
+        editFormData.profile_image_url,
+        editProfileImageFile
+      );
+
       const response = await fetch("/api/admin/linkedin-recommendations", {
         method: "PUT",
         headers: {
@@ -116,6 +161,7 @@ export default function AdminLinkedInRecommendations() {
         body: JSON.stringify({
           id,
           ...editFormData,
+          profile_image_url: profileImageUrl,
         }),
       });
 
@@ -126,7 +172,7 @@ export default function AdminLinkedInRecommendations() {
               ? {
                   ...rec,
                   recommender_name: editFormData.recommender_name,
-                  profile_image_url: editFormData.profile_image_url,
+                  profile_image_url: profileImageUrl,
                   content: editFormData.content,
                   position: editFormData.position || null,
                   company: editFormData.company || null,
@@ -149,6 +195,7 @@ export default function AdminLinkedInRecommendations() {
 
   const handleEditCancel = () => {
     setEditingId(null);
+    setEditProfileImageFile(null);
     setEditFormData({
       recommender_name: "",
       profile_image_url: "",
@@ -163,6 +210,11 @@ export default function AdminLinkedInRecommendations() {
   ) => {
     const { name, value } = e.target;
     setEditFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleEditFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    setEditProfileImageFile(file);
   };
 
   const handleDelete = async (id: number) => {
@@ -202,12 +254,18 @@ export default function AdminLinkedInRecommendations() {
     setAddFormMessage("");
 
     try {
+      const profileImageUrl = await resolveProfileImageUrl(
+        addFormData.profile_image_url,
+        addProfileImageFile
+      );
+
       // Add recommendation (using current logged in admin email)
       const response = await fetch("/api/linkedin-recommendations", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...addFormData,
+          profile_image_url: profileImageUrl,
           userEmail: user.email, // Use current logged in admin email
         }),
       });
@@ -236,6 +294,7 @@ export default function AdminLinkedInRecommendations() {
             position: "",
             company: "",
           });
+          setAddProfileImageFile(null);
           fetchRecommendations(); // Refresh list
           setShowAddForm(false);
         } else {
@@ -257,6 +316,11 @@ export default function AdminLinkedInRecommendations() {
   ) => {
     const { name, value } = e.target;
     setAddFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleAddFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    setAddProfileImageFile(file);
   };
 
   if (loading) {
@@ -314,17 +378,32 @@ export default function AdminLinkedInRecommendations() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Profile Image URL *
+                Profile Image URL (optional)
               </label>
               <input
                 type="url"
                 name="profile_image_url"
                 value={addFormData.profile_image_url}
                 onChange={handleAddFormChange}
-                required
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#717f64]"
-                placeholder="https://example.com/profile-image.jpg"
+                placeholder="https://example.com/profile-image.jpg (optional)"
               />
+              <div className="mt-3">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Or attach profile photo (uploads to GCS)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAddFileChange}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                />
+                {addProfileImageFile && (
+                  <p className="text-sm text-gray-600 mt-1">
+                    Selected file: {addProfileImageFile.name}
+                  </p>
+                )}
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -436,7 +515,7 @@ export default function AdminLinkedInRecommendations() {
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-gray-700 mb-1">
-                        Profile Image URL *
+                        Profile Image URL (optional)
                       </label>
                       <input
                         type="url"
@@ -445,6 +524,22 @@ export default function AdminLinkedInRecommendations() {
                         onChange={handleEditFormChange}
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#717f64]"
                       />
+                      <div className="mt-2">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                          Or attach profile photo (uploads to GCS)
+                        </label>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleEditFileChange}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                        />
+                        {editProfileImageFile && (
+                          <p className="text-sm text-gray-600 mt-1">
+                            Selected file: {editProfileImageFile.name}
+                          </p>
+                        )}
+                      </div>
                     </div>
                   </div>
 
@@ -513,7 +608,7 @@ export default function AdminLinkedInRecommendations() {
                   <div className="flex items-start space-x-4 flex-1">
                     <div className="w-16 h-16 rounded-full overflow-hidden border flex-shrink-0">
                       <Image
-                        src={rec.profile_image_url}
+                        src={rec.profile_image_url || DEFAULT_PROFILE_IMAGE_URL}
                         alt={rec.recommender_name}
                         width={64}
                         height={64}
@@ -522,7 +617,7 @@ export default function AdminLinkedInRecommendations() {
                         referrerPolicy="no-referrer"
                         onError={(e) => {
                           const img = e.currentTarget as HTMLImageElement;
-                          img.src = "/images/placeholders/avatar.svg";
+                          img.src = DEFAULT_PROFILE_IMAGE_URL;
                         }}
                         className="w-full h-full object-cover"
                       />

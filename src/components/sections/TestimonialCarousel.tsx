@@ -90,7 +90,7 @@ export default function TestimonialCarousel({ testimonials, title, subtitle }: C
                     <p className="italic text-gray-700 text-sm">
                       &quot;{t.quote}&quot;
                     </p>
-                    <div className="flex items-center gap-4 mt-4">
+                    <div className="flex w-full items-center justify-start gap-4 mt-4">
                       <Image
                         src={t.image}
                         alt={t.name}

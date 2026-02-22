@@ -417,7 +417,7 @@ function generateCIN(userId: number, courseId: number): string {
   const timestamp = Date.now().toString(36);
   const userPart = userId.toString(36).padStart(3, "0");
   const coursePart = courseId.toString(36).padStart(3, "0");
-  return `UTIP-${userPart}-${coursePart}-${timestamp}`.toUpperCase();
+  return `MSU-${userPart}-${coursePart}-${timestamp}`.toUpperCase();
 }
 
 // 자동 수료증 발급 체크 (비디오 완료시 호출)

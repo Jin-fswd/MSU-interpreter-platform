@@ -88,7 +88,7 @@ export default function Home() {
         <section className="w-full py-8 bg-white">
           <div className="container mx-auto px-4 text-center">
             <h2 className="text-3xl md:text-4xl font-semibold text-[#171740] mb-3">
-              Mason, the Interpreter's Latest Videos
+              Mason, the Interpreter&apos;s Latest Videos
             </h2>
             <p className="text-lg text-[#242464] mb-4">
               Check out the latest videos from Mason, the Interpreter channel

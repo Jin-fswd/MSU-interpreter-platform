@@ -7,10 +7,11 @@ import {
   coursesTable,
 } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { reissueCertificateByAdmin } from "@/lib/certificate";
 
 export async function GET() {
   try {
-    // 모든 수료증 발급 기록을 사용자 및 코스 정보와 함께 조회
+    // Fetch all certificate issuance records with user and course data.
     const certificates = await db
       .select({
         id: userCertificatesTable.id,
@@ -34,7 +35,7 @@ export async function GET() {
       .innerJoin(coursesTable, eq(userCoursesTable.course_id, coursesTable.id))
       .orderBy(userCertificatesTable.issued_date);
 
-    // 사용자 이름 조합
+    // Combine display name
     const formattedCertificates = certificates.map((cert) => ({
       ...cert,
       userName:
@@ -47,7 +48,64 @@ export async function GET() {
   } catch (error) {
     console.error("Failed to fetch certificates:", error);
     return NextResponse.json(
-      { error: "수료증 목록을 가져오는데 실패했습니다." },
+      { error: "Failed to fetch certificate list." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const body = await request.json();
+    const certificateId = Number(body?.certificateId);
+    const certificateName = body?.certificateName as string | undefined;
+
+    if (!certificateId || Number.isNaN(certificateId)) {
+      return NextResponse.json(
+        { error: "certificateId is required." },
+        { status: 400 }
+      );
+    }
+
+    // Only English letters, numbers, and spaces are allowed.
+    if (
+      typeof certificateName === "string" &&
+      certificateName.trim() &&
+      !/^[a-zA-Z0-9\s]+$/.test(certificateName.trim())
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            "Certificate name can only contain English letters, numbers, and spaces.",
+        },
+        { status: 400 }
+      );
+    }
+
+    const result = await reissueCertificateByAdmin(
+      certificateId,
+      certificateName
+    );
+
+    return NextResponse.json({
+      success: true,
+      message: "Certificate has been successfully reissued.",
+      certificateId: result.certificateId,
+      CIN: result.CIN,
+      certificateUrl: result.certificateUrl,
+      displayName: result.displayName,
+      issuedDate: result.issuedDate,
+      certificateName: result.certificateName,
+    });
+  } catch (error) {
+    console.error("Failed to reissue certificate:", error);
+    return NextResponse.json(
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : "An error occurred while reissuing the certificate.",
+      },
       { status: 500 }
     );
   }

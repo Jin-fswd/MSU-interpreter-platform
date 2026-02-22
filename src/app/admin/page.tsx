@@ -38,6 +38,7 @@ type Certificate = {
   certificate_url: string;
   issued_date: string;
   createdAt: string;
+  certificate_name?: string | null;
   userName: string;
   userEmail: string;
   courseName: string;
@@ -73,6 +74,11 @@ export default function AdminPage() {
   const [certificates, setCertificates] = useState<Certificate[]>([]);
   const [sortKey, setSortKey] = useState<string>("id");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [reissuingId, setReissuingId] = useState<number | null>(null);
+  const [isReissueModalOpen, setIsReissueModalOpen] = useState(false);
+  const [selectedCertificate, setSelectedCertificate] =
+    useState<Certificate | null>(null);
+  const [reissueName, setReissueName] = useState("");
 
   useEffect(() => {
     if (!isLoading) {
@@ -126,6 +132,71 @@ export default function AdminPage() {
     } else {
       setSortKey(key);
       setSortOrder("asc");
+    }
+  }
+
+  function openReissueModal(cert: Certificate) {
+    setSelectedCertificate(cert);
+    setReissueName(cert.certificate_name || "");
+    setIsReissueModalOpen(true);
+  }
+
+  function closeReissueModal() {
+    if (reissuingId) return;
+    setIsReissueModalOpen(false);
+    setSelectedCertificate(null);
+    setReissueName("");
+  }
+
+  async function submitReissue() {
+    if (!selectedCertificate) return;
+
+    setReissuingId(selectedCertificate.id);
+    try {
+      const response = await fetch("/api/admin/certificates", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          certificateId: selectedCertificate.id,
+          certificateName: reissueName.trim(),
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.error || "Failed to reissue certificate.");
+      }
+
+      setCertificates((prev) =>
+        prev.map((item) =>
+          item.id === selectedCertificate.id
+            ? {
+                ...item,
+                certificate_url: data.certificateUrl || item.certificate_url,
+                issued_date: data.issuedDate || item.issued_date,
+                certificate_name:
+                  data.certificateName === undefined
+                    ? item.certificate_name
+                    : data.certificateName,
+                userName: data.displayName || item.userName,
+              }
+            : item
+        )
+      );
+
+      window.alert("Certificate has been successfully reissued.");
+      closeReissueModal();
+    } catch (error) {
+      console.error("Certificate reissue failed:", error);
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "An error occurred while reissuing the certificate."
+      );
+    } finally {
+      setReissuingId(null);
     }
   }
 
@@ -342,16 +413,28 @@ export default function AdminPage() {
                               )}
                             </td>
                             <td className="px-4 py-2">
-                              {cert.certificate_url && (
-                                <a
-                                  href={cert.certificate_url}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="px-3 py-1 bg-[#717f64] text-white rounded hover:bg-[#5F6A52] transition text-sm"
+                              <div className="flex items-center gap-2">
+                                {cert.certificate_url && (
+                                  <a
+                                    href={cert.certificate_url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-3 py-1 bg-[#717f64] text-white rounded hover:bg-[#5F6A52] transition text-sm"
+                                  >
+                                    View Certificate
+                                  </a>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => openReissueModal(cert)}
+                                  disabled={reissuingId === cert.id}
+                                  className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 transition text-sm disabled:opacity-60 disabled:cursor-not-allowed"
                                 >
-                                  View Certificate
-                                </a>
-                              )}
+                                  {reissuingId === cert.id
+                                    ? "Reissuing..."
+                                    : "Reissue"}
+                                </button>
+                              </div>
                             </td>
                           </tr>
                         ))}
@@ -386,6 +469,114 @@ export default function AdminPage() {
           </div>
         )}
       </main>
+
+      {isReissueModalOpen && selectedCertificate && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-4xl rounded-lg bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b px-5 py-4">
+              <div>
+                <h2 className="text-lg font-semibold">Reissue Certificate</h2>
+                <p className="text-sm text-gray-600">
+                  CIN:{" "}
+                  <span className="font-mono">{selectedCertificate.CIN}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeReissueModal}
+                disabled={Boolean(reissuingId)}
+                className="rounded px-2 py-1 text-gray-500 hover:bg-gray-100 disabled:opacity-50"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="grid gap-4 p-5 md:grid-cols-2">
+              <div className="space-y-2">
+                <div className="text-sm font-medium">Current Certificate</div>
+                {selectedCertificate.certificate_url ? (
+                  <>
+                    <iframe
+                      src={selectedCertificate.certificate_url}
+                      title={`Certificate preview ${selectedCertificate.CIN}`}
+                      className="h-[420px] w-full rounded border"
+                    />
+                    <a
+                      href={selectedCertificate.certificate_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-block text-sm text-blue-600 hover:underline"
+                    >
+                      Open current certificate in a new tab
+                    </a>
+                  </>
+                ) : (
+                  <div className="rounded border border-dashed p-4 text-sm text-gray-600">
+                    No existing certificate file URL found.
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <div className="text-sm font-medium">User</div>
+                  <div className="text-sm text-gray-700">
+                    {selectedCertificate.userName}
+                  </div>
+                  <div className="text-sm text-gray-500">
+                    {selectedCertificate.userEmail}
+                  </div>
+                </div>
+
+                <div>
+                  <div className="text-sm font-medium">Course</div>
+                  <div className="text-sm text-gray-700">
+                    {selectedCertificate.courseName}
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="reissueName"
+                    className="mb-1 block text-sm font-medium"
+                  >
+                    Certificate Name (English letters, numbers, spaces)
+                  </label>
+                  <input
+                    id="reissueName"
+                    type="text"
+                    value={reissueName}
+                    onChange={(e) => setReissueName(e.target.value)}
+                    placeholder="Leave blank to use default naming logic"
+                    className="w-full rounded border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-400"
+                    disabled={Boolean(reissuingId)}
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={closeReissueModal}
+                    disabled={Boolean(reissuingId)}
+                    className="rounded border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-60"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={submitReissue}
+                    disabled={Boolean(reissuingId)}
+                    className="rounded bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-60"
+                  >
+                    {reissuingId ? "Reissuing..." : "Reissue Certificate"}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

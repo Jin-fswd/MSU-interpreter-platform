@@ -13,6 +13,28 @@ import {
 import { eq, and, inArray } from "drizzle-orm";
 import { generateCertificatePDF } from "@/lib/pdf-generator";
 
+function getCertificateDisplayName(
+  firstname: string | null,
+  lastname: string | null,
+  email: string,
+  certificateName?: string | null
+) {
+  if (certificateName && certificateName.trim()) {
+    return certificateName.trim();
+  }
+
+  const firstName = firstname || "";
+  const lastName = lastname || "";
+  const fullName = `${firstName} ${lastName}`.trim();
+
+  // 한글이 포함된 경우 이메일 로컬 부분 사용
+  if (/[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(fullName)) {
+    return email.split("@")[0] || "Certificate Holder";
+  }
+
+  return fullName || "Certificate Holder";
+}
+
 // 수료증 발급 자격 체크
 export async function checkCertificateEligibility(
   userId: number,
@@ -261,20 +283,13 @@ export async function issueCertificate(
     const CIN = generateCIN(userId, courseId);
 
     // 4. 수료증에 표시할 이름 결정
-    let displayName = certificateName;
-    if (!displayName) {
-      // certificateName이 없으면 기존 로직 사용
-      const firstName = user[0].firstname || "";
-      const lastName = user[0].lastname || "";
-      const fullName = `${firstName} ${lastName}`.trim();
-
-      // 한글이 포함된 경우 이메일 로컬 부분 사용
-      if (/[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(fullName)) {
-        displayName = user[0].email.split("@")[0] || "Certificate Holder";
-      } else {
-        displayName = fullName || "Certificate Holder";
-      }
-    }
+    const normalizedCertificateName = certificateName?.trim() || null;
+    const displayName = getCertificateDisplayName(
+      user[0].firstname,
+      user[0].lastname,
+      user[0].email,
+      normalizedCertificateName
+    );
 
     // 5. PDF 수료증 생성
     const now = new Date();
@@ -299,7 +314,7 @@ export async function issueCertificate(
         user_course_id: eligibility.userCourseId!,
         CIN,
         certificate_url: certificateUrl,
-        certificate_name: certificateName, // 사용자가 입력한 영문 이름 저장
+        certificate_name: normalizedCertificateName,
       })
       .returning();
 
@@ -312,6 +327,87 @@ export async function issueCertificate(
     };
   } catch (error) {
     console.error("Certificate issuance error:", error);
+    throw error;
+  }
+}
+
+// 관리자 수료증 재발급 (기존 CIN 유지)
+export async function reissueCertificateByAdmin(
+  certificateId: number,
+  certificateName?: string
+) {
+  try {
+    const targetCertificate = await db
+      .select({
+        id: userCertificatesTable.id,
+        CIN: userCertificatesTable.CIN,
+        userCourseId: userCertificatesTable.user_course_id,
+        userEmail: usersTable.email,
+        firstname: usersTable.firstname,
+        lastname: usersTable.lastname,
+        courseName: coursesTable.title,
+      })
+      .from(userCertificatesTable)
+      .innerJoin(
+        userCoursesTable,
+        eq(userCertificatesTable.user_course_id, userCoursesTable.id)
+      )
+      .innerJoin(usersTable, eq(userCoursesTable.user_id, usersTable.id))
+      .innerJoin(coursesTable, eq(userCoursesTable.course_id, coursesTable.id))
+      .where(eq(userCertificatesTable.id, certificateId))
+      .limit(1);
+
+    if (!targetCertificate[0]) {
+      throw new Error("Certificate not found.");
+    }
+
+    const cert = targetCertificate[0];
+    const normalizedCertificateName = certificateName?.trim() || null;
+    const displayName = getCertificateDisplayName(
+      cert.firstname,
+      cert.lastname,
+      cert.userEmail,
+      normalizedCertificateName
+    );
+
+    const now = new Date();
+    const completionDate = now.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+
+    const certificateUrl = await generateCertificatePDF({
+      userName: displayName,
+      userEmail: cert.userEmail,
+      courseName: cert.courseName,
+      completionDate,
+      CIN: cert.CIN,
+      fileVersion: Date.now().toString(),
+    });
+
+    const issuedDate = now.toISOString();
+
+    await db
+      .update(userCertificatesTable)
+      .set({
+        certificate_url: certificateUrl,
+        certificate_name: normalizedCertificateName,
+        issued_date: issuedDate,
+      })
+      .where(eq(userCertificatesTable.id, cert.id));
+
+    return {
+      success: true,
+      certificateId: cert.id,
+      CIN: cert.CIN,
+      certificateUrl,
+      displayName,
+      issuedDate,
+      certificateName: normalizedCertificateName,
+    };
+  } catch (error) {
+    console.error("Certificate reissuance error:", error);
     throw error;
   }
 }

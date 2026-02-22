@@ -10,6 +10,7 @@ export interface CertificateData {
   courseName: string;
   completionDate: string;
   CIN: string;
+  fileVersion?: string;
 }
 
 // GCS Storage 초기화 (lazy initialization)
@@ -123,7 +124,8 @@ export async function generateCertificatePDF(
     const pdfBytes = await pdfDoc.save();
 
     // Google Cloud Storage에 업로드
-    const fileName = `certificate_${data.CIN}.pdf`;
+    const versionSuffix = data.fileVersion ? `_${data.fileVersion}` : "";
+    const fileName = `certificate_${data.CIN}${versionSuffix}.pdf`;
 
     try {
       const storageInstance = getStorage();
@@ -136,6 +138,7 @@ export async function generateCertificatePDF(
       await file.save(pdfBytes, {
         metadata: {
           contentType: "application/pdf",
+          cacheControl: "no-store, max-age=0",
         },
       });
 

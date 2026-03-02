@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { eq, and, asc } from "drizzle-orm";
+import { eq, and, asc, desc } from "drizzle-orm";
 import {
   coursesTable,
   userCoursesTable,
@@ -21,7 +21,8 @@ export async function getAllCourses() {
     const courses = await db
       .select()
       .from(coursesTable)
-      .where(eq(coursesTable.is_active, 1));
+      .where(eq(coursesTable.is_active, 1))
+      .orderBy(desc(coursesTable.id));
 
     return courses;
   } catch (error) {
@@ -109,7 +110,8 @@ export async function getAllCoursesWithPurchaseStatus(email: string) {
     const courses = await db
       .select()
       .from(coursesTable)
-      .where(eq(coursesTable.is_active, 1));
+      .where(eq(coursesTable.is_active, 1))
+      .orderBy(desc(coursesTable.id));
 
     const user = await db
       .select()
@@ -250,7 +252,10 @@ export async function checkUserBoughtCourse(
 // 관리자용: 모든 코스 조회 (삭제된 것 포함)
 export async function getAllCoursesForAdmin() {
   try {
-    const courses = await db.select().from(coursesTable);
+    const courses = await db
+      .select()
+      .from(coursesTable)
+      .orderBy(desc(coursesTable.id));
     return courses;
   } catch (error) {
     console.error("Error fetching all courses for admin", error);
@@ -264,7 +269,8 @@ export async function getDeletedCourses() {
     const courses = await db
       .select()
       .from(coursesTable)
-      .where(eq(coursesTable.is_active, 0));
+      .where(eq(coursesTable.is_active, 0))
+      .orderBy(desc(coursesTable.id));
     return courses;
   } catch (error) {
     console.error("Error fetching deleted courses", error);

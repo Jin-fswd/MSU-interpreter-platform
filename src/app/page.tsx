@@ -1,103 +1,132 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import HeroSection from "@/components/sections/HeroSection";
+import CardSection from "@/components/sections/CardSection";
+import CardSectionSkeleton from "@/components/sections/CardSectionSkeleton";
+import VideoSectionWrapper from "@/components/sections/VideoSectionWrapper";
+import Link from "next/link";
+import AOS from "aos";
 import Image from "next/image";
+import {
+  getAllCourses,
+  getAllCoursesWithPurchaseStatus,
+} from "@/db/queries/courses";
+import { Course } from "@/db/schema";
+import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const { isAuthenticated, isLoading, user } = useKindeBrowserClient();
+  const [courses, setCourses] = useState<Course[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [userRole, setUserRole] = useState("");
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+  useEffect(() => {
+    AOS.refresh();
+
+    const initializeCourses = async () => {
+      if (isLoading) return;
+
+      try {
+        if (isAuthenticated && user?.email) {
+          const [courses, roleRes] = await Promise.all([
+            getAllCoursesWithPurchaseStatus(user.email),
+            fetch(
+              `/api/user-role?email=${encodeURIComponent(user.email)}`
+            ).then((res) => res.json()),
+          ]);
+          setCourses(courses);
+          setUserRole(roleRes.role);
+        } else {
+          const courses = await getAllCourses();
+          setCourses(courses);
+        }
+      } catch (error) {
+        console.error("Error loading courses: ", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    initializeCourses();
+  }, [isLoading, isAuthenticated, user?.email]);
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* 히어로 섹션 */}
+      <div data-aos="fade-up" data-aos-duration="800" className="bg-white">
+        <HeroSection
+          title="BECOME AN INTERPRETER WITH MSU INSTITUTE"
+          description="Hello, this is Mason, the interpreter! You want to become an interpreter, but not sure where to start? Let me help!"
+          primaryBtnText="What's MSU Institute?"
+          secondaryBtnText="Explore Courses"
+          videoUrl="https://www.youtube.com/watch?v=KE6sx-iILjo&amp;ab_channel=Mason%2CtheInterpreter%ED%86%B5%EC%97%AD%EC%82%AC%EB%A9%94%EC%9D%B4%EC%8A%A8"
+        />
+      </div>
+
+      {/* 카드 섹션 */}
+      <div
+        data-aos="fade-up"
+        data-aos-duration="800"
+        data-aos-delay="100"
+        className="bg-white"
+      >
+        {loading ? (
+          <CardSectionSkeleton />
+        ) : (
+          <CardSection cards={courses} userRole={userRole} />
+        )}
+      </div>
+
+      {/* Mason the Interpreter Videos Section Header */}
+      <div
+        data-aos="fade-up"
+        data-aos-duration="800"
+        data-aos-delay="100"
+        className="bg-white"
+      >
+        <section className="w-full py-8 bg-white">
+          <div className="container mx-auto px-4 text-center">
+            <h2 className="text-3xl md:text-4xl font-semibold text-[#171740] mb-3">
+              Mason, the Interpreter&apos;s Latest Videos
+            </h2>
+            <p className="text-lg text-[#242464] mb-4">
+              Check out the latest videos from Mason, the Interpreter channel
+            </p>
+            <Link
+              href="https://www.youtube.com/@masontheinterpreter"
+              passHref
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center bg-[#717F64] text-white rounded-lg px-6 py-3 font-semibold hover:bg-[#5F6A52] transition-colors mb-8"
+            >
+              <Image
+                src="/icons/YouTube_Logo.png"
+                alt="YouTube"
+                width={24}
+                height={24}
+                className="mr-2"
+              />
+              Visit YouTube Channel
+            </Link>
+          </div>
+        </section>
+      </div>
+
+      {/* YouTube API에서 가져온 최신 비디오를 번갈아가면서 표시 */}
+      <div
+        data-aos="fade-up"
+        data-aos-duration="800"
+        data-aos-delay="100"
+        className="bg-white"
+      >
+        <VideoSectionWrapper
+          isYoutubeSection={true}
+          useAlternatingLayout={true}
+          maxVideos={3}
+        />
+      </div>
+
     </div>
   );
 }

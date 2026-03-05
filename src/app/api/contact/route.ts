@@ -15,7 +15,8 @@ export async function POST(req: Request) {
 
   const mailOptions = {
     from: formData.email,
-    to: process.env.SMTP_RECEIVER,
+    // Backward compatibility: allow both SMTP_RECEIVER and RECEIVER.
+    to: process.env.SMTP_RECEIVER || process.env.RECEIVER,
     subject: `${formData.subject} - ${formData.name}`,
     text: formData.message,
   };

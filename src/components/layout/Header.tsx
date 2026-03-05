@@ -185,14 +185,7 @@ export default function Header() {
                     Dashboard
                   </Link>
                   <div className="border-t my-1"></div>
-                  <LogoutLink
-                    className="block px-4 py-2 text-red-500 hover:bg-gray-100"
-                    postLogoutRedirectURL={
-                      process.env.NODE_ENV === "production"
-                        ? "https://utipproductiontest-production.up.railway.app/"
-                        : "http://localhost:3000/"
-                    }
-                  >
+                  <LogoutLink className="block px-4 py-2 text-red-500 hover:bg-gray-100">
                     Logout
                   </LogoutLink>
                 </div>

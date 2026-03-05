@@ -157,7 +157,7 @@ export default function ContactPage() {
                       name="name"
                       value={formData.name}
                       onChange={handleChange}
-                      placeholder="Mason Uim"
+                      placeholder="Jane Doe"
                     />
                   </div>
 

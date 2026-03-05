@@ -1,53 +1,43 @@
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
 export async function POST(req: Request) {
   const { formData } = await req.json();
-  const smtpHost = process.env.SMTP_HOST || "smtp.gmail.com";
-  const smtpPort = Number(process.env.SMTP_PORT || 587);
-  const smtpSecure = process.env.SMTP_SECURE === "true" || smtpPort === 465;
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
-  const smtpReceiver = process.env.SMTP_RECEIVER || process.env.RECEIVER;
+  const resendApiKey = process.env.RESEND_API_KEY;
+  const fromEmail = process.env.RESEND_FROM || "onboarding@resend.dev";
+  const toEmail =
+    process.env.RESEND_TO || process.env.SMTP_RECEIVER || process.env.RECEIVER;
 
-  if (!smtpUser || !smtpPass || !smtpReceiver) {
-    console.error("SMTP config missing required env vars.");
+  if (!resendApiKey || !toEmail) {
+    console.error("Resend config missing required env vars.");
     return Response.json("Mail server is not configured.", { status: 500 });
   }
 
-  const transporter = nodemailer.createTransport({
-    host: smtpHost,
-    port: smtpPort,
-    secure: smtpSecure,
-    requireTLS: !smtpSecure,
-    connectionTimeout: 15000,
-    greetingTimeout: 15000,
-    socketTimeout: 20000,
-    auth: {
-      user: smtpUser,
-      pass: smtpPass,
-    },
-  });
-
-  const mailOptions = {
-    from: smtpUser,
-    replyTo: formData.email,
-    // Backward compatibility: allow both SMTP_RECEIVER and RECEIVER.
-    to: smtpReceiver,
-    subject: `${formData.subject} - ${formData.name}`,
-    text: formData.message,
-  };
+  const resend = new Resend(resendApiKey);
 
   try {
-    await transporter.sendMail(mailOptions);
+    const { error } = await resend.emails.send({
+      from: fromEmail,
+      to: toEmail,
+      replyTo: formData.email,
+      subject: `${formData.subject} - ${formData.name}`,
+      text: formData.message,
+    });
+
+    if (error) {
+      console.error("Resend send failed", {
+        name: error.name,
+        message: error.message,
+      });
+      return Response.json("Failed to send email. Please try again later.", {
+        status: 500,
+      });
+    }
+
     return Response.json("Email sent successfully.", { status: 200 });
   } catch (err: unknown) {
-    const error = err as { code?: string; command?: string; message?: string };
-    console.error("SMTP send failed", {
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpSecure,
-      code: error?.code,
-      command: error?.command,
+    const error = err as { name?: string; message?: string };
+    console.error("Resend request failed", {
+      name: error?.name,
       message: error?.message,
     });
     return Response.json("Failed to send email. Please try again later.", {

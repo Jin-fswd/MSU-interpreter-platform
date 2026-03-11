@@ -33,6 +33,22 @@ export default function Footer() {
                   />
                 </svg>
               </Link>
+              <Link
+                href="https://www.linkedin.com/in/mason-min-soo-uim-00084777/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="LinkedIn"
+                className="hover:opacity-80 transition-opacity"
+              >
+                <svg
+                  className="w-6 h-6 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="M19 0H5C2.239 0 0 2.239 0 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5V5c0-2.761-2.238-5-5-5ZM8 19H5V9h3v10ZM6.5 7.732a1.75 1.75 0 1 1 0-3.5 1.75 1.75 0 0 1 0 3.5ZM20 19h-3v-5.604c0-3.368-4-3.113-4 0V19h-3V9h3v1.532c1.396-2.586 7-2.777 7 2.476V19Z" />
+                </svg>
+              </Link>
             </div>
           </div>
 

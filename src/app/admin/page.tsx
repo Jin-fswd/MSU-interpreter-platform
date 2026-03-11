@@ -21,12 +21,13 @@ const MENU = [
 type User = {
   id: number;
   username: string;
-  firstname: string;
-  lastname: string;
+  firstname: string | null;
+  lastname: string | null;
   email: string;
+  languageSpoken?: string | null;
   role_id: number;
   roleName: string;
-  [key: string]: string | number;
+  [key: string]: string | number | null | undefined;
 };
 
 type Role = { id: number; name: string };
@@ -81,6 +82,10 @@ export default function AdminPage() {
   const [selectedCertificate, setSelectedCertificate] =
     useState<Certificate | null>(null);
   const [reissueName, setReissueName] = useState("");
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
+  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [isSavingUser, setIsSavingUser] = useState(false);
+  const [isDeletingUser, setIsDeletingUser] = useState(false);
 
   useEffect(() => {
     if (!isLoading) {
@@ -148,6 +153,106 @@ export default function AdminPage() {
     setIsReissueModalOpen(false);
     setSelectedCertificate(null);
     setReissueName("");
+  }
+
+  function openUserModal(targetUser: User) {
+    setSelectedUser({ ...targetUser });
+    setIsUserModalOpen(true);
+  }
+
+  function closeUserModal() {
+    if (isSavingUser || isDeletingUser) return;
+    setIsUserModalOpen(false);
+    setSelectedUser(null);
+  }
+
+  async function saveUserDetail() {
+    if (!selectedUser) return;
+
+    setIsSavingUser(true);
+    try {
+      const response = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: selectedUser.id,
+          username: selectedUser.username,
+          firstname: selectedUser.firstname ?? "",
+          lastname: selectedUser.lastname ?? "",
+          email: selectedUser.email,
+          languageSpoken: selectedUser.languageSpoken ?? "",
+          role_id: selectedUser.role_id,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.error || "Failed to update user.");
+      }
+
+      setUsers((prev) =>
+        prev.map((u) =>
+          u.id === selectedUser.id
+            ? {
+                ...u,
+                username: selectedUser.username,
+                firstname: selectedUser.firstname,
+                lastname: selectedUser.lastname,
+                email: selectedUser.email,
+                languageSpoken: selectedUser.languageSpoken,
+                role_id: selectedUser.role_id,
+                roleName:
+                  roles.find((role) => role.id === selectedUser.role_id)?.name ||
+                  u.roleName,
+              }
+            : u
+        )
+      );
+
+      window.alert("User information has been updated.");
+      closeUserModal();
+    } catch (error) {
+      console.error("Failed to update user:", error);
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "An error occurred while updating user."
+      );
+    } finally {
+      setIsSavingUser(false);
+    }
+  }
+
+  async function deleteUser() {
+    if (!selectedUser) return;
+    const confirmed = window.confirm(
+      `Delete user ${selectedUser.email}?\nThis will remove enrollments/progress/certificate records for this user.`
+    );
+    if (!confirmed) return;
+
+    setIsDeletingUser(true);
+    try {
+      const response = await fetch(`/api/admin/users?id=${selectedUser.id}`, {
+        method: "DELETE",
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data?.error || "Failed to delete user.");
+      }
+
+      setUsers((prev) => prev.filter((u) => u.id !== selectedUser.id));
+      window.alert("User has been deleted.");
+      closeUserModal();
+    } catch (error) {
+      console.error("Failed to delete user:", error);
+      window.alert(
+        error instanceof Error
+          ? error.message
+          : "An error occurred while deleting user."
+      );
+    } finally {
+      setIsDeletingUser(false);
+    }
   }
 
   async function submitReissue() {
@@ -403,7 +508,7 @@ export default function AdminPage() {
                               <button
                                 className="px-3 py-1 bg-[#717f64] text-white rounded hover:bg-[#5F6A52] transition"
                                 onClick={() => {
-                                  console.log("User detail:", user);
+                                  openUserModal(user);
                                 }}
                               >
                                 Detail
@@ -660,6 +765,149 @@ export default function AdminPage() {
                     {reissuingId ? "Reissuing..." : "Reissue Certificate"}
                   </button>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {isUserModalOpen && selectedUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-2xl rounded-lg bg-white shadow-xl">
+            <div className="flex items-center justify-between border-b px-5 py-4">
+              <div>
+                <h2 className="text-lg font-semibold">User Detail</h2>
+                <p className="text-sm text-gray-600">ID: {selectedUser.id}</p>
+              </div>
+              <button
+                type="button"
+                onClick={closeUserModal}
+                disabled={isSavingUser || isDeletingUser}
+                className="rounded px-2 py-1 text-gray-500 hover:bg-gray-100 disabled:opacity-50"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="grid gap-4 p-5 md:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-sm font-medium">Username</label>
+                <input
+                  type="text"
+                  value={selectedUser.username}
+                  onChange={(e) =>
+                    setSelectedUser((prev) =>
+                      prev ? { ...prev, username: e.target.value } : prev
+                    )
+                  }
+                  className="w-full rounded border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-400"
+                  disabled={isSavingUser || isDeletingUser}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Email</label>
+                <input
+                  type="email"
+                  value={selectedUser.email}
+                  onChange={(e) =>
+                    setSelectedUser((prev) =>
+                      prev ? { ...prev, email: e.target.value } : prev
+                    )
+                  }
+                  className="w-full rounded border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-400"
+                  disabled={isSavingUser || isDeletingUser}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">First Name</label>
+                <input
+                  type="text"
+                  value={selectedUser.firstname ?? ""}
+                  onChange={(e) =>
+                    setSelectedUser((prev) =>
+                      prev ? { ...prev, firstname: e.target.value } : prev
+                    )
+                  }
+                  className="w-full rounded border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-400"
+                  disabled={isSavingUser || isDeletingUser}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Last Name</label>
+                <input
+                  type="text"
+                  value={selectedUser.lastname ?? ""}
+                  onChange={(e) =>
+                    setSelectedUser((prev) =>
+                      prev ? { ...prev, lastname: e.target.value } : prev
+                    )
+                  }
+                  className="w-full rounded border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-400"
+                  disabled={isSavingUser || isDeletingUser}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Language</label>
+                <input
+                  type="text"
+                  value={selectedUser.languageSpoken ?? ""}
+                  onChange={(e) =>
+                    setSelectedUser((prev) =>
+                      prev ? { ...prev, languageSpoken: e.target.value } : prev
+                    )
+                  }
+                  className="w-full rounded border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-400"
+                  disabled={isSavingUser || isDeletingUser}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-sm font-medium">Role</label>
+                <select
+                  value={selectedUser.role_id}
+                  onChange={(e) =>
+                    setSelectedUser((prev) =>
+                      prev ? { ...prev, role_id: Number(e.target.value) } : prev
+                    )
+                  }
+                  className="w-full rounded border px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-400"
+                  disabled={isSavingUser || isDeletingUser}
+                >
+                  {roles.map((role) => (
+                    <option key={role.id} value={role.id}>
+                      {role.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between border-t px-5 py-4">
+              <button
+                type="button"
+                onClick={deleteUser}
+                disabled={isSavingUser || isDeletingUser}
+                className="rounded bg-red-600 px-3 py-2 text-sm text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {isDeletingUser ? "Deleting..." : "Delete User"}
+              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={closeUserModal}
+                  disabled={isSavingUser || isDeletingUser}
+                  className="rounded border px-3 py-2 text-sm hover:bg-gray-50 disabled:opacity-60"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={saveUserDetail}
+                  disabled={isSavingUser || isDeletingUser}
+                  className="rounded bg-blue-600 px-3 py-2 text-sm text-white hover:bg-blue-700 disabled:opacity-60"
+                >
+                  {isSavingUser ? "Saving..." : "Save Changes"}
+                </button>
               </div>
             </div>
           </div>

@@ -9,6 +9,7 @@ interface HeroSectionProps {
   description: string;
   primaryBtnText: string;
   secondaryBtnText: string;
+  secondaryBtnHref?: string;
   imageSrc?: string;
   videoUrl?: string;
 }
@@ -25,6 +26,7 @@ export default function HeroSection({
   description,
   primaryBtnText,
   secondaryBtnText,
+  secondaryBtnHref = "/courses",
   imageSrc = "",
   videoUrl = "",
 }: HeroSectionProps) {
@@ -46,9 +48,12 @@ export default function HeroSection({
             >
               {primaryBtnText}
             </Link>
-            <button className="bg-[#FAFAFF] text-[#171740] rounded-lg border border-gray-200 px-6 py-3 font-semibold hover:bg-gray-100 transition-colors">
+            <Link
+              href={secondaryBtnHref}
+              className="bg-[#FAFAFF] text-[#171740] rounded-lg border border-gray-200 px-6 py-3 font-semibold hover:bg-gray-100 transition-colors"
+            >
               {secondaryBtnText}
-            </button>
+            </Link>
           </div>
         </div>
         <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-[#f6f5fc] to-[#e6e5f6] h-[393px] relative">

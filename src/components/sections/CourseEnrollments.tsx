@@ -224,16 +224,6 @@ export default function CourseEnrollments({
           <div className="text-red-500 mb-2">An error occurred</div>
           <div className="text-sm text-gray-600">{error}</div>
         </div>
-      ) : enrollments.length === 0 ? (
-        <div className="text-center py-12">
-          <IoPersonOutline size={48} className="mx-auto text-gray-400 mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            No enrolled members
-          </h3>
-          <p className="text-gray-600">
-            No members have enrolled in this course yet.
-          </p>
-        </div>
       ) : (
         <div className="space-y-3">
           <div className="flex items-center justify-between mb-4">
@@ -308,55 +298,67 @@ export default function CourseEnrollments({
             </div>
           )}
 
-          <div className="space-y-2">
-            {enrollments.map((enrollment) => (
-              <div
-                key={enrollment.id}
-                className="flex items-center space-x-3 p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors"
-              >
-                <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
-                  <IoPersonOutline size={20} className="text-blue-600" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center space-x-2">
-                    <h4 className="text-sm font-medium text-gray-900 truncate">
-                      {getDisplayName(enrollment)}
-                    </h4>
-                    <span className="text-xs text-gray-500">
-                      (@{enrollment.username})
-                    </span>
+          {enrollments.length === 0 ? (
+            <div className="text-center py-12">
+              <IoPersonOutline size={48} className="mx-auto text-gray-400 mb-4" />
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                No enrolled members
+              </h3>
+              <p className="text-gray-600">
+                No members have enrolled in this course yet.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {enrollments.map((enrollment) => (
+                <div
+                  key={enrollment.id}
+                  className="flex items-center space-x-3 p-4 bg-gray-50 hover:bg-gray-100 rounded-lg transition-colors"
+                >
+                  <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                    <IoPersonOutline size={20} className="text-blue-600" />
                   </div>
-                  <div className="flex items-center space-x-4 mt-1">
-                    <p className="text-sm text-gray-600 truncate">
-                      {enrollment.email}
-                    </p>
-                    {enrollment.languageSpoken && (
-                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        {enrollment.languageSpoken}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center space-x-2">
+                      <h4 className="text-sm font-medium text-gray-900 truncate">
+                        {getDisplayName(enrollment)}
+                      </h4>
+                      <span className="text-xs text-gray-500">
+                        (@{enrollment.username})
                       </span>
-                    )}
+                    </div>
+                    <div className="flex items-center space-x-4 mt-1">
+                      <p className="text-sm text-gray-600 truncate">
+                        {enrollment.email}
+                      </p>
+                      {enrollment.languageSpoken && (
+                        <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                          {enrollment.languageSpoken}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-2">
+                    <div className="text-xs text-gray-500">
+                      ID: {enrollment.userId}
+                    </div>
+                    <button
+                      onClick={() =>
+                        removeUserFromCourse(
+                          enrollment.id,
+                          getDisplayName(enrollment)
+                        )
+                      }
+                      className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors"
+                      title="Remove Member"
+                    >
+                      <IoTrash size={14} />
+                    </button>
                   </div>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <div className="text-xs text-gray-500">
-                    ID: {enrollment.userId}
-                  </div>
-                  <button
-                    onClick={() =>
-                      removeUserFromCourse(
-                        enrollment.id,
-                        getDisplayName(enrollment)
-                      )
-                    }
-                    className="p-1 text-red-500 hover:text-red-700 hover:bg-red-50 rounded transition-colors"
-                    title="Remove Member"
-                  >
-                    <IoTrash size={14} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

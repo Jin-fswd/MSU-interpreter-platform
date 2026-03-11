@@ -574,7 +574,6 @@ export default function LessonPage() {
               currentType={contentTypeParam ?? ""}
               courseId={courseId ?? ""}
               userProgress={userProgress}
-              allChapters={chaptersWithContent}
             />
           ))
         )}

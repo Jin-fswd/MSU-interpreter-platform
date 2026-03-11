@@ -48,6 +48,24 @@ type ChapterInput = {
   quizzes?: QuizInput[];
 };
 
+function normalizeQuestionType(rawType: unknown): "multiple_choice" | "short_answer" {
+  const normalized = String(rawType ?? "")
+    .trim()
+    .toLowerCase();
+
+  if (
+    normalized === "single_choice" ||
+    normalized === "multiple_choice" ||
+    normalized === "true_false" ||
+    normalized === "true/false" ||
+    normalized === "boolean"
+  ) {
+    return "multiple_choice";
+  }
+
+  return "short_answer";
+}
+
 export async function PUT(req: NextRequest) {
   try {
     const { courseId, chapters } = await req.json();
@@ -322,7 +340,7 @@ export async function PUT(req: NextRequest) {
                 .update(quizQuestionsTable)
                 .set({
                   question_text: question.title,
-                  question_type: question.question_type,
+                  question_type: normalizeQuestionType(question.question_type),
                   order: qIdx + 1,
                 })
                 .where(eq(quizQuestionsTable.id, incomingQuestionId));
@@ -333,7 +351,7 @@ export async function PUT(req: NextRequest) {
                 .values({
                   quiz_id: quizId,
                   question_text: question.title,
-                  question_type: question.question_type,
+                  question_type: normalizeQuestionType(question.question_type),
                   order: qIdx + 1,
                 })
                 .returning({ id: quizQuestionsTable.id });
@@ -345,7 +363,7 @@ export async function PUT(req: NextRequest) {
               .values({
                 quiz_id: quizId,
                 question_text: question.title,
-                question_type: question.question_type,
+                question_type: normalizeQuestionType(question.question_type),
                 order: qIdx + 1,
               })
               .returning({ id: quizQuestionsTable.id });

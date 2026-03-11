@@ -127,7 +127,6 @@ export default function CardSection({ cards, userRole }: CardSectionProps) {
                     key={card.id}
                     id={card.id}
                     title={card.title}
-                    shortDescription={card.shortDescription}
                     buttonText="Add to Cart"
                     isPurchased={card?.isPurchased}
                     price={card.price}

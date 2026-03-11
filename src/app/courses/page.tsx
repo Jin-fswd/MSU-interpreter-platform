@@ -102,7 +102,6 @@ export default function CoursesPage() {
                 key={course.id}
                 id={course.id}
                 title={course.title}
-                shortDescription={course.shortDescription}
                 buttonText="Add to Cart"
                 price={course.price}
                 isPurchased={course?.isPurchased}

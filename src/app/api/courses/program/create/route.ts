@@ -7,6 +7,24 @@ import {
   quizOptions,
 } from "@/db/schema";
 
+function normalizeQuestionType(rawType: unknown): "multiple_choice" | "short_answer" {
+  const normalized = String(rawType ?? "")
+    .trim()
+    .toLowerCase();
+
+  if (
+    normalized === "single_choice" ||
+    normalized === "multiple_choice" ||
+    normalized === "true_false" ||
+    normalized === "true/false" ||
+    normalized === "boolean"
+  ) {
+    return "multiple_choice";
+  }
+
+  return "short_answer";
+}
+
 // [
 //     { title: 'chapter 1', lessons: [ [Object], [Object] ], quizzes: [] },
 //     { title: 'chapter 2', lessons: [ [Object] ], quizzes: [] }
@@ -121,7 +139,7 @@ export async function POST(req: Request) {
               .values({
                 quiz_id,
                 question_text: question.title,
-                question_type: question.question_type,
+                question_type: normalizeQuestionType(question.question_type),
                 order: questionOrder++,
               })
               .returning();

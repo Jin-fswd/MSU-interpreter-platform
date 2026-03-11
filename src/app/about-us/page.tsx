@@ -49,43 +49,6 @@ export default function AboutUsPage() {
         </h1>
       </div>
 
-      {/* ── What's MSU Institute ── */}
-      <div className="flex items-center gap-4 px-6 md:px-12 lg:px-24 max-w-6xl mx-auto mb-4">
-        <div className="flex-1 h-px bg-gray-200" />
-        <span className="text-2xl font-bold text-[#666F5B] whitespace-nowrap">What&apos;s MSU Institute</span>
-        <div className="flex-1 h-px bg-gray-200" />
-      </div>
-
-      {/* ── Mission Banner ── */}
-      <div className="px-6 md:px-12 lg:px-24 max-w-6xl mx-auto mt-8">
-        <div className="w-full bg-gradient-to-br from-[#7a8468] to-[#93A186] rounded-2xl shadow-xl p-12 md:p-16 text-center flex flex-col items-center justify-center gap-4">
-          <h2 className="text-3xl md:text-5xl font-extrabold text-white tracking-tight leading-tight drop-shadow">
-            Where <span className="text-[#dde8d4]">Language</span> Meets{" "}
-            <span className="text-[#dde8d4]">Purpose</span>
-          </h2>
-          <p className="text-lg md:text-xl text-white/90 max-w-2xl mt-2 leading-relaxed">
-            We empower language professionals and build a global community
-            together — connecting translators, interpreters, and learners
-            around the world.
-          </p>
-        </div>
-      </div>
-
-      {/* ── Vision ── */}
-      <div className="w-full px-6 md:px-12 lg:px-24 max-w-6xl mx-auto mt-16 mb-16">
-        <div className="bg-[#f7fafc] rounded-2xl shadow py-10 text-lg leading-relaxed text-gray-800 text-center flex flex-col items-center">
-          <span className="inline-block bg-[#7a8468] text-white px-4 py-2 rounded-full font-semibold mb-4">
-            Our Vision
-          </span>
-          <p className="max-w-2xl">
-            At MSU INSTITUTE, we are committed to breaking down language barriers and
-            creating a world where language services are truly ubiquitous.
-            Through education, community, and connection, we believe we can make
-            this vision a reality.
-          </p>
-        </div>
-      </div>
-
       {/* ── Instructor Profile ── */}
       <div className="flex flex-col md:flex-row items-stretch justify-center gap-10 px-6 md:px-12 lg:px-24 max-w-6xl mx-auto mt-4">
         <div

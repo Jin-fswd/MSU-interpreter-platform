@@ -35,3 +35,28 @@ export async function POST(req: NextRequest) {
     .where(eq(usersTable.email, email));
   return NextResponse.json({ success: true });
 }
+
+// PATCH /api/user-info
+export async function PATCH(req: NextRequest) {
+  const { email, firstname, lastname } = await req.json();
+  if (!email) {
+    return NextResponse.json({ error: "email is required" }, { status: 400 });
+  }
+
+  if (firstname === undefined && lastname === undefined) {
+    return NextResponse.json(
+      { error: "firstname or lastname is required" },
+      { status: 400 }
+    );
+  }
+
+  await db
+    .update(usersTable)
+    .set({
+      ...(firstname !== undefined ? { firstname: firstname || null } : {}),
+      ...(lastname !== undefined ? { lastname: lastname || null } : {}),
+    })
+    .where(eq(usersTable.email, email));
+
+  return NextResponse.json({ success: true });
+}

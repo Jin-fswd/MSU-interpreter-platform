@@ -11,7 +11,6 @@ export default function CourseContentSection({
   currentType,
   courseId,
   userProgress,
-  allChapters,
 }: {
   chapter: ChapterWithContent;
   chapterIndex: number;
@@ -19,41 +18,15 @@ export default function CourseContentSection({
   currentType: string;
   courseId: string;
   userProgress: Record<number, boolean>;
-  allChapters: ChapterWithContent[];
 }) {
   const router = useRouter();
 
-  // 이전 챕터의 퀴즈 통과 여부 확인
-  const isPreviousChapterCompleted = () => {
-    if (chapterIndex === 0) return true; // 첫 번째 챕터는 항상 접근 가능
-
-    const previousChapter = allChapters[chapterIndex - 1];
-    if (!previousChapter.quizzes || previousChapter.quizzes.length === 0) {
-      // 이전 챕터에 퀴즈가 없으면 모든 비디오가 완료되었는지 확인
-      return (
-        previousChapter.lessons?.every((lesson) => userProgress[lesson.id]) ||
-        false
-      );
-    }
-
-    // 이전 챕터에 퀴즈가 있으면 퀴즈가 통과되었는지 확인
-    return previousChapter.quizzes.every((quiz) => userProgress[quiz.id]);
-  };
-
-  const isChapterLocked = !isPreviousChapterCompleted();
-
   return (
-    <div
-      key={chapter.id}
-      className={`mb-4 ${isChapterLocked ? "opacity-60" : ""}`}
-    >
+    <div key={chapter.id} className="mb-4">
       <div className="text-black font-semibold bg-[#eff1f6] px-2 pyb-1 flex items-center justify-between">
         <span>
           Chapter {chapterIndex + 1}. {chapter.title}
         </span>
-        {isChapterLocked && (
-          <span className="text-sm text-gray-500 ml-2">🔒 Locked</span>
-        )}
       </div>
 
       <ul className="mt-2 space-y-1">
@@ -78,18 +51,13 @@ export default function CourseContentSection({
               <li key={`${item.type}-${item.id}`}>
                 <button
                   onClick={() => {
-                    if (!isChapterLocked) {
-                      router.push(
-                        `/courses/${courseId}/learn/${chapter.id}?lesson=${item.id}&type=${item.type}`
-                      );
-                    }
+                    router.push(
+                      `/courses/${courseId}/learn/${chapter.id}?lesson=${item.id}&type=${item.type}`
+                    );
                   }}
-                  disabled={isChapterLocked}
                   className={`flex justify-between items-center text-left w-full px-3 py-3 text-sm ${
                     isActive
                       ? "bg-[#717F64] text-white"
-                      : isChapterLocked
-                      ? "cursor-not-allowed text-gray-400"
                       : "hover:bg-gray-100 text-[#171740]"
                   }`}
                 >

@@ -211,6 +211,12 @@ interface QuizResult {
   }[];
 }
 
+interface DashboardUserInfo {
+  firstname?: string | null;
+  lastname?: string | null;
+  languageSpoken?: string | null;
+}
+
 export default function DashboardPage() {
   const { isAuthenticated, user } = useKindeBrowserClient();
   const [courses, setCourses] = useState<Course[]>([]);
@@ -223,9 +229,10 @@ export default function DashboardPage() {
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [quizResultsLoading, setQuizResultsLoading] = useState(false);
   const [selectedLanguage, setSelectedLanguage] = useState("");
-  const [userInfo, setUserInfo] = useState<{ languageSpoken?: string } | null>(
-    null
-  );
+  const [userInfo, setUserInfo] = useState<DashboardUserInfo | null>(null);
+  const [firstNameInput, setFirstNameInput] = useState("");
+  const [lastNameInput, setLastNameInput] = useState("");
+  const [isSavingName, setIsSavingName] = useState(false);
   const [userRole, setUserRole] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [certificatesLoading, setCertificatesLoading] = useState(true);
@@ -243,6 +250,8 @@ export default function DashboardPage() {
         .then((res) => res.json())
         .then((data) => {
           setUserInfo(data);
+          setFirstNameInput(data.firstname || "");
+          setLastNameInput(data.lastname || "");
           if (!data.languageSpoken) setShowModal(true);
         });
     }
@@ -322,6 +331,36 @@ export default function DashboardPage() {
       setUserInfo((prev) => ({ ...prev, languageSpoken: newLanguage }));
     } catch (error) {
       console.error("Failed to update language:", error);
+    }
+  };
+
+  const handleNameSave = async () => {
+    if (!user?.email) return;
+    setIsSavingName(true);
+    try {
+      const response = await fetch("/api/user-info", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: user.email,
+          firstname: firstNameInput.trim(),
+          lastname: lastNameInput.trim(),
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to update name");
+      }
+
+      setUserInfo((prev) => ({
+        ...prev,
+        firstname: firstNameInput.trim() || null,
+        lastname: lastNameInput.trim() || null,
+      }));
+    } catch (error) {
+      console.error("Failed to update name:", error);
+    } finally {
+      setIsSavingName(false);
     }
   };
 
@@ -490,7 +529,13 @@ export default function DashboardPage() {
                   d="M5.121 17.804A13.937 13.937 0 0112 15c2.5 0 4.847.655 6.879 1.804M15 11a3 3 0 11-6 0 3 3 0 016 0z"
                 />
               </svg>
-              <span className="font-medium">{user?.given_name || "-"}</span>
+              <span className="font-medium">
+                {[userInfo?.firstname, userInfo?.lastname]
+                  .filter(Boolean)
+                  .join(" ") ||
+                  user?.given_name ||
+                  "-"}
+              </span>
             </div>
             <div className="flex items-center gap-2 text-gray-700">
               <svg
@@ -511,6 +556,35 @@ export default function DashboardPage() {
 
             {/* Language Spoken Dropdown */}
             <div className="mt-4 w-full">
+              <div className="mb-4">
+                <div className="text-sm font-semibold text-gray-600 mb-2">
+                  Name
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    placeholder="First name"
+                    value={firstNameInput}
+                    onChange={(e) => setFirstNameInput(e.target.value)}
+                    className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Last name"
+                    value={lastNameInput}
+                    onChange={(e) => setLastNameInput(e.target.value)}
+                    className="w-full text-sm border border-gray-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-transparent"
+                  />
+                </div>
+                <button
+                  onClick={handleNameSave}
+                  disabled={isSavingName}
+                  className="mt-2 w-full bg-[#717f64] text-white px-3 py-2 rounded-lg text-sm font-semibold hover:bg-[#5F6A52] disabled:opacity-60"
+                >
+                  {isSavingName ? "Saving..." : "Save Name"}
+                </button>
+              </div>
+
               <div className="flex items-center gap-2 mb-2">
                 <svg
                   className="w-4 h-4 text-blue-400 flex-shrink-0"
@@ -575,7 +649,6 @@ export default function DashboardPage() {
                     key={course.id}
                     id={course.id}
                     title={course.title}
-                    shortDescription={course.description}
                     imageSrc={course.imageUrl}
                     buttonText="Enroll"
                     isPurchased={true}

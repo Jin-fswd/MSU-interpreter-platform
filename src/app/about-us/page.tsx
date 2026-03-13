@@ -32,7 +32,7 @@ const testimonials = [
   },
   {
     name: "Agustina Luciano",
-    title: "Senior Localization Project Manager",
+    title: "Senior Localization Project Manager at CQ Fluency",
     image: "/images/other/unnamed.png",
     quote: `"Mason is incredibly collaborative and supportive-always willing to help, never shying away from a challenge, and consistently going the extra mile without ever complaining. His analytical mindset and resourcefulness were crucial in navigating complex tasks and finding effective solutions quickly. He made a big impact not only through his work but also through his positive, can-do attitude. Any team would be lucky to have someone like Mason on board!"`,
   },

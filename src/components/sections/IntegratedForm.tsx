@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "../ui/textarea";
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 // 통합 콘텐츠 아이템 타입 정의
 type IntegratedItem = {
@@ -41,6 +41,84 @@ type IntegratedItem = {
   }[];
 };
 
+function DebouncedInput({
+  value,
+  onDebouncedChange,
+  delay = 200,
+  ...props
+}: Omit<React.ComponentProps<typeof Input>, "value" | "onChange"> & {
+  value: string;
+  onDebouncedChange: (value: string) => void;
+  delay?: number;
+}) {
+  const [draft, setDraft] = useState(value);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  return (
+    <Input
+      {...props}
+      value={draft}
+      onChange={(e) => {
+        const next = e.target.value;
+        setDraft(next);
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => onDebouncedChange(next), delay);
+      }}
+    />
+  );
+}
+
+function DebouncedTextarea({
+  value,
+  onDebouncedChange,
+  delay = 200,
+  ...props
+}: Omit<React.ComponentProps<typeof Textarea>, "value" | "onChange"> & {
+  value: string;
+  onDebouncedChange: (value: string) => void;
+  delay?: number;
+}) {
+  const [draft, setDraft] = useState(value);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setDraft(value);
+  }, [value]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  return (
+    <Textarea
+      {...props}
+      value={draft}
+      onChange={(e) => {
+        const next = e.target.value;
+        setDraft(next);
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => onDebouncedChange(next), delay);
+      }}
+    />
+  );
+}
+
 export default function IntegratedForm({
   chapter,
   updateChapter,
@@ -51,14 +129,14 @@ export default function IntegratedForm({
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
   const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
 
-  // 챕터의 lessons와 quizzes를 통합 아이템으로 변환
-  const getIntegratedItems = (): IntegratedItem[] => {
+  // 챕터의 lessons와 quizzes를 통합 아이템으로 변환 (메모이제이션으로 과도한 재계산 방지)
+  const integratedItems = useMemo<IntegratedItem[]>(() => {
     const items: IntegratedItem[] = [];
 
     // lessons를 통합 아이템으로 변환
     chapter.lessons.forEach((lesson, index) => {
       items.push({
-        id: lesson.id || `lesson-${Date.now()}-${index}`,
+        id: lesson.id || `lesson-temp-${index}`,
         type: "lesson",
         order: lesson.order || index + 1, // 실제 order 값 사용, 없으면 index + 1
         title: lesson.title,
@@ -69,7 +147,7 @@ export default function IntegratedForm({
     // quizzes를 통합 아이템으로 변환
     chapter.quizzes.forEach((quiz, index) => {
       items.push({
-        id: quiz.id || `quiz-${Date.now()}-${index}`,
+        id: quiz.id || `quiz-temp-${index}`,
         type: "quiz",
         order: quiz.order || chapter.lessons.length + index + 1, // 실제 order 값 사용, 없으면 lessons 다음 순서
         questions: quiz.questions,
@@ -77,7 +155,7 @@ export default function IntegratedForm({
     });
 
     return items.sort((a, b) => a.order - b.order);
-  };
+  }, [chapter.lessons, chapter.quizzes]);
 
   // 통합 아이템을 다시 chapter의 lessons와 quizzes로 분리
   const updateChapterFromItems = (items: IntegratedItem[]) => {
@@ -106,9 +184,10 @@ export default function IntegratedForm({
   };
 
   const addLesson = () => {
-    const items = getIntegratedItems();
     const maxOrder =
-      items.length > 0 ? Math.max(...items.map((item) => item.order)) : -1;
+      integratedItems.length > 0
+        ? Math.max(...integratedItems.map((item) => item.order))
+        : -1;
     const newItem: IntegratedItem = {
       id: `lesson-${Date.now()}`,
       type: "lesson",
@@ -116,13 +195,14 @@ export default function IntegratedForm({
       title: "",
       videoUrl: "",
     };
-    updateChapterFromItems([...items, newItem]);
+    updateChapterFromItems([...integratedItems, newItem]);
   };
 
   const addQuiz = () => {
-    const items = getIntegratedItems();
     const maxOrder =
-      items.length > 0 ? Math.max(...items.map((item) => item.order)) : -1;
+      integratedItems.length > 0
+        ? Math.max(...integratedItems.map((item) => item.order))
+        : -1;
     const newItem: IntegratedItem = {
       id: `quiz-${Date.now()}`,
       type: "quiz",
@@ -136,11 +216,11 @@ export default function IntegratedForm({
         },
       ],
     };
-    updateChapterFromItems([...items, newItem]);
+    updateChapterFromItems([...integratedItems, newItem]);
   };
 
   const removeItem = (itemId: string) => {
-    const items = getIntegratedItems().filter((item) => item.id !== itemId);
+    const items = integratedItems.filter((item) => item.id !== itemId);
     // order 재정렬
     const reorderedItems = items.map((item, index) => ({
       ...item,
@@ -150,8 +230,7 @@ export default function IntegratedForm({
   };
 
   const updateItem = (itemId: string, field: string, value: string) => {
-    const items = getIntegratedItems();
-    const updatedItems = items.map((item) => {
+    const updatedItems = integratedItems.map((item) => {
       if (item.id === itemId) {
         return { ...item, [field]: value };
       }
@@ -167,8 +246,7 @@ export default function IntegratedForm({
     field: "title" | "question_type",
     value: string
   ) => {
-    const items = getIntegratedItems();
-    const updatedItems = items.map((item) => {
+    const updatedItems = integratedItems.map((item) => {
       if (item.id === itemId && item.type === "quiz" && item.questions) {
         const updatedQuestions = [...item.questions];
         updatedQuestions[questionIndex] = {
@@ -203,8 +281,7 @@ export default function IntegratedForm({
     optionIndex: number,
     value: string
   ) => {
-    const items = getIntegratedItems();
-    const updatedItems = items.map((item) => {
+    const updatedItems = integratedItems.map((item) => {
       if (item.id === itemId && item.type === "quiz" && item.questions) {
         const updatedQuestions = [...item.questions];
         updatedQuestions[questionIndex].options[optionIndex].text = value;
@@ -216,8 +293,7 @@ export default function IntegratedForm({
   };
 
   const addQuizOption = (itemId: string, questionIndex: number) => {
-    const items = getIntegratedItems();
-    const updatedItems = items.map((item) => {
+    const updatedItems = integratedItems.map((item) => {
       if (item.id === itemId && item.type === "quiz" && item.questions) {
         const updatedQuestions = [...item.questions];
         updatedQuestions[questionIndex].options.push({
@@ -238,8 +314,7 @@ export default function IntegratedForm({
     questionIndex: number,
     optionIndex: number
   ) => {
-    const items = getIntegratedItems();
-    const updatedItems = items.map((item) => {
+    const updatedItems = integratedItems.map((item) => {
       if (item.id === itemId && item.type === "quiz" && item.questions) {
         const updatedQuestions = [...item.questions];
         updatedQuestions[questionIndex].options.splice(optionIndex, 1);
@@ -251,8 +326,7 @@ export default function IntegratedForm({
   };
 
   const addQuestionToQuiz = (itemId: string) => {
-    const items = getIntegratedItems();
-    const updatedItems = items.map((item) => {
+    const updatedItems = integratedItems.map((item) => {
       if (item.id === itemId && item.type === "quiz" && item.questions) {
         const updatedQuestions = [
           ...item.questions,
@@ -271,8 +345,7 @@ export default function IntegratedForm({
   };
 
   const removeQuestionFromQuiz = (itemId: string, questionIndex: number) => {
-    const items = getIntegratedItems();
-    const updatedItems = items.map((item) => {
+    const updatedItems = integratedItems.map((item) => {
       if (item.id === itemId && item.type === "quiz" && item.questions) {
         const updatedQuestions = [...item.questions];
         updatedQuestions.splice(questionIndex, 1);
@@ -288,8 +361,7 @@ export default function IntegratedForm({
     questionIndex: number,
     selectedOptionId: string
   ) => {
-    const items = getIntegratedItems();
-    const updatedItems = items.map((item) => {
+    const updatedItems = integratedItems.map((item) => {
       if (item.id === itemId && item.type === "quiz" && item.questions) {
         const updatedQuestions = [...item.questions];
         updatedQuestions[questionIndex].options = updatedQuestions[
@@ -312,8 +384,7 @@ export default function IntegratedForm({
     file: File
   ) => {
     const imageUrl = URL.createObjectURL(file);
-    const items = getIntegratedItems();
-    const updatedItems = items.map((item) => {
+    const updatedItems = integratedItems.map((item) => {
       if (item.id === itemId && item.type === "quiz" && item.questions) {
         const updatedQuestions = [...item.questions];
         updatedQuestions[questionIndex].options[optionIndex].imgUrl = imageUrl;
@@ -365,9 +436,8 @@ export default function IntegratedForm({
       return;
     }
 
-    const items = getIntegratedItems();
-    const draggedIndex = items.findIndex((item) => item.id === draggedId);
-    const targetIndex = items.findIndex((item) => item.id === targetItemId);
+    const draggedIndex = integratedItems.findIndex((item) => item.id === draggedId);
+    const targetIndex = integratedItems.findIndex((item) => item.id === targetItemId);
 
     if (draggedIndex === -1 || targetIndex === -1) {
       setDraggedItemId(null);
@@ -375,7 +445,7 @@ export default function IntegratedForm({
     }
 
     // 아이템 순서 변경
-    const newItems = [...items];
+    const newItems = [...integratedItems];
     const [draggedItem] = newItems.splice(draggedIndex, 1);
     newItems.splice(targetIndex, 0, draggedItem);
 
@@ -393,8 +463,6 @@ export default function IntegratedForm({
     setDraggedItemId(null);
     setDragOverItemId(null);
   };
-
-  const integratedItems = getIntegratedItems();
 
   return (
     <div className="relative flex">
@@ -460,18 +528,18 @@ export default function IntegratedForm({
                   /* 레슨 콘텐츠 */
                   <div className="space-y-3">
                     <h4 className="font-medium text-blue-700">Video Lesson</h4>
-                    <Input
+                    <DebouncedInput
                       value={item.title || ""}
-                      onChange={(e) =>
-                        updateItem(item.id, "title", e.target.value)
+                      onDebouncedChange={(value) =>
+                        updateItem(item.id, "title", value)
                       }
                       placeholder="Lesson title"
                       className="w-full"
                     />
-                    <Input
+                    <DebouncedInput
                       value={item.videoUrl || ""}
-                      onChange={(e) =>
-                        updateItem(item.id, "videoUrl", e.target.value)
+                      onDebouncedChange={(value) =>
+                        updateItem(item.id, "videoUrl", value)
                       }
                       placeholder="YouTube URL"
                       className="w-full"
@@ -497,14 +565,14 @@ export default function IntegratedForm({
                         className="border border-gray-200 rounded-md p-3 bg-white"
                       >
                         <div className="flex items-center gap-4 mb-3">
-                          <Input
+                          <DebouncedInput
                             value={question.title}
-                            onChange={(e) =>
+                            onDebouncedChange={(value) =>
                               updateQuizQuestion(
                                 item.id,
                                 questionIndex,
                                 "title",
-                                e.target.value
+                                value
                               )
                             }
                             placeholder="Question"
@@ -545,14 +613,14 @@ export default function IntegratedForm({
                         </div>
 
                         {question.question_type === "short_answer" ? (
-                          <Textarea
+                          <DebouncedTextarea
                             value={question.options[0]?.text || ""}
-                            onChange={(e) =>
+                            onDebouncedChange={(value) =>
                               updateQuizOption(
                                 item.id,
                                 questionIndex,
                                 0,
-                                e.target.value
+                                value
                               )
                             }
                             placeholder="Write a short answer here..."
@@ -582,14 +650,14 @@ export default function IntegratedForm({
                                     value={option.id}
                                     id={`radio-${option.id}`}
                                   />
-                                  <Input
+                                  <DebouncedInput
                                     value={option.text}
-                                    onChange={(e) =>
+                                    onDebouncedChange={(value) =>
                                       updateQuizOption(
                                         item.id,
                                         questionIndex,
                                         optionIndex,
-                                        e.target.value
+                                        value
                                       )
                                     }
                                     placeholder={`Option ${optionIndex + 1}`}

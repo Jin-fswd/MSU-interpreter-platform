@@ -5,6 +5,7 @@ import { Button } from "./button";
 import { Chapter } from "@/types/Chapter";
 import { Quiz } from "@/types/Quiz";
 import { IoClose } from "react-icons/io5";
+import { useState } from "react";
 
 interface ChapterCardProps {
     chapters: Chapter[];
@@ -22,13 +23,19 @@ export default function ChapterCard({
     setChapters,
     FormComponent,
 }: ChapterCardProps) {
+    const [expandedChapterIndex, setExpandedChapterIndex] = useState<number | null>(0);
+
     const addEmptyChapter = () => {
         const newChapter: Chapter | Quiz = {
             title: "",
             lessons: [],
             quizzes: [],
         };
-        setChapters((prev) => [...prev, newChapter]);
+        setChapters((prev) => {
+            const updated = [...prev, newChapter];
+            setExpandedChapterIndex(updated.length - 1);
+            return updated;
+        });
     };
 
     const updateChapter = (index: number, updated: Chapter) => {
@@ -38,7 +45,16 @@ export default function ChapterCard({
     };
 
     const closeChapter = (index: number) => {
-        setChapters((prev) => prev.filter((_, i) => i !== index));
+        setChapters((prev) => {
+            const updated = prev.filter((_, i) => i !== index);
+            setExpandedChapterIndex((current) => {
+                if (current === null) return updated.length ? 0 : null;
+                if (current === index) return updated.length ? Math.max(0, index - 1) : null;
+                if (current > index) return current - 1;
+                return current;
+            });
+            return updated;
+        });
     };
 
     return (
@@ -57,12 +73,25 @@ export default function ChapterCard({
                     </button>
                     <div className="flex flex-row gap-2 w-full">
                         <div className="flex flex-col flex-1 gap-2">
-                            <label
-                                htmlFor={`chapterTitle-${index}`}
-                                className="text-xl font-semibold"
-                            >
-                                Chapter Title
-                            </label>
+                            <div className="flex items-center justify-between gap-3">
+                                <label
+                                    htmlFor={`chapterTitle-${index}`}
+                                    className="text-xl font-semibold"
+                                >
+                                    Chapter Title
+                                </label>
+                                <button
+                                    type="button"
+                                    className="text-sm px-2 py-1 rounded border border-gray-300 hover:bg-gray-100"
+                                    onClick={() =>
+                                        setExpandedChapterIndex((current) =>
+                                            current === index ? null : index
+                                        )
+                                    }
+                                >
+                                    {expandedChapterIndex === index ? "Collapse" : "Expand"}
+                                </button>
+                            </div>
                             <Input
                                 id={`chapterTitle-${index}`}
                                 name="chapterTitle"
@@ -75,14 +104,21 @@ export default function ChapterCard({
                                     setChapters(updated);
                                 }}
                             />
+                            {expandedChapterIndex !== index && (
+                                <p className="text-sm text-gray-500">
+                                    {chapter.lessons.length} lesson(s), {chapter.quizzes.length} quiz(zes)
+                                </p>
+                            )}
                         </div>
                     </div>
 
-                    <FormComponent
-                        chapter={chapter}
-                        index={index}
-                        updateChapter={(updated) => updateChapter(index, updated)}
-                    />
+                    {expandedChapterIndex === index && (
+                        <FormComponent
+                            chapter={chapter}
+                            index={index}
+                            updateChapter={(updated) => updateChapter(index, updated)}
+                        />
+                    )}
                 </div>
             ))}
 

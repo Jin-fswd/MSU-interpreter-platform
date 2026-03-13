@@ -6,6 +6,7 @@ import ImageUpload from "@/components/ui/imageUpload";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import Spinner from "@/components/ui/Spinner";
 import { getTags } from "@/db/queries/tags";
 import { Tag } from "@/db/schema";
 import IntegratedFormSection from "./IntegratedFormSection";
@@ -72,6 +73,7 @@ export default function AddCourse({
   });
 
   const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [isInitialDataLoading, setIsInitialDataLoading] = useState(true);
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -101,85 +103,98 @@ export default function AddCourse({
 
   useEffect(() => {
     const loadData = async () => {
-      await fetchTags();
+      try {
+        setDisableBtn(true);
+        setIsInitialDataLoading(true);
+        setShowPopup(false);
 
-      if (courseId) {
-        const [courseArr, chapterData, tagData] = await Promise.all([
-          getCourseById(courseId),
-          getChaptersWithContent(courseId),
-          getTagsByCourseId(courseId),
-        ]);
+        await fetchTags();
 
-        const course = courseArr[0];
+        if (courseId) {
+          const [courseArr, chapterData, tagData] = await Promise.all([
+            getCourseById(courseId),
+            getChaptersWithContent(courseId),
+            getTagsByCourseId(courseId),
+          ]);
 
-        setFormData({
-          courseName: course.title,
-          fileUrl: course.imageUrl,
-          courseDescription: course.description,
-          courseTags: tagData.map((tag) => String(tag.id)),
-          price: course.price,
-          duration: course.duration,
-          certificateEnabled: course.certificate_enabled === 1,
-        });
+          const course = courseArr[0];
 
-        const initializeChapters = await Promise.all(
-          chapterData.map(async (chapter) => {
-            const quizzes = await Promise.all(
-              chapter.quizzes.map(async (quiz) => {
-                const fullQuiz = await getQuizWithQuestionsAndOptions(quiz.id);
-                return {
-                  id: String(quiz.id),
-                  duration: quiz.duration,
-                  order: quiz.order || 1,
-                  questions:
-                    fullQuiz?.questions.map((question) => ({
-                      id: String(question.id),
-                      title: question.question_text,
-                      question_type: question.question_type as
-                        | "multiple_choice"
-                        | "short_answer",
-                      options: question.options.map((option) => ({
-                        id: String(option.id),
-                        text: option.option_text ?? "",
-                        isCorrect: !!option.is_correct,
-                        imgUrl: option.question_imgUrl ?? "",
-                      })),
-                    })) || [],
-                };
-              })
-            );
+          setFormData({
+            courseName: course.title,
+            fileUrl: course.imageUrl,
+            courseDescription: course.description,
+            courseTags: tagData.map((tag) => String(tag.id)),
+            price: course.price,
+            duration: course.duration,
+            certificateEnabled: course.certificate_enabled === 1,
+          });
 
-            return {
-              id: String(chapter.id),
-              title: chapter.title,
-              order: chapter.order,
-              pass_score: chapter.pass_score,
-              lessons: chapter.lessons.map((lesson) => ({
-                id: String(lesson.id),
-                title: lesson.title,
-                videoUrl: lesson.video_link,
-                order: lesson.order || 1,
-              })),
-              quizzes,
-            };
-          })
-        );
+          const initializeChapters = await Promise.all(
+            chapterData.map(async (chapter) => {
+              const quizzes = await Promise.all(
+                chapter.quizzes.map(async (quiz) => {
+                  const fullQuiz = await getQuizWithQuestionsAndOptions(quiz.id);
+                  return {
+                    id: String(quiz.id),
+                    duration: quiz.duration,
+                    order: quiz.order || 1,
+                    questions:
+                      fullQuiz?.questions.map((question) => ({
+                        id: String(question.id),
+                        title: question.question_text,
+                        question_type: question.question_type as
+                          | "multiple_choice"
+                          | "short_answer",
+                        options: question.options.map((option) => ({
+                          id: String(option.id),
+                          text: option.option_text ?? "",
+                          isCorrect: !!option.is_correct,
+                          imgUrl: option.question_imgUrl ?? "",
+                        })),
+                      })) || [],
+                  };
+                })
+              );
 
-        setChapters(initializeChapters);
+              return {
+                id: String(chapter.id),
+                title: chapter.title,
+                order: chapter.order,
+                pass_score: chapter.pass_score,
+                lessons: chapter.lessons.map((lesson) => ({
+                  id: String(lesson.id),
+                  title: lesson.title,
+                  videoUrl: lesson.video_link,
+                  order: lesson.order || 1,
+                })),
+                quizzes,
+              };
+            })
+          );
 
-        const hasContent = initializeChapters.some(
-          (c) => c.quizzes.length > 0 || c.lessons.length > 0
-        );
-        if (hasContent) {
-          setShowSummary(true);
+          setChapters(initializeChapters);
+
+          const hasContent = initializeChapters.some(
+            (c) => c.quizzes.length > 0 || c.lessons.length > 0
+          );
+          if (hasContent) {
+            setShowSummary(true);
+          }
         }
+      } catch (loadError) {
+        console.error(loadError);
+        setError((prev) => ({
+          ...prev,
+          formError: "Failed to load course data. Please try again.",
+        }));
+      } finally {
+        setIsInitialDataLoading(false);
+        setDisableBtn(false);
       }
-
-      setDisableBtn(false);
     };
 
-    loadData().catch(console.error);
-  }, []);
+    loadData();
+  }, [courseId]);
 
   const validateForm = () => {
     let isValid = true;
@@ -239,20 +254,6 @@ export default function AddCourse({
     setShowPopup(false);
     setShowSummary(true);
   };
-
-  function convertUrlToEmbed(url: string): string {
-    let videoId = "";
-
-    if (url.includes("watch?v=")) {
-      videoId = url.split("watch?v=")[1].split("&")[0];
-    } else if (url.includes("youtu.be/")) {
-      videoId = url.split("youtu.be/")[1].split("?")[0];
-    } else if (url.includes("embed/")) {
-      return url;
-    }
-
-    return `https://www.youtube.com/embed/${videoId}`;
-  }
 
   const uploadBlobImagesInChapters = async (chapters: Chapter[]) => {
     const updatedChapters = await Promise.all(
@@ -485,6 +486,29 @@ export default function AddCourse({
       setDisableBtn(false);
     }
   };
+
+  if (isInitialDataLoading) {
+    return (
+      <div className="w-full max-w-6xl mx-auto px-4 mb-12">
+        <div className="flex flex-col gap-8 w-full h-full py-8 md:px-6 rounded-lg bg-white text-black">
+          <h1 className="font-semibold text-3xl md:text-4xl text-center">
+            {courseId ? "Edit Course" : "Create New Course"}
+          </h1>
+          <div className="flex items-center justify-center">
+            <Spinner />
+          </div>
+          <div className="space-y-4 animate-pulse">
+            <div className="h-10 rounded bg-gray-200" />
+            <div className="h-40 rounded bg-gray-200" />
+            <div className="h-24 rounded bg-gray-200" />
+            <div className="h-10 rounded bg-gray-200" />
+            <div className="h-10 rounded bg-gray-200" />
+            <div className="h-10 w-80 rounded bg-gray-200" />
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 mb-12">
@@ -721,15 +745,9 @@ export default function AddCourse({
                                 <p className="text-lg font-medium text-blue-700">
                                   📹 Video: {item.lesson.title}
                                 </p>
-                                <div className="w-full max-w-[480px] mx-auto rounded-md overflow-hidden aspect-[16/9] mt-2">
-                                  <iframe
-                                    src={convertUrlToEmbed(item.lesson.videoUrl)}
-                                    frameBorder="0"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                                    allowFullScreen
-                                    className="w-full h-full"
-                                    title={item.lesson.title}
-                                  />
+                                <div className="mt-2 rounded-md border bg-white px-3 py-2 text-sm text-gray-700">
+                                  <span className="font-medium">Video URL:</span>{" "}
+                                  {item.lesson.videoUrl || "No URL"}
                                 </div>
                               </div>
                             ) : (

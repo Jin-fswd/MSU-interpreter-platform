@@ -13,6 +13,11 @@ export interface CertificateData {
   fileVersion?: string;
 }
 
+/** CIN 텍스트 위치 (842×595 landscape). x는 문자열 왼쪽 끝 = width − 이 값. */
+const CIN_FONT_SIZE = 10;
+const CIN_OFFSET_FROM_RIGHT = 375;
+const CIN_BASELINE_Y = 43;
+
 // GCS Storage 초기화 (lazy initialization)
 let storage: Storage | null = null;
 
@@ -102,11 +107,11 @@ export async function generateCertificatePDF(
       color: rgb(0.2, 0.2, 0.2),
     });
 
-    // CIN 추가
+    // CIN 추가 (generateTestCertificatePDF와 동일 좌표)
     page.drawText(data.CIN, {
-      x: width - 362,
-      y: 38,
-      size: 10,
+      x: width - CIN_OFFSET_FROM_RIGHT,
+      y: CIN_BASELINE_Y,
+      size: CIN_FONT_SIZE,
       font: font,
       color: rgb(0.4, 0.4, 0.4),
     });
@@ -286,12 +291,12 @@ export async function generateTestCertificatePDF(): Promise<string> {
       color: rgb(0, 0, 1), // 파란색으로 표시 (테스트용)
     });
 
-    // 테스트 Certificate Number 추가
-    const testCIN = "TEST-001-00F-ABCD1234";
+    // 테스트 Certificate Number 추가 (실제 발급과 동일 상수)
+    const testCIN = "TEST-001-00F-ABCD123";
     page.drawText(testCIN, {
-      x: width - 362, // 우하단 위치 (실제 수료증과 동일)
-      y: 37, // 하단에서 80px 위
-      size: 10,
+      x: width - CIN_OFFSET_FROM_RIGHT,
+      y: CIN_BASELINE_Y,
+      size: CIN_FONT_SIZE,
       font: font,
       color: rgb(0, 1, 0), // 녹색으로 표시 (테스트용)
     });
@@ -299,53 +304,25 @@ export async function generateTestCertificatePDF(): Promise<string> {
     const pdfBytes = await pdfDoc.save();
     const fileName = "test_certificate.pdf";
 
-    // Google Cloud Storage에 업로드 시도
+    // 테스트 발급은 로컬만 사용 (GCS 비활성화)
+    const filePath = path.join(
+      process.cwd(),
+      "public",
+      "certificates",
+      fileName
+    );
+    const certificatesDir = path.join(
+      process.cwd(),
+      "public",
+      "certificates"
+    );
     try {
-      const storageInstance = getStorage();
-      const bucketName =
-        process.env.GOOGLE_CLOUD_STORAGE_BUCKET || "utip_gcs_test";
-      const bucket = storageInstance.bucket(bucketName);
-
-      const file = bucket.file(`certificates/${fileName}`);
-
-      await file.save(pdfBytes, {
-        metadata: {
-          contentType: "application/pdf",
-        },
-      });
-
-      // 공개 URL 반환
-      const publicUrl = `https://storage.googleapis.com/${bucketName}/certificates/${fileName}`;
-      console.log("Test certificate uploaded to GCS:", publicUrl);
-      return publicUrl;
-    } catch (gcsError) {
-      console.warn(
-        "GCS upload failed for test certificate, falling back to local storage:",
-        gcsError
-      );
-
-      // GCS 실패 시 로컬 저장 (백업)
-      const filePath = path.join(
-        process.cwd(),
-        "public",
-        "certificates",
-        fileName
-      );
-
-      const certificatesDir = path.join(
-        process.cwd(),
-        "public",
-        "certificates"
-      );
-      try {
-        await fs.access(certificatesDir);
-      } catch {
-        await fs.mkdir(certificatesDir, { recursive: true });
-      }
-
-      await fs.writeFile(filePath, pdfBytes);
-      return `/certificates/${fileName}`;
+      await fs.access(certificatesDir);
+    } catch {
+      await fs.mkdir(certificatesDir, { recursive: true });
     }
+    await fs.writeFile(filePath, pdfBytes);
+    return `/certificates/${fileName}`;
   } catch (error) {
     console.error("Test PDF generation error:", error);
     throw error;

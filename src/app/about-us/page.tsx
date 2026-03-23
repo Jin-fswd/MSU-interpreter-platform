@@ -33,7 +33,7 @@ const testimonials = [
   {
     name: "Agustina Luciano",
     title: "Senior Localization Project Manager at CQ Fluency",
-    image: "/images/other/unnamed.png",
+    image: "/images/instructors/Agustina.png",
     quote: `"Mason is incredibly collaborative and supportive-always willing to help, never shying away from a challenge, and consistently going the extra mile without ever complaining. His analytical mindset and resourcefulness were crucial in navigating complex tasks and finding effective solutions quickly. He made a big impact not only through his work but also through his positive, can-do attitude. Any team would be lucky to have someone like Mason on board!"`,
   },
 ];
@@ -125,7 +125,7 @@ export default function AboutUsPage() {
               <FaLinkedin className="text-sky-600 text-2xl" />
             </Link>
             <Link
-              href="https://www.youtube.com/watch?v=KE6sx-iILjo"
+              href="https://www.youtube.com/watch?v=3x2hUOGZslQ"
               target="_blank"
               className="px-6 py-4 flex items-center gap-2 rounded-full text-base md:text-lg font-semibold bg-[#e5e7e0] hover:bg-red-400/70 hover:text-white text-[#171740] shadow-lg text-center transition-colors"
             >

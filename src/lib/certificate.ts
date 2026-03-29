@@ -35,6 +35,14 @@ function getCertificateDisplayName(
   return fullName || "Certificate Holder";
 }
 
+/** PDF Date of Issue (MM/DD/YYYY, zero-padded). */
+function formatCertificateIssueDate(d: Date): string {
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  const y = d.getFullYear();
+  return `${m}/${day}/${y}`;
+}
+
 // 수료증 발급 자격 체크
 export async function checkCertificateEligibility(
   userId: number,
@@ -293,17 +301,13 @@ export async function issueCertificate(
 
     // 5. PDF 수료증 생성
     const now = new Date();
-    const completionDate = now.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    const completionDate = formatCertificateIssueDate(now);
 
     const certificateUrl = await generateCertificatePDF({
       userName: displayName,
       userEmail: user[0].email,
       courseName: course[0].title,
-      completionDate: completionDate, // 북미식 날짜 (예: January 15, 2024)
+      completionDate,
       CIN,
     });
 
@@ -371,11 +375,7 @@ export async function reissueCertificateByAdmin(
     );
 
     const now = new Date();
-    const completionDate = now.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
+    const completionDate = formatCertificateIssueDate(now);
 
     const certificateUrl = await generateCertificatePDF({
       userName: displayName,

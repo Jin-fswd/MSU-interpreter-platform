@@ -15,8 +15,12 @@ export interface CertificateData {
 
 /** CIN 텍스트 위치 (842×595 landscape). x는 문자열 왼쪽 끝 = width − 이 값. */
 const CIN_FONT_SIZE = 10;
-const CIN_OFFSET_FROM_RIGHT = 375;
-const CIN_BASELINE_Y = 43;
+const CIN_OFFSET_FROM_RIGHT = 373;
+const CIN_BASELINE_Y = 45;
+
+const DATE_OF_ISSUE_FONT_SIZE = 12;
+const DATE_OF_ISSUE_CENTER_X = 455;
+const DATE_OF_ISSUE_BASELINE_Y = 172.5;
 
 // GCS Storage 초기화 (lazy initialization)
 let storage: Storage | null = null;
@@ -77,9 +81,7 @@ export async function generateCertificatePDF(
       height: height,
     });
 
-    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-
-    // Cinzel Decorative 폰트 로드
+    // Cinzel Decorative 폰트 로드 (이름·날짜·CIN 공통)
     let nameFont;
     try {
       const fontPath = path.join(
@@ -107,21 +109,25 @@ export async function generateCertificatePDF(
       color: rgb(0.2, 0.2, 0.2),
     });
 
-    // CIN 추가 (generateTestCertificatePDF와 동일 좌표)
+    // CIN 추가 (이름과 동일 Cinzel Decorative)
     page.drawText(data.CIN, {
       x: width - CIN_OFFSET_FROM_RIGHT,
       y: CIN_BASELINE_Y,
       size: CIN_FONT_SIZE,
-      font: font,
+      font: nameFont,
       color: rgb(0.4, 0.4, 0.4),
     });
 
-    // 완료 날짜 추가
+    // Date of Issue (Cinzel Decorative, 가운데 정렬)
+    const dateWidth = nameFont.widthOfTextAtSize(
+      data.completionDate,
+      DATE_OF_ISSUE_FONT_SIZE
+    );
     page.drawText(data.completionDate, {
-      x: 425,
-      y: 172,
-      size: 12,
-      font: font,
+      x: DATE_OF_ISSUE_CENTER_X - dateWidth / 2,
+      y: DATE_OF_ISSUE_BASELINE_Y,
+      size: DATE_OF_ISSUE_FONT_SIZE,
+      font: nameFont,
       color: rgb(0.4, 0.4, 0.4),
     });
 
@@ -281,23 +287,27 @@ export async function generateTestCertificatePDF(): Promise<string> {
       color: rgb(1, 0, 0), // 빨간색으로 표시
     });
 
-    // 테스트 날짜 추가 (북미식)
-    const testDate = "January 15, 2024";
+    // 테스트 날짜 (MM/DD/YYYY, 실제 발급과 동일 폰트·정렬)
+    const testDate = "03/25/2026";
+    const testDateWidth = testFont.widthOfTextAtSize(
+      testDate,
+      DATE_OF_ISSUE_FONT_SIZE
+    );
     page.drawText(testDate, {
-      x: 425, // 고정 위치 (실제 수료증과 동일)
-      y: 172, // 고정 위치 (실제 수료증과 동일)
-      size: 12, // 날짜 글자 크기
-      font: font,
+      x: DATE_OF_ISSUE_CENTER_X - testDateWidth / 2,
+      y: DATE_OF_ISSUE_BASELINE_Y,
+      size: DATE_OF_ISSUE_FONT_SIZE,
+      font: testFont,
       color: rgb(0, 0, 1), // 파란색으로 표시 (테스트용)
     });
 
-    // 테스트 Certificate Number 추가 (실제 발급과 동일 상수)
+    // 테스트 Certificate Number 추가 (실제 발급과 동일 상수·폰트)
     const testCIN = "TEST-001-00F-ABCD123";
     page.drawText(testCIN, {
       x: width - CIN_OFFSET_FROM_RIGHT,
       y: CIN_BASELINE_Y,
       size: CIN_FONT_SIZE,
-      font: font,
+      font: testFont,
       color: rgb(0, 1, 0), // 녹색으로 표시 (테스트용)
     });
 

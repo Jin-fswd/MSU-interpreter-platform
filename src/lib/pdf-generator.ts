@@ -1,4 +1,4 @@
-import { PDFDocument, rgb, StandardFonts } from "pdf-lib";
+import { PDFDocument, PDFFont, rgb, StandardFonts } from "pdf-lib";
 import fs from "fs/promises";
 import path from "path";
 import fontkit from "@pdf-lib/fontkit";
@@ -21,6 +21,35 @@ const CIN_BASELINE_Y = 45;
 const DATE_OF_ISSUE_FONT_SIZE = 12;
 const DATE_OF_ISSUE_CENTER_X = 455;
 const DATE_OF_ISSUE_BASELINE_Y = 172.5;
+
+/** 58pt 기준으로 보더 안에 들어가는 이름 최대 폭(이 문자열 폭과 동일하게 제한) */
+const NAME_MAX_WIDTH_REFERENCE = "ABCDEFGHIJKLMNOPO";
+const NAME_FONT_SIZE_MAX = 58;
+/** 선호 최소 크기; 그 아래는 극단적으로 긴 이름일 때만 */
+const NAME_FONT_SIZE_PREFERRED_MIN = 12;
+const NAME_FONT_SIZE_ABSOLUTE_MIN = 8;
+
+function fitNameFontSize(
+  font: PDFFont,
+  text: string,
+  maxWidth: number
+): number {
+  let size = NAME_FONT_SIZE_MAX;
+  const step = 0.5;
+  while (
+    size > NAME_FONT_SIZE_PREFERRED_MIN &&
+    font.widthOfTextAtSize(text, size) > maxWidth
+  ) {
+    size -= step;
+  }
+  while (
+    size > NAME_FONT_SIZE_ABSOLUTE_MIN &&
+    font.widthOfTextAtSize(text, size) > maxWidth
+  ) {
+    size -= step;
+  }
+  return Math.max(size, NAME_FONT_SIZE_ABSOLUTE_MIN);
+}
 
 // GCS Storage 초기화 (lazy initialization)
 let storage: Storage | null = null;
@@ -97,14 +126,18 @@ export async function generateCertificatePDF(
       nameFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     }
 
-    const fontSize = 58;
+    const nameMaxWidth = nameFont.widthOfTextAtSize(
+      NAME_MAX_WIDTH_REFERENCE,
+      NAME_FONT_SIZE_MAX
+    );
+    const nameFontSize = fitNameFontSize(nameFont, data.userName, nameMaxWidth);
 
-    // 수료자 이름 추가
-    const nameWidth = nameFont.widthOfTextAtSize(data.userName, fontSize);
+    // 수료자 이름 추가 (길면 폰트 축소로 보더 안 유지)
+    const nameWidth = nameFont.widthOfTextAtSize(data.userName, nameFontSize);
     page.drawText(data.userName, {
       x: 425 - nameWidth / 2,
       y: 320,
-      size: fontSize,
+      size: nameFontSize,
       font: nameFont,
       color: rgb(0.2, 0.2, 0.2),
     });
@@ -276,15 +309,20 @@ export async function generateTestCertificatePDF(): Promise<string> {
       testFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
     }
 
-    // 테스트 텍스트 (영문으로 변경) - 400을 중심으로 정렬
+    // 테스트 텍스트 — 실제 발급과 동일한 폭 제한·폰트 크기 조정
     const testName = "JANE M. Doe";
-    const testNameWidth = testFont.widthOfTextAtSize(testName, 58);
+    const testNameMaxWidth = testFont.widthOfTextAtSize(
+      NAME_MAX_WIDTH_REFERENCE,
+      NAME_FONT_SIZE_MAX
+    );
+    const testNameSize = fitNameFontSize(testFont, testName, testNameMaxWidth);
+    const testNameWidth = testFont.widthOfTextAtSize(testName, testNameSize);
     page.drawText(testName, {
-      x: 425 - testNameWidth / 2, // 400을 중심으로 텍스트가 좌우로 퍼지게 정렬
-      y: 320, // Y 좌표
-      size: 58,
-      font: testFont, // Cinzel Decorative 폰트 사용
-      color: rgb(1, 0, 0), // 빨간색으로 표시
+      x: 425 - testNameWidth / 2,
+      y: 320,
+      size: testNameSize,
+      font: testFont,
+      color: rgb(1, 0, 0),
     });
 
     // 테스트 날짜 (MM/DD/YYYY, 실제 발급과 동일 폰트·정렬)

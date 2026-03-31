@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { integer, pgTable, text, real, serial } from "drizzle-orm/pg-core";
+import {
+  integer,
+  pgTable,
+  text,
+  real,
+  serial,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 
 export const rolesTable = pgTable("roles", {
   id: serial("id").primaryKey().notNull(),
@@ -152,7 +159,7 @@ export const userAnswersTable = pgTable("user_answers", {
 
 export const stripeLogsTable = pgTable("stripe_logs", {
   id: serial("id").primaryKey().notNull(),
-  event_id: text("event_id").notNull(),
+  event_id: text("event_id"),
   user_id: integer("user_id")
     .references(() => usersTable.id)
     .notNull(),
@@ -166,6 +173,32 @@ export const stripeLogsTable = pgTable("stripe_logs", {
     .notNull()
     .default(sql`current_timestamp`),
 });
+
+export const stripePaymentDetailsTable = pgTable(
+  "stripe_payment_details",
+  {
+    id: serial("id").primaryKey().notNull(),
+    stripe_log_id: integer("stripe_log_id")
+      .references(() => stripeLogsTable.id)
+      .notNull(),
+    session_id: text("session_id"),
+    payment_intent_id: text("payment_intent_id"),
+    payment_status: text("payment_status"),
+    customer_email: text("customer_email"),
+    metadata_user_email: text("metadata_user_email"),
+    course_ids: text("course_ids"),
+    amount_total: real("amount_total"),
+    currency: text("currency"),
+    createdAt: text("createdAt")
+      .notNull()
+      .default(sql`current_timestamp`),
+  },
+  (table) => ({
+    stripeLogIdUnique: uniqueIndex("stripe_payment_details_stripe_log_id_idx").on(
+      table.stripe_log_id
+    ),
+  })
+);
 
 export const linkedinRecommendationsTable = pgTable(
   "linkedin_recommendations",

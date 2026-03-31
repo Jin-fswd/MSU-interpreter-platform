@@ -5,7 +5,7 @@ import Link from "next/link";
 
 type StripeLog = {
   id: number;
-  event_id: string;
+  event_id: string | null;
   event_type: string;
   createdAt: string;
   amount: number;

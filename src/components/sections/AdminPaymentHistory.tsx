@@ -6,7 +6,8 @@ import Spinner from "@/components/ui/Spinner";
 
 interface PaymentRecord {
   id: number;
-  event_id: string;
+  event_id: string | null;
+  payment_intent_id: string | null;
   user_email: string;
   user_name: string;
   course_title: string;
@@ -98,7 +99,8 @@ export default function AdminPaymentHistory() {
       payment.user_email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       payment.user_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       payment.course_title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      payment.event_id.toLowerCase().includes(searchTerm.toLowerCase());
+      payment.event_id?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      payment.payment_intent_id?.toLowerCase().includes(searchTerm.toLowerCase());
 
     return matchesFilter && matchesSearch;
   });
@@ -309,6 +311,9 @@ export default function AdminPaymentHistory() {
                     Event ID
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    PaymentIntent ID
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     User
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -329,7 +334,10 @@ export default function AdminPaymentHistory() {
                 {filteredPayments.map((payment) => (
                   <tr key={payment.id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-900">
-                      {payment.event_id}
+                      {payment.event_id || ""}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-900">
+                      {payment.payment_intent_id || ""}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div>
@@ -357,7 +365,13 @@ export default function AdminPaymentHistory() {
                       </span>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                      {new Date(payment.created_at).toLocaleString("ko-KR")}
+                      {new Date(payment.created_at).toLocaleString("en-US", {
+                        year: "numeric",
+                        month: "long",
+                        day: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
                     </td>
                   </tr>
                 ))}

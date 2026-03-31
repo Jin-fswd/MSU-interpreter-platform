@@ -179,7 +179,7 @@ interface Certificate {
 
 interface PaymentLog {
   id: number;
-  event_id: string;
+  event_id: string | null;
   event_type: string;
   createdAt: string;
   amount: number;

@@ -375,6 +375,7 @@ async function main() {
             option_text: option.text,
             question_imgUrl: null,
             is_correct: option.isCorrect ? 1 : 0,
+            order: option.order,
           }))
         );
       }

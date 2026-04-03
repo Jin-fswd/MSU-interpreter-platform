@@ -15,6 +15,13 @@
       "when": 1774922671641,
       "tag": "0001_worried_vin_gonzales",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1775169600000,
+      "tag": "0002_tidy_quiz_option_order",
+      "breakpoints": true
     }
   ]
 }

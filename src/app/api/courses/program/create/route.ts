@@ -144,12 +144,13 @@ export async function POST(req: Request) {
               })
               .returning();
 
-            for (const option of question.options) {
+            for (const [optionIndex, option] of question.options.entries()) {
               await db.insert(quizOptions).values({
                 question_id: aQuestion[0].id,
                 option_text: option.text,
                 question_imgUrl: option.imgUrl,
                 is_correct: option.isCorrect ? 1 : 0,
+                order: optionIndex + 1,
               });
             }
           }

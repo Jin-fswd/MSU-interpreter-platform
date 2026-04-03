@@ -92,6 +92,7 @@ export async function POST(req: Request) {
       .select()
       .from(quizOptions)
       .where(inArray(quizOptions.question_id, questionIds))
+      .orderBy(asc(quizOptions.order), asc(quizOptions.id))
       .then((options) => options.filter((opt) => opt.is_correct === 1));
 
     let correctCount = 0;

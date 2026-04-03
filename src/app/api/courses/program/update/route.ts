@@ -9,7 +9,7 @@ import {
   userProgressTable,
   userAnswersTable,
 } from "@/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, asc } from "drizzle-orm";
 
 type QuizOptionInput = {
   id?: number | string;
@@ -165,6 +165,7 @@ export async function PUT(req: NextRequest) {
             .select()
             .from(quizOptions)
             .where(inArray(quizOptions.question_id, existingQuestionIds))
+            .orderBy(asc(quizOptions.order), asc(quizOptions.id))
         : [];
 
     const existingLessonIds = allExistingLessons.map((lesson) => lesson.id);
@@ -578,7 +579,7 @@ export async function PUT(req: NextRequest) {
             await db.delete(quizOptions).where(eq(quizOptions.id, opt.id));
           }
 
-          for (const option of question.options) {
+          for (const [optionIdx, option] of question.options.entries()) {
             const incomingOptionId =
               typeof option.id === "number" ? option.id : undefined;
             if (incomingOptionId) {
@@ -588,11 +589,13 @@ export async function PUT(req: NextRequest) {
               if (existingOption) {
                 const nextImgUrl = option.imgUrl ?? null;
                 const nextIsCorrect = option.isCorrect ? 1 : 0;
+                const nextOrder = optionIdx + 1;
 
                 if (
                   existingOption.option_text !== option.text ||
                   existingOption.question_imgUrl !== nextImgUrl ||
-                  existingOption.is_correct !== nextIsCorrect
+                  existingOption.is_correct !== nextIsCorrect ||
+                  (existingOption.order ?? 1) !== nextOrder
                 ) {
                   await db
                     .update(quizOptions)
@@ -600,6 +603,7 @@ export async function PUT(req: NextRequest) {
                       option_text: option.text,
                       question_imgUrl: nextImgUrl,
                       is_correct: nextIsCorrect,
+                      order: nextOrder,
                     })
                     .where(eq(quizOptions.id, incomingOptionId));
                 }
@@ -612,6 +616,7 @@ export async function PUT(req: NextRequest) {
               option_text: option.text,
               question_imgUrl: option.imgUrl ?? null,
               is_correct: option.isCorrect ? 1 : 0,
+              order: optionIdx + 1,
             });
           }
         }

@@ -126,7 +126,7 @@ export async function getChaptersWithFullQuizContent(courseId: number) {
             .select()
             .from(quizOptions)
             .where(inArray(quizOptions.question_id, questionIds))
-            .orderBy(asc(quizOptions.id))
+            .orderBy(asc(quizOptions.order), asc(quizOptions.id))
         : [];
 
     const lessonsByChapterId = new Map<number, typeof lessons>();
@@ -287,7 +287,11 @@ export async function getQuizWithQuestionsAndOptions(quizId: number) {
   // 각 question에 대한 옵션들을 가져옴
   const optionsList = await Promise.all(
     questions.map((q) =>
-      db.select().from(quizOptions).where(eq(quizOptions.question_id, q.id))
+      db
+        .select()
+        .from(quizOptions)
+        .where(eq(quizOptions.question_id, q.id))
+        .orderBy(asc(quizOptions.order), asc(quizOptions.id))
     )
   );
 

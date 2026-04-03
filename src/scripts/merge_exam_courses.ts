@@ -101,7 +101,8 @@ async function main() {
           const sourceOptions = await db
             .select()
             .from(quizOptions)
-            .where(eq(quizOptions.question_id, sourceQuestion.id));
+            .where(eq(quizOptions.question_id, sourceQuestion.id))
+            .orderBy(asc(quizOptions.order), asc(quizOptions.id));
 
           if (sourceOptions.length > 0) {
             await db.insert(quizOptions).values(
@@ -110,6 +111,7 @@ async function main() {
                 option_text: option.option_text,
                 question_imgUrl: option.question_imgUrl,
                 is_correct: option.is_correct,
+                order: option.order,
               }))
             );
             optionCount += sourceOptions.length;

@@ -82,6 +82,98 @@ export async function getChaptersWithContent(courseId: number) {
   }
 }
 
+export async function getChaptersWithFullQuizContent(courseId: number) {
+  try {
+    const chapters = await db
+      .select()
+      .from(courseChapterTable)
+      .where(eq(courseChapterTable.course_id, courseId))
+      .orderBy(asc(courseChapterTable.order), asc(courseChapterTable.id));
+
+    if (chapters.length === 0) {
+      return [];
+    }
+
+    const chapterIds = chapters.map((chapter) => chapter.id);
+
+    const [lessons, quizzes] = await Promise.all([
+      db
+        .select()
+        .from(chapterVideosTable)
+        .where(inArray(chapterVideosTable.chapter_id, chapterIds))
+        .orderBy(asc(chapterVideosTable.order), asc(chapterVideosTable.id)),
+      db
+        .select()
+        .from(quizzesTable)
+        .where(inArray(quizzesTable.chapter_id, chapterIds))
+        .orderBy(asc(quizzesTable.order), asc(quizzesTable.id)),
+    ]);
+
+    const quizIds = quizzes.map((quiz) => quiz.id);
+    const questions =
+      quizIds.length > 0
+        ? await db
+            .select()
+            .from(quizQuestionsTable)
+            .where(inArray(quizQuestionsTable.quiz_id, quizIds))
+            .orderBy(asc(quizQuestionsTable.order), asc(quizQuestionsTable.id))
+        : [];
+
+    const questionIds = questions.map((question) => question.id);
+    const options =
+      questionIds.length > 0
+        ? await db
+            .select()
+            .from(quizOptions)
+            .where(inArray(quizOptions.question_id, questionIds))
+            .orderBy(asc(quizOptions.id))
+        : [];
+
+    const lessonsByChapterId = new Map<number, typeof lessons>();
+    for (const lesson of lessons) {
+      const existing = lessonsByChapterId.get(lesson.chapter_id) ?? [];
+      existing.push(lesson);
+      lessonsByChapterId.set(lesson.chapter_id, existing);
+    }
+
+    const quizzesByChapterId = new Map<number, typeof quizzes>();
+    for (const quiz of quizzes) {
+      const existing = quizzesByChapterId.get(quiz.chapter_id) ?? [];
+      existing.push(quiz);
+      quizzesByChapterId.set(quiz.chapter_id, existing);
+    }
+
+    const questionsByQuizId = new Map<number, typeof questions>();
+    for (const question of questions) {
+      const existing = questionsByQuizId.get(question.quiz_id) ?? [];
+      existing.push(question);
+      questionsByQuizId.set(question.quiz_id, existing);
+    }
+
+    const optionsByQuestionId = new Map<number, typeof options>();
+    for (const option of options) {
+      const existing = optionsByQuestionId.get(option.question_id) ?? [];
+      existing.push(option);
+      optionsByQuestionId.set(option.question_id, existing);
+    }
+
+    return chapters.map((chapter) => ({
+      ...chapter,
+      lessons: lessonsByChapterId.get(chapter.id) ?? [],
+      quizzes: (quizzesByChapterId.get(chapter.id) ?? []).map((quiz) => ({
+        ...quiz,
+        questions: (questionsByQuizId.get(quiz.id) ?? []).map((question) => ({
+          ...question,
+          options: optionsByQuestionId.get(question.id) ?? [],
+        })),
+      })),
+    }));
+  } catch (error) {
+    console.error("Error fetching full chapter content:", error);
+    return [];
+  }
+}
+
 export async function getTagsByCourseId(courseId: number) {
   try {
     const courseTags = await db
@@ -189,7 +281,8 @@ export async function getQuizWithQuestionsAndOptions(quizId: number) {
   const questions = await db
     .select()
     .from(quizQuestionsTable)
-    .where(eq(quizQuestionsTable.quiz_id, quizId));
+    .where(eq(quizQuestionsTable.quiz_id, quizId))
+    .orderBy(asc(quizQuestionsTable.order), asc(quizQuestionsTable.id));
 
   // 각 question에 대한 옵션들을 가져옴
   const optionsList = await Promise.all(

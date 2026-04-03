@@ -13,7 +13,7 @@ interface ChapterCardProps {
     FormComponent: (props: {
         chapter: Chapter;
         index: number;
-        updateChapter: (updated: Chapter) => void;
+        updateChapter: (updated: Chapter | ((current: Chapter) => Chapter)) => void;
     }) => React.JSX.Element;
 }
 
@@ -38,10 +38,19 @@ export default function ChapterCard({
         });
     };
 
-    const updateChapter = (index: number, updated: Chapter) => {
-        const copy = [...chapters];
-        copy[index] = updated;
-        setChapters(copy);
+    const updateChapter = (
+        index: number,
+        updated: Chapter | ((current: Chapter) => Chapter)
+    ) => {
+        setChapters((prev) => {
+            const copy = [...prev];
+            const current = copy[index];
+            copy[index] =
+                typeof updated === "function"
+                    ? (updated as (current: Chapter) => Chapter)(current)
+                    : updated;
+            return copy;
+        });
     };
 
     const closeChapter = (index: number) => {

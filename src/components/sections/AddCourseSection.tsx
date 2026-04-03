@@ -377,7 +377,10 @@ export default function AddCourse({
         }),
       });
 
-      if (!curriculumRes.ok) throw new Error("Failed to update curriculum");
+      if (!curriculumRes.ok) {
+        const errorData = await curriculumRes.json().catch(() => null);
+        throw new Error(errorData?.error || "Failed to update curriculum");
+      }
 
       console.log("✅ Course and curriculum successfully updated!");
       if (curriculumRes.ok) {
@@ -676,6 +679,11 @@ export default function AddCourse({
                 <label htmlFor="integrated-builder">
                   Configure course curriculum (videos + quizzes)
                 </label>
+                <p className="text-sm text-amber-700">
+                  For live courses, edit or reorder existing lessons and quizzes
+                  instead of deleting and recreating them. Existing items with
+                  learner progress cannot be removed.
+                </p>
                 <Button
                   id="integrated-builder"
                   type="button"

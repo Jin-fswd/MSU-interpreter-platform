@@ -21,6 +21,11 @@ export default function IntegratedFormSection({
           Create courses with videos and quizzes in any order. Drag and drop to
           arrange the content as you like.
         </p>
+        <p className="text-sm text-amber-700 text-center max-w-3xl">
+          On courses with active learners, keep existing items and reorder them
+          instead of deleting and recreating them. Removing tracked lessons,
+          quizzes, or quiz questions can invalidate learner progress.
+        </p>
         <ChapterCard
           chapters={chapters}
           setChapters={setChapters}

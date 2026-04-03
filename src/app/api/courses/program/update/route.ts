@@ -9,7 +9,7 @@ import {
   userProgressTable,
   userAnswersTable,
 } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 
 type QuizOptionInput = {
   id?: number | string;
@@ -30,6 +30,7 @@ type LessonInput = {
   title: string;
   videoUrl: string;
   duration?: number;
+  order?: number;
 };
 
 type QuizInput = {
@@ -47,6 +48,20 @@ type ChapterInput = {
   lessons?: LessonInput[];
   quizzes?: QuizInput[];
 };
+
+class ConflictError extends Error {}
+
+function parseExistingId(rawId: number | string | undefined) {
+  if (typeof rawId === "number" && Number.isFinite(rawId)) {
+    return rawId;
+  }
+
+  if (typeof rawId === "string" && /^\d+$/.test(rawId.trim())) {
+    return Number.parseInt(rawId, 10);
+  }
+
+  return undefined;
+}
 
 function normalizeQuestionType(rawType: unknown): "multiple_choice" | "short_answer" {
   const normalized = String(rawType ?? "")
@@ -76,6 +91,29 @@ export async function PUT(req: NextRequest) {
         { status: 400 }
       );
     }
+
+    const normalizedChapters: ChapterInput[] = chapters.map(
+      (chapter: ChapterInput) => ({
+        ...chapter,
+        id: parseExistingId(chapter.id) ?? chapter.id,
+        lessons: (chapter.lessons || []).map((lesson) => ({
+          ...lesson,
+          id: parseExistingId(lesson.id) ?? lesson.id,
+        })),
+        quizzes: (chapter.quizzes || []).map((quiz) => ({
+          ...quiz,
+          id: parseExistingId(quiz.id) ?? quiz.id,
+          questions: quiz.questions.map((question) => ({
+            ...question,
+            id: parseExistingId(question.id) ?? question.id,
+            options: question.options.map((option) => ({
+              ...option,
+              id: parseExistingId(option.id) ?? option.id,
+            })),
+          })),
+        })),
+      })
+    );
 
     const deleteQuizWithRelations = async (quizId: number) => {
       const questionsToDelete = await db
@@ -107,7 +145,7 @@ export async function PUT(req: NextRequest) {
 
     // 2. 들어오는 챕터 ID들 (숫자만)
     const incomingChapterIds = new Set(
-      chapters
+      normalizedChapters
         .map((ch: ChapterInput) => ch.id)
         .filter(
           (id: number | string | undefined): id is number =>
@@ -119,6 +157,45 @@ export async function PUT(req: NextRequest) {
     const chaptersToDelete = existingChapters.filter(
       (chapter) => !incomingChapterIds.has(chapter.id)
     );
+
+    for (const chapterToDelete of chaptersToDelete) {
+      const [lessonsToDelete, quizzesToDelete] = await Promise.all([
+        db
+          .select({ id: chapterVideosTable.id })
+          .from(chapterVideosTable)
+          .where(eq(chapterVideosTable.chapter_id, chapterToDelete.id)),
+        db
+          .select({ id: quizzesTable.id })
+          .from(quizzesTable)
+          .where(eq(quizzesTable.chapter_id, chapterToDelete.id)),
+      ]);
+
+      const lessonIds = lessonsToDelete.map((lesson) => lesson.id);
+      const quizIds = quizzesToDelete.map((quiz) => quiz.id);
+
+      const [lessonProgress, quizProgress] = await Promise.all([
+        lessonIds.length > 0
+          ? db
+              .select({ id: userProgressTable.id })
+              .from(userProgressTable)
+              .where(inArray(userProgressTable.lesson_id, lessonIds))
+              .limit(1)
+          : [],
+        quizIds.length > 0
+          ? db
+              .select({ id: userProgressTable.id })
+              .from(userProgressTable)
+              .where(inArray(userProgressTable.quiz_id, quizIds))
+              .limit(1)
+          : [],
+      ]);
+
+      if (lessonProgress.length > 0 || quizProgress.length > 0) {
+        throw new ConflictError(
+          `Cannot delete chapter "${chapterToDelete.title}" because learners already have progress in it. Reorder or edit existing content instead of deleting and recreating it.`
+        );
+      }
+    }
 
     // 4. 불필요한 챕터들과 관련 데이터 삭제
     for (const chapterToDelete of chaptersToDelete) {
@@ -154,7 +231,7 @@ export async function PUT(req: NextRequest) {
     }
 
     // 5. 챕터 업데이트/생성 처리
-    for (const [chapterIndex, chapter] of chapters.entries()) {
+    for (const [chapterIndex, chapter] of normalizedChapters.entries()) {
       let chapterId = chapter.id;
 
       // 문자열 ID는 새로운 챕터로 처리
@@ -197,6 +274,21 @@ export async function PUT(req: NextRequest) {
       const lessonsToDelete = existingLessons.filter(
         (lesson) => !incomingLessonIds.has(lesson.id)
       );
+
+      if (lessonsToDelete.length > 0) {
+        const lessonIds = lessonsToDelete.map((lesson) => lesson.id);
+        const lessonProgress = await db
+          .select({ id: userProgressTable.id })
+          .from(userProgressTable)
+          .where(inArray(userProgressTable.lesson_id, lessonIds))
+          .limit(1);
+
+        if (lessonProgress.length > 0) {
+          throw new ConflictError(
+            `Cannot delete existing lessons from "${chapter.title}" because learners already have progress on them. Reorder or edit the lessons instead of deleting and recreating them.`
+          );
+        }
+      }
 
       for (const lesson of lessonsToDelete) {
         await db
@@ -253,6 +345,22 @@ export async function PUT(req: NextRequest) {
       const quizzesToRemove = existingQuizzes.filter(
         (quiz) => !incomingQuizIds.has(quiz.id)
       );
+
+      if (quizzesToRemove.length > 0) {
+        const quizIds = quizzesToRemove.map((quiz) => quiz.id);
+        const quizProgress = await db
+          .select({ id: userProgressTable.id })
+          .from(userProgressTable)
+          .where(inArray(userProgressTable.quiz_id, quizIds))
+          .limit(1);
+
+        if (quizProgress.length > 0) {
+          throw new ConflictError(
+            `Cannot delete existing quizzes from "${chapter.title}" because learners already have progress on them. Reorder or edit the quizzes instead of deleting and recreating them.`
+          );
+        }
+      }
+
       for (const quiz of quizzesToRemove) {
         await deleteQuizWithRelations(quiz.id);
       }
@@ -313,6 +421,20 @@ export async function PUT(req: NextRequest) {
         const questionsToDelete = existingQuestions.filter(
           (question) => !incomingQuestionIds.has(question.id)
         );
+
+        if (questionsToDelete.length > 0) {
+          const quizProgress = await db
+            .select({ id: userProgressTable.id })
+            .from(userProgressTable)
+            .where(eq(userProgressTable.quiz_id, quizId))
+            .limit(1);
+
+          if (quizProgress.length > 0) {
+            throw new ConflictError(
+              `Cannot delete questions from an existing quiz in "${chapter.title}" after learners have already attempted it. Update the existing questions instead of deleting and recreating them.`
+            );
+          }
+        }
 
         for (const question of questionsToDelete) {
           await db
@@ -424,6 +546,10 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ message: "Curriculum updated successfully" });
   } catch (error) {
+    if (error instanceof ConflictError) {
+      return NextResponse.json({ error: error.message }, { status: 409 });
+    }
+
     console.error("Error updating curriculum:", error);
     return NextResponse.json(
       { error: "Internal server error" },

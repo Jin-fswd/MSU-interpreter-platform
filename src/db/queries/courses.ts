@@ -118,6 +118,13 @@ export async function getAllCoursesWithPurchaseStatus(email: string) {
       .from(usersTable)
       .where(eq(usersTable.email, email));
 
+    if (!user.length) {
+      return courses.map((course) => ({
+        ...course,
+        isPurchased: false,
+      }));
+    }
+
     // 유저가 구매한 코스 ID만 가져오기
     const purchased = await db
       .select({ course_id: userCoursesTable.course_id })

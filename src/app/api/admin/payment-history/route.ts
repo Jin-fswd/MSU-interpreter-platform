@@ -1,5 +1,10 @@
 import { db } from "@/lib/db";
-import { stripeLogsTable, usersTable, coursesTable } from "@/db/schema";
+import {
+  stripeLogsTable,
+  stripePaymentDetailsTable,
+  usersTable,
+  coursesTable,
+} from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { NextRequest, NextResponse } from "next/server";
 
@@ -24,6 +29,7 @@ export async function GET(request: NextRequest) {
       .select({
         id: stripeLogsTable.id,
         event_id: stripeLogsTable.event_id,
+        payment_intent_id: stripePaymentDetailsTable.payment_intent_id,
         user_email: usersTable.email,
         user_name: usersTable.username,
         course_title: coursesTable.title,
@@ -32,6 +38,10 @@ export async function GET(request: NextRequest) {
         created_at: stripeLogsTable.createdAt,
       })
       .from(stripeLogsTable)
+      .leftJoin(
+        stripePaymentDetailsTable,
+        eq(stripePaymentDetailsTable.stripe_log_id, stripeLogsTable.id)
+      )
       .leftJoin(usersTable, eq(stripeLogsTable.user_id, usersTable.id))
       .leftJoin(coursesTable, eq(stripeLogsTable.course_id, coursesTable.id))
       .orderBy(desc(stripeLogsTable.createdAt));

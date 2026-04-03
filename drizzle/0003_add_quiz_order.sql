@@ -1,1 +1,0 @@
-ALTER TABLE "Quizzes" ADD COLUMN "order" integer; 

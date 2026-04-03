@@ -1,0 +1,1 @@
+ALTER TABLE "stripe_logs" ALTER COLUMN "event_id" DROP NOT NULL;

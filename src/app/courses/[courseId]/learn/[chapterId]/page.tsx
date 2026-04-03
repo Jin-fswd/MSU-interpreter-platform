@@ -292,8 +292,11 @@ export default function LessonPage() {
         return typeof answer === "string" && answer.trim() !== "";
       }
 
-      // For multiple-choice, any selected option is considered answered.
-      return typeof answer === "string";
+      // For multiple-choice, any selected option(s) are considered answered.
+      return (
+        (typeof answer === "string" && answer.trim() !== "") ||
+        (Array.isArray(answer) && answer.length > 0)
+      );
     });
 
     if (!allQuestionsAnswered) {
@@ -344,10 +347,28 @@ export default function LessonPage() {
   };
 
   // multiple_choice 문제 핸들러
-  const handleCheckboxChange = (questionId: number, option_text: string) => {
+  const handleCheckboxChange = (
+    questionId: number,
+    option_text: string,
+    checked: boolean,
+    allowMultiple: boolean
+  ) => {
     setUserAnswers((prev) => ({
       ...prev,
-      [questionId]: option_text,
+      [questionId]: allowMultiple
+        ? (() => {
+            const current = prev[questionId];
+            const currentValues = Array.isArray(current)
+              ? current
+              : typeof current === "string" && current.trim() !== ""
+              ? [current]
+              : [];
+
+            return checked
+              ? Array.from(new Set([...currentValues, option_text]))
+              : currentValues.filter((value) => value !== option_text);
+          })()
+        : option_text,
     }));
   };
 

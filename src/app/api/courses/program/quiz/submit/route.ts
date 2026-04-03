@@ -10,6 +10,40 @@ import {
 } from "@/db/schema";
 import { eq, inArray, and, asc } from "drizzle-orm";
 
+function normalizeAnswerValue(value: string) {
+  return value.trim().toLowerCase();
+}
+
+function getDisplayAnswer(value: unknown) {
+  if (Array.isArray(value)) {
+    return value
+      .filter((entry): entry is string => typeof entry === "string")
+      .map((entry) => entry.trim())
+      .filter(Boolean)
+      .join(", ");
+  }
+
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function getNormalizedAnswerList(value: unknown) {
+  const rawValues = Array.isArray(value)
+    ? value.filter((entry): entry is string => typeof entry === "string")
+    : typeof value === "string"
+    ? [value]
+    : [];
+
+  return Array.from(
+    new Set(rawValues.map(normalizeAnswerValue).filter(Boolean))
+  ).sort();
+}
+
+function areEqualSets(left: string[], right: string[]) {
+  return (
+    left.length === right.length && left.every((value, index) => value === right[index])
+  );
+}
+
 export async function POST(req: Request) {
   try {
     const { answers, quizId, userEmail } = await req.json();
@@ -103,38 +137,42 @@ export async function POST(req: Request) {
       const correctOpts = correctOptions.filter(
         (opt) => opt.question_id === q.id
       );
+      const displayUserAnswer = getDisplayAnswer(userAnswer);
+      const normalizedUserAnswers = getNormalizedAnswerList(userAnswer);
+      const displayCorrectAnswers = correctOpts
+        .map((opt) => opt.option_text?.trim() ?? "")
+        .filter(Boolean);
+      const normalizedCorrectAnswers = Array.from(
+        new Set(displayCorrectAnswers.map(normalizeAnswerValue).filter(Boolean))
+      ).sort();
 
-      if (!userAnswer || correctOpts.length === 0) {
+      if (normalizedUserAnswers.length === 0 || correctOpts.length === 0) {
         // Unanswered (or no correct option configured) counts as incorrect
         await db.insert(userAnswersTable).values({
           progress_id: userProgress[0].id,
           question_id: q.id,
-          user_answer: typeof userAnswer === "string" ? userAnswer : "",
+          user_answer: displayUserAnswer,
           is_correct: 0,
         });
 
         details.push({
           question: q.question_text,
-          user_answer: typeof userAnswer === "string" ? userAnswer : "",
-          correct_answers: correctOpts.map((opt) =>
-            opt.option_text?.trim().toLowerCase()
-          ),
+          user_answer: displayUserAnswer,
+          correct_answers: displayCorrectAnswers,
           is_correct: 0,
         });
         continue;
       }
 
-      const correctAnswers = correctOpts.map((opt) =>
-        opt.option_text?.trim().toLowerCase()
-      );
-
-      const normalizedUserAnswer = userAnswer.trim().toLowerCase();
-      const isCorrect = correctAnswers.includes(normalizedUserAnswer);
+      const isCorrect =
+        q.question_type === "short_answer"
+          ? normalizedCorrectAnswers.includes(normalizedUserAnswers[0] ?? "")
+          : areEqualSets(normalizedUserAnswers, normalizedCorrectAnswers);
 
       await db.insert(userAnswersTable).values({
         progress_id: userProgress[0].id,
         question_id: q.id,
-        user_answer: userAnswer,
+        user_answer: displayUserAnswer,
         is_correct: isCorrect ? 1 : 0,
       });
 
@@ -144,8 +182,8 @@ export async function POST(req: Request) {
 
       details.push({
         question: q.question_text,
-        user_answer: userAnswer,
-        correct_answers: correctAnswers,
+        user_answer: displayUserAnswer,
+        correct_answers: displayCorrectAnswers,
         is_correct: isCorrect ? 1 : 0,
       });
     }

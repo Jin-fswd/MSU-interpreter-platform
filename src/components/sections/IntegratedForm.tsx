@@ -7,7 +7,7 @@ import { MdQuiz, MdDragHandle } from "react-icons/md";
 
 import { TiDeleteOutline } from "react-icons/ti";
 import { Chapter } from "@/types/Chapter";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Select,
   SelectTrigger,
@@ -383,10 +383,11 @@ export default function IntegratedForm({
     updateChapterFromItems(updatedItems);
   };
 
-  const setCorrectOption = (
+  const toggleCorrectOption = (
     itemId: string,
     questionIndex: number,
-    selectedOptionId: string
+    selectedOptionId: string,
+    checked: boolean
   ) => {
     const updatedItems = integratedItems.map((item) => {
       if (item.id === itemId && item.type === "quiz" && item.questions) {
@@ -395,7 +396,7 @@ export default function IntegratedForm({
           questionIndex
         ].options.map((opt) => ({
           ...opt,
-          isCorrect: opt.id === selectedOptionId,
+          isCorrect: opt.id === selectedOptionId ? checked : opt.isCorrect,
         }));
         return { ...item, questions: updatedQuestions };
       }
@@ -655,80 +656,77 @@ export default function IntegratedForm({
                           />
                         ) : (
                           <div className="space-y-2">
-                            <RadioGroup
-                              value={
-                                question.options.find((opt) => opt.isCorrect)
-                                  ?.id || ""
-                              }
-                              onValueChange={(selectedId) =>
-                                setCorrectOption(
-                                  item.id,
-                                  questionIndex,
-                                  selectedId
-                                )
-                              }
-                            >
-                              {question.options.map((option, optionIndex) => (
-                                <div
-                                  key={option.id}
-                                  className="flex items-center gap-3"
+                            <p className="text-xs text-gray-600">
+                              Mark one or more correct answers.
+                            </p>
+                            {question.options.map((option, optionIndex) => (
+                              <div
+                                key={option.id}
+                                className="flex items-center gap-3"
+                              >
+                                <Checkbox
+                                  checked={option.isCorrect}
+                                  onCheckedChange={(checked) =>
+                                    toggleCorrectOption(
+                                      item.id,
+                                      questionIndex,
+                                      option.id,
+                                      checked === true
+                                    )
+                                  }
+                                  aria-label={`Mark option ${optionIndex + 1} as correct`}
+                                />
+                                <DebouncedInput
+                                  value={option.text}
+                                  onDebouncedChange={(value) =>
+                                    updateQuizOption(
+                                      item.id,
+                                      questionIndex,
+                                      optionIndex,
+                                      value
+                                    )
+                                  }
+                                  placeholder={`Option ${optionIndex + 1}`}
+                                  className="flex-1"
+                                />
+                                <label htmlFor={`img-${option.id}`}>
+                                  <FaRegImage
+                                    className="cursor-pointer text-gray-500 hover:text-gray-700"
+                                    size={20}
+                                  />
+                                  <input
+                                    id={`img-${option.id}`}
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      if (file) {
+                                        handleImageSelect(
+                                          item.id,
+                                          questionIndex,
+                                          optionIndex,
+                                          file
+                                        );
+                                      }
+                                    }}
+                                  />
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    removeQuizOption(
+                                      item.id,
+                                      questionIndex,
+                                      optionIndex
+                                    )
+                                  }
+                                  className="text-red-500 hover:text-red-700"
                                 >
-                                  <RadioGroupItem
-                                    value={option.id}
-                                    id={`radio-${option.id}`}
-                                  />
-                                  <DebouncedInput
-                                    value={option.text}
-                                    onDebouncedChange={(value) =>
-                                      updateQuizOption(
-                                        item.id,
-                                        questionIndex,
-                                        optionIndex,
-                                        value
-                                      )
-                                    }
-                                    placeholder={`Option ${optionIndex + 1}`}
-                                    className="flex-1"
-                                  />
-                                  <label htmlFor={`img-${option.id}`}>
-                                    <FaRegImage
-                                      className="cursor-pointer text-gray-500 hover:text-gray-700"
-                                      size={20}
-                                    />
-                                    <input
-                                      id={`img-${option.id}`}
-                                      type="file"
-                                      accept="image/*"
-                                      className="hidden"
-                                      onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        if (file) {
-                                          handleImageSelect(
-                                            item.id,
-                                            questionIndex,
-                                            optionIndex,
-                                            file
-                                          );
-                                        }
-                                      }}
-                                    />
-                                  </label>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      removeQuizOption(
-                                        item.id,
-                                        questionIndex,
-                                        optionIndex
-                                      )
-                                    }
-                                    className="text-red-500 hover:text-red-700"
-                                  >
-                                    <TiDeleteOutline size={20} />
-                                  </button>
-                                </div>
-                              ))}
-                            </RadioGroup>
+                                  <TiDeleteOutline size={20} />
+                                </button>
+                              </div>
+                            ))}
 
                             <Button
                               type="button"

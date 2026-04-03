@@ -3,6 +3,7 @@ import { Loader2Icon } from "lucide-react"
 import { Button } from "../ui/button"
 
 interface Option {
+    id: number;
     option_text: string;
     is_correct: number;
 }
@@ -26,7 +27,12 @@ export default function CourseQuizSection({
     setCurrentQuestionIndex: (index: number) => void,
     quiz: QuizWithOptions[],
     userAnswers: { [questionId: number]: string | string[] },
-    handleCheckboxChange: (questionId: number, option_text: string) => void,
+    handleCheckboxChange: (
+        questionId: number,
+        optionText: string,
+        checked: boolean,
+        allowMultiple: boolean
+    ) => void,
     handleTextChange: (questionId: number, value: string) => void,
     nextQuestion: () => void,
     isSubmitting: boolean,
@@ -34,6 +40,12 @@ export default function CourseQuizSection({
     setSubmitConfirm: (bool: boolean) => void,
     cancelSubmit: () => void,
 }) {
+    const currentQuestion = quiz[currentQuestionIndex];
+    const allowsMultipleSelection =
+        currentQuestion.question_type === "multiple_choice" &&
+        currentQuestion.options.filter((opt) => opt.is_correct === 1).length > 1;
+    const currentAnswer = userAnswers[currentQuestion.id];
+
     return (
         <>
             {showSubmitConfirmation && (
@@ -106,26 +118,40 @@ export default function CourseQuizSection({
 
 
             <h3 className="text-lg font-semibold mb-2 text-black">
-                {quiz[currentQuestionIndex].question_text}
+                {currentQuestion.question_text}
             </h3>
 
             <p className="text-sm text-gray-600 mb-4">
                 {
-                    quiz[currentQuestionIndex].question_type === "multiple_choice"
-                        ? "Choose all correct answers:"
+                    currentQuestion.question_type === "multiple_choice"
+                        ? allowsMultipleSelection
+                            ? "Choose all correct answers:"
+                            : "Choose the correct answer:"
                         : "Wirte the correct answer below:"
                 }
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                {quiz[currentQuestionIndex].options.map((opt: Option, i: number) => (
-                    quiz[currentQuestionIndex].question_type === "multiple_choice" ? (
+                {currentQuestion.options.map((opt: Option, i: number) => (
+                    currentQuestion.question_type === "multiple_choice" ? (
                         <label key={i} className="flex items-center gap-2 p-4 border rounded-md cursor-pointer hover:bg-gray-50">
                             <input
-                                type="radio"
-                                name={`question-${quiz[currentQuestionIndex].id}`}
-                                checked={userAnswers[quiz[currentQuestionIndex].id] === opt.option_text}
-                                onChange={() => handleCheckboxChange(quiz[currentQuestionIndex].id, opt.option_text)}
+                                type={allowsMultipleSelection ? "checkbox" : "radio"}
+                                name={`question-${currentQuestion.id}`}
+                                checked={
+                                    allowsMultipleSelection
+                                        ? Array.isArray(currentAnswer) &&
+                                          currentAnswer.includes(opt.option_text)
+                                        : currentAnswer === opt.option_text
+                                }
+                                onChange={(e) =>
+                                    handleCheckboxChange(
+                                        currentQuestion.id,
+                                        opt.option_text,
+                                        e.target.checked,
+                                        allowsMultipleSelection
+                                    )
+                                }
                             />
                             <span className="text-black">{opt.option_text}</span>
                         </label>
@@ -133,8 +159,8 @@ export default function CourseQuizSection({
                         <label key={i} className="flex items-center h-12 border rounded-md cursor-pointer hover:bg-gray-50">
                             <input
                                 type="text"
-                                value={userAnswers[quiz[currentQuestionIndex].id] || ""}
-                                onChange={(e) => handleTextChange(quiz[currentQuestionIndex].id, e.target.value)}
+                                value={typeof currentAnswer === "string" ? currentAnswer : ""}
+                                onChange={(e) => handleTextChange(currentQuestion.id, e.target.value)}
                                 className="w-full h-full px-2"
                             />
                         </label>

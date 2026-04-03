@@ -70,6 +70,13 @@ function DebouncedInput({
     <Input
       {...props}
       value={draft}
+      onBlur={() => {
+        if (timerRef.current) {
+          clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        onDebouncedChange(draft);
+      }}
       onChange={(e) => {
         const next = e.target.value;
         setDraft(next);
@@ -109,6 +116,13 @@ function DebouncedTextarea({
     <Textarea
       {...props}
       value={draft}
+      onBlur={() => {
+        if (timerRef.current) {
+          clearTimeout(timerRef.current);
+          timerRef.current = null;
+        }
+        onDebouncedChange(draft);
+      }}
       onChange={(e) => {
         const next = e.target.value;
         setDraft(next);
@@ -124,7 +138,7 @@ export default function IntegratedForm({
   updateChapter,
 }: {
   chapter: Chapter;
-  updateChapter: (updated: Chapter) => void;
+  updateChapter: (updated: Chapter | ((current: Chapter) => Chapter)) => void;
 }) {
   const [draggedItemId, setDraggedItemId] = useState<string | null>(null);
   const [dragOverItemId, setDragOverItemId] = useState<string | null>(null);
@@ -159,28 +173,41 @@ export default function IntegratedForm({
 
   // 통합 아이템을 다시 chapter의 lessons와 quizzes로 분리
   const updateChapterFromItems = (items: IntegratedItem[]) => {
-    const updatedChapter = { ...chapter };
-    updatedChapter.lessons = [];
-    updatedChapter.quizzes = [];
+    updateChapter((currentChapter) => {
+      const updatedChapter = { ...currentChapter };
+      const existingLessonsById = new Map(
+        currentChapter.lessons.map((lesson) => [lesson.id, lesson])
+      );
+      const existingQuizzesById = new Map(
+        currentChapter.quizzes.map((quiz) => [quiz.id, quiz])
+      );
 
-    items.forEach((item, index) => {
-      if (item.type === "lesson") {
-        updatedChapter.lessons.push({
-          id: item.id,
-          title: item.title || "",
-          videoUrl: item.videoUrl || "",
-          order: index + 1, // 통합 순서를 order로 설정
-        });
-      } else if (item.type === "quiz") {
-        updatedChapter.quizzes.push({
-          id: item.id,
-          questions: item.questions || [],
-          order: index + 1, // 통합 순서를 order로 설정
-        });
-      }
+      updatedChapter.lessons = [];
+      updatedChapter.quizzes = [];
+
+      items.forEach((item, index) => {
+        if (item.type === "lesson") {
+          const existingLesson = existingLessonsById.get(item.id);
+          updatedChapter.lessons.push({
+            ...existingLesson,
+            id: item.id,
+            title: item.title || "",
+            videoUrl: item.videoUrl || "",
+            order: index + 1, // 통합 순서를 order로 설정
+          });
+        } else if (item.type === "quiz") {
+          const existingQuiz = existingQuizzesById.get(item.id);
+          updatedChapter.quizzes.push({
+            ...existingQuiz,
+            id: item.id,
+            questions: item.questions || [],
+            order: index + 1, // 통합 순서를 order로 설정
+          });
+        }
+      });
+
+      return updatedChapter;
     });
-
-    updateChapter(updatedChapter);
   };
 
   const addLesson = () => {
@@ -764,11 +791,10 @@ export default function IntegratedForm({
           placeholder="Pass Score"
           value={chapter.pass_score || 0}
           onChange={(e) => {
-            const updated = {
-              ...chapter,
+            updateChapter((currentChapter) => ({
+              ...currentChapter,
               pass_score: parseInt(e.target.value, 10) || 0,
-            };
-            updateChapter(updated);
+            }));
           }}
           className="w-full"
         />

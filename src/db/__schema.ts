@@ -106,6 +106,7 @@ export const quizOptions = sqliteTable("Quiz_Options", {
   option_text: text("option_text"),
   question_imgUrl: text("question_imgUrl"),
   is_correct: int("is_correct").notNull().default(0),
+  order: int("order"),
 });
 
 export const userProgressTable = sqliteTable("user_progress", {

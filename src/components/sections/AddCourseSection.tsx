@@ -15,9 +15,8 @@ import { CiCircleCheck, CiCircleRemove } from "react-icons/ci";
 import { Chapter } from "@/types/Chapter";
 import {
   getCourseById,
-  getChaptersWithContent,
   getTagsByCourseId,
-  getQuizWithQuestionsAndOptions,
+  getChaptersWithFullQuizContent,
 } from "@/db/queries/courses";
 
 interface props {
@@ -113,7 +112,7 @@ export default function AddCourse({
         if (courseId) {
           const [courseArr, chapterData, tagData] = await Promise.all([
             getCourseById(courseId),
-            getChaptersWithContent(courseId),
+            getChaptersWithFullQuizContent(courseId),
             getTagsByCourseId(courseId),
           ]);
 
@@ -129,48 +128,36 @@ export default function AddCourse({
             certificateEnabled: course.certificate_enabled === 1,
           });
 
-          const initializeChapters = await Promise.all(
-            chapterData.map(async (chapter) => {
-              const quizzes = await Promise.all(
-                chapter.quizzes.map(async (quiz) => {
-                  const fullQuiz = await getQuizWithQuestionsAndOptions(quiz.id);
-                  return {
-                    id: String(quiz.id),
-                    duration: quiz.duration,
-                    order: quiz.order || 1,
-                    questions:
-                      fullQuiz?.questions.map((question) => ({
-                        id: String(question.id),
-                        title: question.question_text,
-                        question_type: question.question_type as
-                          | "multiple_choice"
-                          | "short_answer",
-                        options: question.options.map((option) => ({
-                          id: String(option.id),
-                          text: option.option_text ?? "",
-                          isCorrect: !!option.is_correct,
-                          imgUrl: option.question_imgUrl ?? "",
-                        })),
-                      })) || [],
-                  };
-                })
-              );
-
-              return {
-                id: String(chapter.id),
-                title: chapter.title,
-                order: chapter.order,
-                pass_score: chapter.pass_score,
-                lessons: chapter.lessons.map((lesson) => ({
-                  id: String(lesson.id),
-                  title: lesson.title,
-                  videoUrl: lesson.video_link,
-                  order: lesson.order || 1,
+          const initializeChapters = chapterData.map((chapter) => ({
+            id: String(chapter.id),
+            title: chapter.title,
+            order: chapter.order,
+            pass_score: chapter.pass_score,
+            lessons: chapter.lessons.map((lesson) => ({
+              id: String(lesson.id),
+              title: lesson.title,
+              videoUrl: lesson.video_link,
+              order: lesson.order || 1,
+            })),
+            quizzes: chapter.quizzes.map((quiz) => ({
+              id: String(quiz.id),
+              duration: quiz.duration,
+              order: quiz.order || 1,
+              questions: (quiz.questions ?? []).map((question) => ({
+                id: String(question.id),
+                title: question.question_text,
+                question_type: question.question_type as
+                  | "multiple_choice"
+                  | "short_answer",
+                options: (question.options ?? []).map((option) => ({
+                  id: String(option.id),
+                  text: option.option_text ?? "",
+                  isCorrect: !!option.is_correct,
+                  imgUrl: option.question_imgUrl ?? "",
                 })),
-                quizzes,
-              };
-            })
-          );
+              })),
+            })),
+          }));
 
           setChapters(initializeChapters);
 
@@ -821,7 +808,7 @@ export default function AddCourse({
                 disabled={disableBtn}
                 className="w-full h-full md:w-1/2 rounded-full bg-[#7a8468] hover:bg-[#5F6A52] font-semibold md:text-xl py-2 md:py-4"
               >
-                Update Course
+                {disableBtn ? "Updating..." : "Update Course"}
               </Button>
             ) : (
               <Button

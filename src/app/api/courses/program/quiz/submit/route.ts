@@ -8,7 +8,7 @@ import {
   usersTable,
   courseChapterTable,
 } from "@/db/schema";
-import { eq, inArray, and } from "drizzle-orm";
+import { eq, inArray, and, asc } from "drizzle-orm";
 
 export async function POST(req: Request) {
   try {
@@ -35,7 +35,8 @@ export async function POST(req: Request) {
     const questions = await db
       .select()
       .from(quizQuestionsTable)
-      .where(eq(quizQuestionsTable.quiz_id, quiz.id));
+      .where(eq(quizQuestionsTable.quiz_id, quiz.id))
+      .orderBy(asc(quizQuestionsTable.order), asc(quizQuestionsTable.id));
 
     const questionIds = questions.map((q) => q.id);
 
@@ -91,6 +92,7 @@ export async function POST(req: Request) {
       .select()
       .from(quizOptions)
       .where(inArray(quizOptions.question_id, questionIds))
+      .orderBy(asc(quizOptions.order), asc(quizOptions.id))
       .then((options) => options.filter((opt) => opt.is_correct === 1));
 
     let correctCount = 0;

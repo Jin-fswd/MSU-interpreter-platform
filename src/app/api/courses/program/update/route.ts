@@ -9,7 +9,7 @@ import {
   userProgressTable,
   userAnswersTable,
 } from "@/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, asc } from "drizzle-orm";
 
 type QuizOptionInput = {
   id?: number | string;
@@ -81,6 +81,19 @@ function normalizeQuestionType(rawType: unknown): "multiple_choice" | "short_ans
   return "short_answer";
 }
 
+function groupByNumberKey<T>(items: T[], getKey: (item: T) => number) {
+  const grouped = new Map<number, T[]>();
+
+  for (const item of items) {
+    const key = getKey(item);
+    const existing = grouped.get(key) ?? [];
+    existing.push(item);
+    grouped.set(key, existing);
+  }
+
+  return grouped;
+}
+
 export async function PUT(req: NextRequest) {
   try {
     const { courseId, chapters } = await req.json();
@@ -115,12 +128,96 @@ export async function PUT(req: NextRequest) {
       })
     );
 
-    const deleteQuizWithRelations = async (quizId: number) => {
-      const questionsToDelete = await db
-        .select()
-        .from(quizQuestionsTable)
-        .where(eq(quizQuestionsTable.quiz_id, quizId));
+    // 1. 기존 챕터들 조회
+    const existingChapters = await db
+      .select()
+      .from(courseChapterTable)
+      .where(eq(courseChapterTable.course_id, courseId));
 
+    const existingChapterIds = existingChapters.map((chapter) => chapter.id);
+    const [allExistingLessons, allExistingQuizzes] =
+      existingChapterIds.length > 0
+        ? await Promise.all([
+            db
+              .select()
+              .from(chapterVideosTable)
+              .where(inArray(chapterVideosTable.chapter_id, existingChapterIds)),
+            db
+              .select()
+              .from(quizzesTable)
+              .where(inArray(quizzesTable.chapter_id, existingChapterIds)),
+          ])
+        : [[], []];
+
+    const existingQuizIds = allExistingQuizzes.map((quiz) => quiz.id);
+    const allExistingQuestions =
+      existingQuizIds.length > 0
+        ? await db
+            .select()
+            .from(quizQuestionsTable)
+            .where(inArray(quizQuestionsTable.quiz_id, existingQuizIds))
+        : [];
+
+    const existingQuestionIds = allExistingQuestions.map((question) => question.id);
+    const allExistingOptions =
+      existingQuestionIds.length > 0
+        ? await db
+            .select()
+            .from(quizOptions)
+            .where(inArray(quizOptions.question_id, existingQuestionIds))
+            .orderBy(asc(quizOptions.order), asc(quizOptions.id))
+        : [];
+
+    const existingLessonIds = allExistingLessons.map((lesson) => lesson.id);
+    const [trackedLessonRows, trackedQuizRows] = await Promise.all([
+      existingLessonIds.length > 0
+        ? db
+            .select({ lesson_id: userProgressTable.lesson_id })
+            .from(userProgressTable)
+            .where(inArray(userProgressTable.lesson_id, existingLessonIds))
+        : [],
+      existingQuizIds.length > 0
+        ? db
+            .select({ quiz_id: userProgressTable.quiz_id })
+            .from(userProgressTable)
+            .where(inArray(userProgressTable.quiz_id, existingQuizIds))
+        : [],
+    ]);
+
+    const existingChapterById = new Map(
+      existingChapters.map((chapter) => [chapter.id, chapter])
+    );
+    const lessonsByChapterId = groupByNumberKey(
+      allExistingLessons,
+      (lesson) => lesson.chapter_id
+    );
+    const quizzesByChapterId = groupByNumberKey(
+      allExistingQuizzes,
+      (quiz) => quiz.chapter_id
+    );
+    const questionsByQuizId = groupByNumberKey(
+      allExistingQuestions,
+      (question) => question.quiz_id
+    );
+    const optionsByQuestionId = groupByNumberKey(
+      allExistingOptions,
+      (option) => option.question_id
+    );
+    const trackedLessonIds = new Set(
+      trackedLessonRows
+        .map((row) => row.lesson_id)
+        .filter((lessonId): lessonId is number => lessonId !== null)
+    );
+    const trackedQuizIds = new Set(
+      trackedQuizRows
+        .map((row) => row.quiz_id)
+        .filter((quizId): quizId is number => quizId !== null)
+    );
+
+    const deleteQuizWithRelations = async (
+      quizId: number,
+      questionsToDelete = questionsByQuizId.get(quizId) ?? []
+    ) => {
       for (const question of questionsToDelete) {
         await db
           .delete(userAnswersTable)
@@ -136,12 +233,6 @@ export async function PUT(req: NextRequest) {
       await db.delete(userProgressTable).where(eq(userProgressTable.quiz_id, quizId));
       await db.delete(quizzesTable).where(eq(quizzesTable.id, quizId));
     };
-
-    // 1. 기존 챕터들 조회
-    const existingChapters = await db
-      .select()
-      .from(courseChapterTable)
-      .where(eq(courseChapterTable.course_id, courseId));
 
     // 2. 들어오는 챕터 ID들 (숫자만)
     const incomingChapterIds = new Set(
@@ -159,38 +250,16 @@ export async function PUT(req: NextRequest) {
     );
 
     for (const chapterToDelete of chaptersToDelete) {
-      const [lessonsToDelete, quizzesToDelete] = await Promise.all([
-        db
-          .select({ id: chapterVideosTable.id })
-          .from(chapterVideosTable)
-          .where(eq(chapterVideosTable.chapter_id, chapterToDelete.id)),
-        db
-          .select({ id: quizzesTable.id })
-          .from(quizzesTable)
-          .where(eq(quizzesTable.chapter_id, chapterToDelete.id)),
-      ]);
+      const lessonsToDelete = lessonsByChapterId.get(chapterToDelete.id) ?? [];
+      const quizzesToDelete = quizzesByChapterId.get(chapterToDelete.id) ?? [];
 
       const lessonIds = lessonsToDelete.map((lesson) => lesson.id);
       const quizIds = quizzesToDelete.map((quiz) => quiz.id);
 
-      const [lessonProgress, quizProgress] = await Promise.all([
-        lessonIds.length > 0
-          ? db
-              .select({ id: userProgressTable.id })
-              .from(userProgressTable)
-              .where(inArray(userProgressTable.lesson_id, lessonIds))
-              .limit(1)
-          : [],
-        quizIds.length > 0
-          ? db
-              .select({ id: userProgressTable.id })
-              .from(userProgressTable)
-              .where(inArray(userProgressTable.quiz_id, quizIds))
-              .limit(1)
-          : [],
-      ]);
-
-      if (lessonProgress.length > 0 || quizProgress.length > 0) {
+      if (
+        lessonIds.some((lessonId) => trackedLessonIds.has(lessonId)) ||
+        quizIds.some((quizId) => trackedQuizIds.has(quizId))
+      ) {
         throw new ConflictError(
           `Cannot delete chapter "${chapterToDelete.title}" because learners already have progress in it. Reorder or edit existing content instead of deleting and recreating it.`
         );
@@ -200,10 +269,7 @@ export async function PUT(req: NextRequest) {
     // 4. 불필요한 챕터들과 관련 데이터 삭제
     for (const chapterToDelete of chaptersToDelete) {
       // 챕터의 모든 레슨 삭제
-      const lessonsToDelete = await db
-        .select()
-        .from(chapterVideosTable)
-        .where(eq(chapterVideosTable.chapter_id, chapterToDelete.id));
+      const lessonsToDelete = lessonsByChapterId.get(chapterToDelete.id) ?? [];
 
       for (const lesson of lessonsToDelete) {
         await db
@@ -215,10 +281,7 @@ export async function PUT(req: NextRequest) {
         .where(eq(chapterVideosTable.chapter_id, chapterToDelete.id));
 
       // 챕터의 모든 퀴즈 삭제
-      const quizzesToDelete = await db
-        .select()
-        .from(quizzesTable)
-        .where(eq(quizzesTable.chapter_id, chapterToDelete.id));
+      const quizzesToDelete = quizzesByChapterId.get(chapterToDelete.id) ?? [];
 
       for (const quiz of quizzesToDelete) {
         await deleteQuizWithRelations(quiz.id);
@@ -236,14 +299,25 @@ export async function PUT(req: NextRequest) {
 
       // 문자열 ID는 새로운 챕터로 처리
       if (chapterId && typeof chapterId === "number") {
-        await db
-          .update(courseChapterTable)
-          .set({
-            title: chapter.title,
-            order: chapter.order ?? chapterIndex + 1,
-            pass_score: chapter.pass_score ?? 60,
-          })
-          .where(eq(courseChapterTable.id, chapterId));
+        const existingChapter = existingChapterById.get(chapterId);
+        const nextOrder = chapter.order ?? chapterIndex + 1;
+        const nextPassScore = chapter.pass_score ?? 60;
+
+        if (
+          !existingChapter ||
+          existingChapter.title !== chapter.title ||
+          existingChapter.order !== nextOrder ||
+          existingChapter.pass_score !== nextPassScore
+        ) {
+          await db
+            .update(courseChapterTable)
+            .set({
+              title: chapter.title,
+              order: nextOrder,
+              pass_score: nextPassScore,
+            })
+            .where(eq(courseChapterTable.id, chapterId));
+        }
       } else {
         const [newChapter] = await db
           .insert(courseChapterTable)
@@ -257,10 +331,7 @@ export async function PUT(req: NextRequest) {
         chapterId = newChapter.id;
       }
 
-      const existingLessons = await db
-        .select()
-        .from(chapterVideosTable)
-        .where(eq(chapterVideosTable.chapter_id, chapterId));
+      const existingLessons = lessonsByChapterId.get(chapterId) ?? [];
 
       const incomingLessonIds = new Set(
         (chapter.lessons || [])
@@ -276,14 +347,7 @@ export async function PUT(req: NextRequest) {
       );
 
       if (lessonsToDelete.length > 0) {
-        const lessonIds = lessonsToDelete.map((lesson) => lesson.id);
-        const lessonProgress = await db
-          .select({ id: userProgressTable.id })
-          .from(userProgressTable)
-          .where(inArray(userProgressTable.lesson_id, lessonIds))
-          .limit(1);
-
-        if (lessonProgress.length > 0) {
+        if (lessonsToDelete.some((lesson) => trackedLessonIds.has(lesson.id))) {
           throw new ConflictError(
             `Cannot delete existing lessons from "${chapter.title}" because learners already have progress on them. Reorder or edit the lessons instead of deleting and recreating them.`
           );
@@ -307,14 +371,21 @@ export async function PUT(req: NextRequest) {
           );
           if (!existingLesson) continue;
 
-          await db
-            .update(chapterVideosTable)
-            .set({
-              title: lesson.title,
-              video_link: lesson.videoUrl,
-              order: lesson.order ?? existingLesson.order ?? 1,
-            })
-            .where(eq(chapterVideosTable.id, lesson.id));
+          const nextOrder = lesson.order ?? existingLesson.order ?? 1;
+          if (
+            existingLesson.title !== lesson.title ||
+            existingLesson.video_link !== lesson.videoUrl ||
+            (existingLesson.order ?? 1) !== nextOrder
+          ) {
+            await db
+              .update(chapterVideosTable)
+              .set({
+                title: lesson.title,
+                video_link: lesson.videoUrl,
+                order: nextOrder,
+              })
+              .where(eq(chapterVideosTable.id, lesson.id));
+          }
         } else {
           await db.insert(chapterVideosTable).values({
             chapter_id: chapterId,
@@ -328,10 +399,7 @@ export async function PUT(req: NextRequest) {
       }
 
       // 기존 퀴즈들 조회 및 동기화 (다수 퀴즈 지원)
-      const existingQuizzes = await db
-        .select()
-        .from(quizzesTable)
-        .where(eq(quizzesTable.chapter_id, chapterId));
+      const existingQuizzes = quizzesByChapterId.get(chapterId) ?? [];
 
       const incomingQuizIds = new Set(
         (chapter.quizzes || [])
@@ -347,14 +415,7 @@ export async function PUT(req: NextRequest) {
       );
 
       if (quizzesToRemove.length > 0) {
-        const quizIds = quizzesToRemove.map((quiz) => quiz.id);
-        const quizProgress = await db
-          .select({ id: userProgressTable.id })
-          .from(userProgressTable)
-          .where(inArray(userProgressTable.quiz_id, quizIds))
-          .limit(1);
-
-        if (quizProgress.length > 0) {
+        if (quizzesToRemove.some((quiz) => trackedQuizIds.has(quiz.id))) {
           throw new ConflictError(
             `Cannot delete existing quizzes from "${chapter.title}" because learners already have progress on them. Reorder or edit the quizzes instead of deleting and recreating them.`
           );
@@ -373,13 +434,21 @@ export async function PUT(req: NextRequest) {
         if (incomingQuizId) {
           const existingQuiz = existingQuizzes.find((q) => q.id === incomingQuizId);
           if (existingQuiz) {
-            await db
-              .update(quizzesTable)
-              .set({
-                duration: quizData.duration ?? existingQuiz.duration ?? 0,
-                order: quizData.order ?? quizIndex + 1,
-              })
-              .where(eq(quizzesTable.id, incomingQuizId));
+            const nextDuration = quizData.duration ?? existingQuiz.duration ?? 0;
+            const nextOrder = quizData.order ?? quizIndex + 1;
+
+            if (
+              existingQuiz.duration !== nextDuration ||
+              (existingQuiz.order ?? 1) !== nextOrder
+            ) {
+              await db
+                .update(quizzesTable)
+                .set({
+                  duration: nextDuration,
+                  order: nextOrder,
+                })
+                .where(eq(quizzesTable.id, incomingQuizId));
+            }
             quizId = incomingQuizId;
           } else {
             const [newQuiz] = await db
@@ -404,10 +473,7 @@ export async function PUT(req: NextRequest) {
           quizId = newQuiz.id;
         }
 
-        const existingQuestions = await db
-          .select()
-          .from(quizQuestionsTable)
-          .where(eq(quizQuestionsTable.quiz_id, quizId));
+        const existingQuestions = questionsByQuizId.get(quizId) ?? [];
 
         const incomingQuestionIds = new Set(
           quizData.questions
@@ -423,13 +489,7 @@ export async function PUT(req: NextRequest) {
         );
 
         if (questionsToDelete.length > 0) {
-          const quizProgress = await db
-            .select({ id: userProgressTable.id })
-            .from(userProgressTable)
-            .where(eq(userProgressTable.quiz_id, quizId))
-            .limit(1);
-
-          if (quizProgress.length > 0) {
+          if (trackedQuizIds.has(quizId)) {
             throw new ConflictError(
               `Cannot delete questions from an existing quiz in "${chapter.title}" after learners have already attempted it. Update the existing questions instead of deleting and recreating them.`
             );
@@ -458,14 +518,23 @@ export async function PUT(req: NextRequest) {
               (q) => q.id === incomingQuestionId
             );
             if (existingQuestion) {
-              await db
-                .update(quizQuestionsTable)
-                .set({
-                  question_text: question.title,
-                  question_type: normalizeQuestionType(question.question_type),
-                  order: qIdx + 1,
-                })
-                .where(eq(quizQuestionsTable.id, incomingQuestionId));
+              const nextQuestionType = normalizeQuestionType(question.question_type);
+              const nextOrder = qIdx + 1;
+
+              if (
+                existingQuestion.question_text !== question.title ||
+                existingQuestion.question_type !== nextQuestionType ||
+                (existingQuestion.order ?? 1) !== nextOrder
+              ) {
+                await db
+                  .update(quizQuestionsTable)
+                  .set({
+                    question_text: question.title,
+                    question_type: nextQuestionType,
+                    order: nextOrder,
+                  })
+                  .where(eq(quizQuestionsTable.id, incomingQuestionId));
+              }
               questionId = incomingQuestionId;
             } else {
               const [newQ] = await db
@@ -492,10 +561,7 @@ export async function PUT(req: NextRequest) {
             questionId = newQ.id;
           }
 
-          const existingOptions = await db
-            .select()
-            .from(quizOptions)
-            .where(eq(quizOptions.question_id, questionId));
+          const existingOptions = optionsByQuestionId.get(questionId) ?? [];
 
           const incomingOptionIds = new Set(
             question.options
@@ -513,7 +579,7 @@ export async function PUT(req: NextRequest) {
             await db.delete(quizOptions).where(eq(quizOptions.id, opt.id));
           }
 
-          for (const option of question.options) {
+          for (const [optionIdx, option] of question.options.entries()) {
             const incomingOptionId =
               typeof option.id === "number" ? option.id : undefined;
             if (incomingOptionId) {
@@ -521,14 +587,26 @@ export async function PUT(req: NextRequest) {
                 (o) => o.id === incomingOptionId
               );
               if (existingOption) {
-                await db
-                  .update(quizOptions)
-                  .set({
-                    option_text: option.text,
-                    question_imgUrl: option.imgUrl ?? null,
-                    is_correct: option.isCorrect ? 1 : 0,
-                  })
-                  .where(eq(quizOptions.id, incomingOptionId));
+                const nextImgUrl = option.imgUrl ?? null;
+                const nextIsCorrect = option.isCorrect ? 1 : 0;
+                const nextOrder = optionIdx + 1;
+
+                if (
+                  existingOption.option_text !== option.text ||
+                  existingOption.question_imgUrl !== nextImgUrl ||
+                  existingOption.is_correct !== nextIsCorrect ||
+                  (existingOption.order ?? 1) !== nextOrder
+                ) {
+                  await db
+                    .update(quizOptions)
+                    .set({
+                      option_text: option.text,
+                      question_imgUrl: nextImgUrl,
+                      is_correct: nextIsCorrect,
+                      order: nextOrder,
+                    })
+                    .where(eq(quizOptions.id, incomingOptionId));
+                }
                 continue;
               }
             }
@@ -538,6 +616,7 @@ export async function PUT(req: NextRequest) {
               option_text: option.text,
               question_imgUrl: option.imgUrl ?? null,
               is_correct: option.isCorrect ? 1 : 0,
+              order: optionIdx + 1,
             });
           }
         }

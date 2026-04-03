@@ -51,7 +51,8 @@ export async function getChaptersWithContent(courseId: number) {
     const chapters = await db
       .select()
       .from(courseChapterTable)
-      .where(eq(courseChapterTable.course_id, courseId));
+      .where(eq(courseChapterTable.course_id, courseId))
+      .orderBy(asc(courseChapterTable.order), asc(courseChapterTable.id));
 
     const chaptersWithContent = await Promise.all(
       chapters.map(async (chapter) => {

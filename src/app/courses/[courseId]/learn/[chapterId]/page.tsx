@@ -11,7 +11,6 @@ import { checkUserBoughtCourse } from "@/db/queries/courses";
 import {
   getQuizWithQuestionsAndOptions,
   getChaptersWithContent,
-  getLessonByChapterId,
   getCourseById,
 } from "@/db/queries/courses";
 import CourseLessonSection from "@/components/sections/CourseLessonSection";
@@ -78,6 +77,8 @@ export default function LessonPage() {
   const chapterId = params.chapterId;
   const lessonId = searchParams.get("lesson");
   const contentTypeParam = searchParams.get("type");
+  const resolvedCurrentType =
+    contentTypeParam || (isLesson === undefined ? "" : isLesson ? "lesson" : "quiz");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -123,6 +124,47 @@ export default function LessonPage() {
       const chapterFromParams = chaptersData.find(
         (chapter) => chapter.id === Number(chapterId)
       );
+      const allCourseItems = chaptersData
+        .flatMap((chapter) =>
+          [
+            ...((chapter.lessons ?? []).map((item) => ({
+              ...item,
+              type: "lesson" as const,
+              chapterId: chapter.id,
+              chapterOrder: chapter.order || 0,
+            })) || []),
+            ...((chapter.quizzes ?? []).map((item) => ({
+              ...item,
+              type: "quiz" as const,
+              chapterId: chapter.id,
+              chapterOrder: chapter.order || 0,
+            })) || []),
+          ].sort((a, b) => (a.order || 0) - (b.order || 0))
+        )
+        .sort((a, b) => {
+          if (a.chapterOrder !== b.chapterOrder) {
+            return a.chapterOrder - b.chapterOrder;
+          }
+
+          return (a.order || 0) - (b.order || 0);
+        });
+
+      const fallbackItem =
+        currentChapter && currentChapter.id === Number(chapterId)
+          ? [
+              ...((currentChapter.lessons ?? []).map((item) => ({
+                ...item,
+                type: "lesson" as const,
+                chapterId: currentChapter.id,
+              })) || []),
+              ...((currentChapter.quizzes ?? []).map((item) => ({
+                ...item,
+                type: "quiz" as const,
+                chapterId: currentChapter.id,
+              })) || []),
+            ].sort((a, b) => (a.order || 0) - (b.order || 0))[0] || allCourseItems[0]
+          : allCourseItems[0];
+
       const currentChapterItems = [
         ...((chapterFromParams?.lessons ?? []).map((item) => ({
           ...item,
@@ -140,19 +182,27 @@ export default function LessonPage() {
           (!contentTypeParam || item.type === contentTypeParam)
       );
 
+      if (!current && fallbackItem) {
+        router.replace(
+          `/courses/${courseId}/learn/${fallbackItem.chapterId}?lesson=${fallbackItem.id}&type=${fallbackItem.type}`
+        );
+        return;
+      }
+
       const isLesson =
         contentTypeParam === "lesson"
           ? true
           : contentTypeParam === "quiz"
           ? false
-          : Boolean(current && "video_link" in current);
+          : current?.type === "lesson";
 
       let lesson: Lesson[] = [];
       if (isLesson) {
-        const lessons = await getLessonByChapterId(Number(chapterId));
-        lesson = lessons.filter((a) => a.id === Number(lessonId));
+        lesson = current ? [current as Lesson] : [];
       } else {
-        const quizData = await getQuizWithQuestionsAndOptions(Number(lessonId));
+        const quizData = current
+          ? await getQuizWithQuestionsAndOptions(current.id)
+          : null;
         const normalizedQuestions = (quizData?.questions ?? []).map(
           (question) => ({
             ...question,
@@ -164,6 +214,13 @@ export default function LessonPage() {
         );
         setQuiz(normalizedQuestions);
         setTimeLeft(Number(quizData?.duration ?? 0) * 60);
+      }
+
+      if (!current) {
+        setLesson([]);
+        setQuiz([]);
+        setIsLoading(false);
+        return;
       }
 
       setLesson(lesson);
@@ -260,6 +317,12 @@ export default function LessonPage() {
       });
 
       const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || "This quiz is no longer available.");
+        router.replace(`/courses/${courseId}`);
+        return;
+      }
+
       setQuizResult(data);
       await Promise.all([fetchUserProgress(), checkCertificateEligibility()]);
     } finally {
@@ -484,7 +547,7 @@ export default function LessonPage() {
 
     try {
       // 현재 강의를 완료 상태로 설정
-      await fetch("/api/courses/program/progress/save", {
+      const response = await fetch("/api/courses/program/progress/save", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -496,6 +559,13 @@ export default function LessonPage() {
           passed: 1, // 완료 상태로 설정
         }),
       });
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => null);
+        alert(errorData?.error || "This lesson is no longer available.");
+        router.replace(`/courses/${courseId}`);
+        return;
+      }
 
       // 진행 상황과 수료증 자격 다시 확인
       await Promise.all([fetchUserProgress(), checkCertificateEligibility()]);
@@ -571,7 +641,7 @@ export default function LessonPage() {
               chapter={chapter}
               chapterIndex={chapterIndex}
               lessonId={lessonId ?? ""}
-              currentType={contentTypeParam ?? ""}
+              currentType={resolvedCurrentType}
               courseId={courseId ?? ""}
               userProgress={userProgress}
             />
@@ -671,7 +741,7 @@ export default function LessonPage() {
             </div>
           )}
 
-        {!isLoading && !quizResult && isLesson && user?.email ? ( // Lesson 일때
+        {!isLoading && !quizResult && isLesson && user?.email && lesson.length > 0 ? ( // Lesson 일때
           <CourseLessonSection
             key={lesson[0].id}
             title={lesson[0].title}

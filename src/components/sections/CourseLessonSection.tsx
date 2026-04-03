@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import YouTubePlayerSection from "./YoutubePlayerSection";
 
 export default function CourseLessonSection({
@@ -19,10 +19,11 @@ export default function CourseLessonSection({
   children?: React.ReactNode;
 }) {
   const [resumeFrom, setResumeFrom] = useState<number | null>(null);
-  const [isEnded, setIsEnded] = useState(false);
+  const hasNotifiedCompletionRef = useRef(false);
 
   useEffect(() => {
     setResumeFrom(null);
+    hasNotifiedCompletionRef.current = false;
     const fetchProgress = async () => {
       const res = await fetch("/api/courses/program/progress", {
         method: "POST",
@@ -57,18 +58,14 @@ export default function CourseLessonSection({
           passed: isEnded ? 1 : 0,
         }),
       });
-
-      if (onVideoCompleted) {
-        onVideoCompleted(isEnded);
-      }
     } catch (err) {
       console.error("Error while storing progress data: ", err);
     }
   };
 
   const handleProgress = (time: number, ended: boolean) => {
-    if (ended && !isEnded) {
-      setIsEnded(true);
+    if (ended && !hasNotifiedCompletionRef.current) {
+      hasNotifiedCompletionRef.current = true;
       onVideoCompleted?.(true);
     }
 

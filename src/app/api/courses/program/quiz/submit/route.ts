@@ -2,6 +2,7 @@ import { db } from "@/lib/db";
 import {
   quizQuestionsTable,
   quizOptions,
+  quizzesTable,
   userAnswersTable,
   userProgressTable,
   usersTable,
@@ -11,12 +12,30 @@ import { eq, inArray, and } from "drizzle-orm";
 
 export async function POST(req: Request) {
   try {
-    const { answers, quizId, userEmail, chapterId } = await req.json();
+    const { answers, quizId, userEmail } = await req.json();
+
+    const [quiz] = await db
+      .select({
+        id: quizzesTable.id,
+        chapter_id: quizzesTable.chapter_id,
+      })
+      .from(quizzesTable)
+      .where(eq(quizzesTable.id, Number(quizId)));
+
+    if (!quiz) {
+      return new Response(
+        JSON.stringify({
+          error:
+            "This quiz no longer exists. Please refresh and reopen the current quiz.",
+        }),
+        { status: 409 }
+      );
+    }
 
     const questions = await db
       .select()
       .from(quizQuestionsTable)
-      .where(eq(quizQuestionsTable.quiz_id, quizId));
+      .where(eq(quizQuestionsTable.quiz_id, quiz.id));
 
     const questionIds = questions.map((q) => q.id);
 
@@ -32,7 +51,7 @@ export async function POST(req: Request) {
     const chapter = await db
       .select()
       .from(courseChapterTable)
-      .where(eq(courseChapterTable.id, chapterId));
+      .where(eq(courseChapterTable.id, quiz.chapter_id));
 
     // 3. 기존 진행상태 확인 (재응시 지원)
     const existingProgress = await db
@@ -41,7 +60,7 @@ export async function POST(req: Request) {
       .where(
         and(
           eq(userProgressTable.user_id, user[0].id),
-          eq(userProgressTable.quiz_id, quizId)
+          eq(userProgressTable.quiz_id, quiz.id)
         )
       );
 
@@ -61,7 +80,7 @@ export async function POST(req: Request) {
         .insert(userProgressTable)
         .values({
           user_id: user[0].id,
-          quiz_id: quizId,
+          quiz_id: quiz.id,
           score: 0,
           passed: 0,
         })

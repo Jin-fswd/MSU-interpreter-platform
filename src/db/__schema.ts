@@ -83,6 +83,7 @@ export const quizzesTable = sqliteTable("Quizzes", {
   chapter_id: int("chapter_id")
     .references(() => courseChapterTable.id)
     .notNull(),
+  title: text("title").notNull().default(""),
   duration: int("duration").notNull(),
 });
 

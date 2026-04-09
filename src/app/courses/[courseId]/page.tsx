@@ -371,7 +371,11 @@ export default function CourseDetailPage() {
                           {item.type === "lesson" ? <FaYoutube /> : <MdQuiz />}
                         </span>
                         <span className="text-sm truncate">
-                          {item.type === "lesson" ? item.title : "Quiz"}
+                          {item.type === "lesson"
+                            ? item.title
+                            : item.title?.trim()
+                              ? item.title
+                              : "Quiz"}
                         </span>
                       </Link>
                     ) : (
@@ -380,7 +384,11 @@ export default function CourseDetailPage() {
                           {item.type === "lesson" ? <FaYoutube /> : <MdQuiz />}
                         </span>
                         <span className="text-sm truncate">
-                          {item.type === "lesson" ? item.title : "Quiz"}
+                          {item.type === "lesson"
+                            ? item.title
+                            : item.title?.trim()
+                              ? item.title
+                              : "Quiz"}
                         </span>
                       </div>
                     )}

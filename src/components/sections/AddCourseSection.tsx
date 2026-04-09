@@ -141,6 +141,7 @@ export default function AddCourse({
             })),
             quizzes: chapter.quizzes.map((quiz) => ({
               id: String(quiz.id),
+              title: quiz.title ?? "",
               duration: quiz.duration,
               order: quiz.order || 1,
               questions: (quiz.questions ?? []).map((question) => ({
@@ -751,7 +752,11 @@ export default function AddCourse({
                                 className="p-3 bg-green-50 rounded-md border-l-4 border-green-400"
                               >
                                 <p className="text-lg font-medium text-green-700">
-                                  ❓ Quiz ({item.quiz.questions.length} questions)
+                                  ❓{" "}
+                                  {item.quiz.title?.trim()
+                                    ? item.quiz.title
+                                    : "Quiz"}{" "}
+                                  ({item.quiz.questions.length} questions)
                                 </p>
                                 <div className="mt-2 space-y-2">
                                   {item.quiz.questions.map((question, qIndex) => (

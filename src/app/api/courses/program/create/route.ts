@@ -126,6 +126,7 @@ export async function POST(req: Request) {
             .insert(quizzesTable)
             .values({
               chapter_id: chapterId,
+              title: String(quiz.title ?? "").trim(),
               duration: quiz.duration ?? duration,
               order: quiz.order ?? quizIndex + 1,
             })

@@ -300,6 +300,7 @@ async function main() {
     .insert(quizzesTable)
     .values({
       chapter_id: chapterId,
+      title: quiz.title,
       duration: quiz.duration,
       order: finalQuizOrder,
     })

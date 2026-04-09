@@ -35,6 +35,7 @@ type LessonInput = {
 
 type QuizInput = {
   id?: number | string;
+  title?: string;
   duration?: number;
   order?: number;
   questions: QuizQuestionInput[];
@@ -436,16 +437,19 @@ export async function PUT(req: NextRequest) {
           if (existingQuiz) {
             const nextDuration = quizData.duration ?? existingQuiz.duration ?? 0;
             const nextOrder = quizData.order ?? quizIndex + 1;
+            const nextTitle = String(quizData.title ?? "").trim();
 
             if (
               existingQuiz.duration !== nextDuration ||
-              (existingQuiz.order ?? 1) !== nextOrder
+              (existingQuiz.order ?? 1) !== nextOrder ||
+              (existingQuiz.title ?? "") !== nextTitle
             ) {
               await db
                 .update(quizzesTable)
                 .set({
                   duration: nextDuration,
                   order: nextOrder,
+                  title: nextTitle,
                 })
                 .where(eq(quizzesTable.id, incomingQuizId));
             }
@@ -455,6 +459,7 @@ export async function PUT(req: NextRequest) {
               .insert(quizzesTable)
               .values({
                 chapter_id: chapterId,
+                title: String(quizData.title ?? "").trim(),
                 duration: quizData.duration ?? 0,
                 order: quizData.order ?? quizIndex + 1,
               })
@@ -466,6 +471,7 @@ export async function PUT(req: NextRequest) {
             .insert(quizzesTable)
             .values({
               chapter_id: chapterId,
+              title: String(quizData.title ?? "").trim(),
               duration: quizData.duration ?? 0,
               order: quizData.order ?? quizIndex + 1,
             })

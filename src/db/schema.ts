@@ -108,6 +108,7 @@ export const quizzesTable = pgTable("Quizzes", {
   chapter_id: integer("chapter_id")
     .references(() => courseChapterTable.id)
     .notNull(),
+  title: text("title").notNull().default(""),
   duration: integer("duration").notNull(),
   order: integer("order"),
 });

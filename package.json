@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "db:baseline-migrate": "tsx src/scripts/drizzle_baseline_migrations.ts --apply"
   },
   "dependencies": {
     "@google-cloud/storage": "^7.16.0",

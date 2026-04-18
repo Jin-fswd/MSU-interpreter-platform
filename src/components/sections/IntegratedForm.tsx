@@ -164,6 +164,7 @@ export default function IntegratedForm({
         id: quiz.id || `quiz-temp-${index}`,
         type: "quiz",
         order: quiz.order || chapter.lessons.length + index + 1, // 실제 order 값 사용, 없으면 lessons 다음 순서
+        title: quiz.title ?? "",
         questions: quiz.questions,
       });
     });
@@ -200,6 +201,7 @@ export default function IntegratedForm({
           updatedChapter.quizzes.push({
             ...existingQuiz,
             id: item.id,
+            title: item.title ?? "",
             questions: item.questions || [],
             order: index + 1, // 통합 순서를 order로 설정
           });
@@ -234,6 +236,7 @@ export default function IntegratedForm({
       id: `quiz-${Date.now()}`,
       type: "quiz",
       order: maxOrder + 1,
+      title: "",
       questions: [
         {
           id: `question-${Date.now()}`,
@@ -575,13 +578,23 @@ export default function IntegratedForm({
                   </div>
                 ) : (
                   /* 퀴즈 콘텐츠 */
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h4 className="font-medium text-green-700">Quiz</h4>
+                    <div className="space-y-4">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
+                      <div className="space-y-2 flex-1 min-w-0">
+                        <h4 className="font-medium text-green-700">Quiz</h4>
+                        <DebouncedInput
+                          value={item.title || ""}
+                          onDebouncedChange={(value) =>
+                            updateItem(item.id, "title", value)
+                          }
+                          placeholder="Quiz title"
+                          className="w-full"
+                        />
+                      </div>
                       <Button
                         type="button"
                         onClick={() => addQuestionToQuiz(item.id)}
-                        className="text-xs bg-green-600 hover:bg-green-700 text-white px-2 py-1"
+                        className="text-xs bg-green-600 hover:bg-green-700 text-white px-2 py-1 shrink-0 self-start sm:mt-7"
                       >
                         + Add Question
                       </Button>

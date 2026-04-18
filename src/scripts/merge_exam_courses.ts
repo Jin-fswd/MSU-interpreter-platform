@@ -71,6 +71,7 @@ async function main() {
           .insert(quizzesTable)
           .values({
             chapter_id: newChapter.id,
+            title: sourceQuiz.title,
             duration: sourceQuiz.duration,
             order: sourceQuiz.order ?? 1,
           })

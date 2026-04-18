@@ -63,7 +63,11 @@ export default function CourseContentSection({
                 >
                   <span className="flex items-center gap-2">
                     {item.type === "lesson" ? <FaYoutube /> : <MdQuiz />}
-                    {item.type === "lesson" ? item.title : "Quiz"}
+                    {item.type === "lesson"
+                      ? item.title
+                      : item.title?.trim()
+                        ? item.title
+                        : "Quiz"}
                   </span>
                   {isPassed ? (
                     <span

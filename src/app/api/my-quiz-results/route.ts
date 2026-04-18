@@ -64,6 +64,7 @@ export async function GET(request: NextRequest) {
           .select({
             quiz_id: quizzesTable.id,
             chapter_id: quizzesTable.chapter_id,
+            title: quizzesTable.title,
             duration: quizzesTable.duration,
             chapter_title: courseChapterTable.title,
             course_title: coursesTable.title,

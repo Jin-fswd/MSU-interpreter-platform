@@ -1,0 +1,1 @@
+ALTER TABLE "Quizzes" ADD COLUMN "title" text DEFAULT '' NOT NULL;

@@ -43,6 +43,7 @@ type LessonRow = {
 type QuizRow = {
   id: number;
   chapter_id: number;
+  title: string;
   duration: number;
   order: number | null;
 };
@@ -204,7 +205,7 @@ async function loadCourseShape(
   const quizzes =
     chapterIds.length > 0
       ? await sql<QuizRow[]>`
-          select id, chapter_id, duration, "order"
+          select id, chapter_id, title, duration, "order"
           from "Quizzes"
           where chapter_id = any(${chapterIds})
           order by chapter_id, "order", id
@@ -503,6 +504,7 @@ function buildPlan(
       }
 
       const quizChangedFields = diffFields(targetQuiz, sourceQuiz, [
+        "title",
         "duration",
         "order",
       ]);
@@ -516,6 +518,7 @@ function buildPlan(
             await sql`
               update "Quizzes"
               set
+                title = ${sourceQuiz.title},
                 duration = ${sourceQuiz.duration},
                 "order" = ${sourceQuiz.order}
               where id = ${targetQuiz.id}

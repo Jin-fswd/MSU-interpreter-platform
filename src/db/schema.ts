@@ -224,6 +224,29 @@ export const linkedinRecommendationsTable = pgTable(
   }
 );
 
+export const emailTemplatesTable = pgTable(
+  "email_templates",
+  {
+    id: serial("id").primaryKey().notNull(),
+    template_key: text("template_key").notNull(),
+    subject: text("subject").notNull(),
+    html_body: text("html_body").notNull(),
+    is_active: integer("is_active").notNull().default(1),
+    updated_by: integer("updated_by").references(() => usersTable.id),
+    created_at: text("created_at")
+      .notNull()
+      .default(sql`current_timestamp`),
+    updated_at: text("updated_at")
+      .notNull()
+      .default(sql`current_timestamp`),
+  },
+  (table) => ({
+    templateKeyUnique: uniqueIndex("email_templates_template_key_idx").on(
+      table.template_key
+    ),
+  })
+);
+
 export type Tag = typeof tagsTable.$inferSelect;
 export type Course = typeof coursesTable.$inferSelect;
 export type Chapter = typeof courseChapterTable.$inferSelect;
@@ -232,3 +255,4 @@ export type Quiz = typeof quizzesTable.$inferSelect;
 export type QuizQuestions = typeof quizQuestionsTable.$inferSelect;
 export type LinkedinRecommendation =
   typeof linkedinRecommendationsTable.$inferSelect;
+export type EmailTemplate = typeof emailTemplatesTable.$inferSelect;

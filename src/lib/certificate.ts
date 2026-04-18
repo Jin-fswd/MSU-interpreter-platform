@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { eq, and, inArray } from "drizzle-orm";
 import { generateCertificatePDF } from "@/lib/pdf-generator";
+import { sendCertificateIssuedEmail } from "@/lib/email/certificate-email";
 
 function getCertificateDisplayName(
   firstname: string | null,
@@ -322,6 +323,18 @@ export async function issueCertificate(
       })
       .returning();
 
+    await sendCertificateIssuedEmail({
+      to: user[0].email,
+      variables: {
+        userName: displayName,
+        courseTitle: course[0].title,
+        certificateUrl,
+        issuedDate: completionDate,
+        certificateName: displayName,
+        cin: CIN,
+      },
+    });
+
     return {
       success: true,
       certificate: certificate[0],
@@ -396,6 +409,18 @@ export async function reissueCertificateByAdmin(
         issued_date: issuedDate,
       })
       .where(eq(userCertificatesTable.id, cert.id));
+
+    await sendCertificateIssuedEmail({
+      to: cert.userEmail,
+      variables: {
+        userName: displayName,
+        courseTitle: cert.courseName,
+        certificateUrl,
+        issuedDate: completionDate,
+        certificateName: displayName,
+        cin: cert.CIN,
+      },
+    });
 
     return {
       success: true,

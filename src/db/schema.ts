@@ -311,6 +311,20 @@ export const emailTemplatesTable = pgTable(
   })
 );
 
+export const faqsTable = pgTable("faqs", {
+  id: serial("id").primaryKey().notNull(),
+  question: text("question").notNull(),
+  answer: text("answer").notNull(),
+  sort_order: integer("sort_order").notNull().default(0),
+  is_active: integer("is_active").notNull().default(1),
+  created_at: text("created_at")
+    .notNull()
+    .default(sql`current_timestamp`),
+  updated_at: text("updated_at")
+    .notNull()
+    .default(sql`current_timestamp`),
+});
+
 export type Tag = typeof tagsTable.$inferSelect;
 export type Course = typeof coursesTable.$inferSelect;
 export type Chapter = typeof courseChapterTable.$inferSelect;
@@ -321,3 +335,4 @@ export type LinkedinRecommendation =
   typeof linkedinRecommendationsTable.$inferSelect;
 export type EmailTemplate = typeof emailTemplatesTable.$inferSelect;
 export type DiscountCode = typeof discountCodesTable.$inferSelect;
+export type FAQ = typeof faqsTable.$inferSelect;

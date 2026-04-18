@@ -19,6 +19,7 @@ import { MdQuiz } from "react-icons/md";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { checkUserBoughtCourse } from "@/db/queries/courses";
 import { toast } from "sonner";
+import { looksLikeHtml, sanitizeRichTextHtml } from "@/lib/rich-text";
 
 export default function CourseDetailPage() {
   const { isAuthenticated, user } = useKindeBrowserClient();
@@ -155,6 +156,7 @@ export default function CourseDetailPage() {
   if (!course || course.length === 0) return <div>Course not found</div>;
 
   const currentCourse = course[0];
+  const expandedDescriptionIsHtml = looksLikeHtml(currentCourse.description);
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 my-24 text-black">
@@ -195,10 +197,19 @@ export default function CourseDetailPage() {
                 isExpanded ? "" : "max-h-[200px]"
               }`}
             >
-              {trnasferToHyperlink(
-                isExpanded
-                  ? currentCourse.description
-                  : currentCourse.shortDescription
+              {isExpanded ? (
+                expandedDescriptionIsHtml ? (
+                  <div
+                    className="prose prose-sm max-w-none text-[#65635F] prose-p:text-[#65635F] prose-li:text-[#65635F] prose-headings:text-[#171740] prose-a:text-blue-600"
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeRichTextHtml(currentCourse.description),
+                    }}
+                  />
+                ) : (
+                  trnasferToHyperlink(currentCourse.description)
+                )
+              ) : (
+                trnasferToHyperlink(currentCourse.shortDescription)
               )}
             </div>
 

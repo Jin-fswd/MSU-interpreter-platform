@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { coursesTable, courseTagsTable } from "@/db/schema";
+import { createShortTextPreview, isRichTextEmpty } from "@/lib/rich-text";
 
 export async function POST(req: Request) {
   try {
@@ -26,6 +27,13 @@ export async function POST(req: Request) {
       );
     }
 
+    if (isRichTextEmpty(courseDescription)) {
+      return new Response(
+        JSON.stringify({ error: "Description is required" }),
+        { status: 400 }
+      );
+    }
+
     if (courseName.length > 255) {
       return new Response(
         JSON.stringify({
@@ -40,7 +48,7 @@ export async function POST(req: Request) {
       .values({
         title: courseName,
         description: courseDescription,
-        shortDescription: courseDescription.slice(0, 100),
+        shortDescription: createShortTextPreview(courseDescription, 100),
         imageUrl: courseThumbnail,
         price: Number(coursePrice),
         duration: Number(courseDuration),

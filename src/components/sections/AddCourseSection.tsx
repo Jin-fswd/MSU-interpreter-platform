@@ -3,7 +3,7 @@
 import { Input } from "@/components/ui/input";
 import { useState, useEffect } from "react";
 import ImageUpload from "@/components/ui/imageUpload";
-import { Textarea } from "@/components/ui/textarea";
+import RichTextEditor from "@/components/ui/RichTextEditor";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import Spinner from "@/components/ui/Spinner";
@@ -18,6 +18,7 @@ import {
   getTagsByCourseId,
   getChaptersWithFullQuizContent,
 } from "@/db/queries/courses";
+import { isRichTextEmpty } from "@/lib/rich-text";
 
 interface props {
   handleCloseAddCourse: () => void;
@@ -75,13 +76,20 @@ export default function AddCourse({
   const [isInitialDataLoading, setIsInitialDataLoading] = useState(true);
 
   const handleChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
+    e: React.ChangeEvent<HTMLInputElement>
   ) => {
     const { name, value } = e.target;
     setFormData({
       ...formData,
       [name]: value,
     });
+  };
+
+  const handleDescriptionChange = (value: string) => {
+    setFormData((current) => ({
+      ...current,
+      courseDescription: value,
+    }));
   };
 
   const handleImageSelect = (file: File | null) => {
@@ -196,7 +204,7 @@ export default function AddCourse({
       isValid = false;
     }
 
-    if (!formData.courseDescription.trim()) {
+    if (isRichTextEmpty(formData.courseDescription)) {
       errorMessages.courseDescription = "Description is required.";
       isValid = false;
     }
@@ -566,12 +574,15 @@ export default function AddCourse({
             {error.courseDescription && (
               <p className="text-red-500 text-sm">{error.courseDescription}</p>
             )}
-            <Textarea
-              id="courseDescription"
-              name="courseDescription"
-              placeholder="course description"
+            <RichTextEditor
               value={formData.courseDescription}
-              onChange={handleChange}
+              onChange={handleDescriptionChange}
+              placeholder="Describe the course curriculum, goals, and what learners will get."
+              footer={
+                <p className="text-xs text-gray-500">
+                  Use headings, lists, links, and paragraphs to create a polished course description.
+                </p>
+              }
             />
           </div>
           <div className="w-full flex flex-col md:flex-row gap-2">

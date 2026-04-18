@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { coursesTable, courseTagsTable } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { createShortTextPreview, isRichTextEmpty } from "@/lib/rich-text";
 
 export async function PUT(req: NextRequest) {
   try {
@@ -21,12 +22,19 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 });
     }
 
+    if (isRichTextEmpty(description)) {
+      return NextResponse.json(
+        { error: "Description is required" },
+        { status: 400 }
+      );
+    }
+
     await db
       .update(coursesTable)
       .set({
         title,
         description,
-        shortDescription: description.slice(0, 100),
+        shortDescription: createShortTextPreview(description, 100),
         imageUrl: imagePath,
         price,
         duration,

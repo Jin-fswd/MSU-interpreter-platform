@@ -188,8 +188,9 @@ export default function FaqSection({ faqs }: FaqSectionProps) {
         }
 
         .faq-answer a {
-          color: #2563eb;
+          color: inherit;
           text-decoration: underline;
+          text-underline-offset: 2px;
         }
       `}</style>
     </section>

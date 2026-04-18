@@ -26,15 +26,24 @@ export const usersTable = pgTable("users", {
   languageSpoken: text("languageSpoken"),
 });
 
-export const userCoursesTable = pgTable("user_courses", {
-  id: serial("id").primaryKey().notNull(),
-  user_id: integer("user_id")
-    .references(() => usersTable.id)
-    .notNull(),
-  course_id: integer("course_id")
-    .references(() => coursesTable.id)
-    .notNull(),
-});
+export const userCoursesTable = pgTable(
+  "user_courses",
+  {
+    id: serial("id").primaryKey().notNull(),
+    user_id: integer("user_id")
+      .references(() => usersTable.id)
+      .notNull(),
+    course_id: integer("course_id")
+      .references(() => coursesTable.id)
+      .notNull(),
+  },
+  (table) => ({
+    userCourseUnique: uniqueIndex("user_courses_user_id_course_id_idx").on(
+      table.user_id,
+      table.course_id
+    ),
+  })
+);
 
 export const userCertificatesTable = pgTable("user_certificates", {
   id: serial("id").primaryKey().notNull(),
@@ -202,6 +211,61 @@ export const stripePaymentDetailsTable = pgTable(
   })
 );
 
+export const discountCodesTable = pgTable(
+  "discount_codes",
+  {
+    id: serial("id").primaryKey().notNull(),
+    code: text("code").notNull(),
+    discount_type: text("discount_type").notNull(),
+    discount_value: real("discount_value").notNull(),
+    course_id: integer("course_id").references(() => coursesTable.id),
+    is_active: integer("is_active").notNull().default(1),
+    created_by: integer("created_by").references(() => usersTable.id),
+    created_at: text("created_at")
+      .notNull()
+      .default(sql`current_timestamp`),
+    updated_at: text("updated_at")
+      .notNull()
+      .default(sql`current_timestamp`),
+  },
+  (table) => ({
+    codeUnique: uniqueIndex("discount_codes_code_idx").on(table.code),
+  })
+);
+
+export const discountCodeRedemptionsTable = pgTable(
+  "discount_code_redemptions",
+  {
+    id: serial("id").primaryKey().notNull(),
+    discount_code_id: integer("discount_code_id")
+      .references(() => discountCodesTable.id)
+      .notNull(),
+    discount_code: text("discount_code").notNull(),
+    discount_type: text("discount_type").notNull(),
+    discount_value: real("discount_value").notNull(),
+    user_id: integer("user_id")
+      .references(() => usersTable.id)
+      .notNull(),
+    course_id: integer("course_id")
+      .references(() => coursesTable.id)
+      .notNull(),
+    stripe_session_id: text("stripe_session_id").notNull(),
+    stripe_payment_intent_id: text("stripe_payment_intent_id"),
+    amount_before: real("amount_before").notNull(),
+    discount_amount: real("discount_amount").notNull(),
+    amount_after: real("amount_after").notNull(),
+    currency: text("currency").notNull().default("usd"),
+    created_at: text("created_at")
+      .notNull()
+      .default(sql`current_timestamp`),
+  },
+  (table) => ({
+    sessionCourseUnique: uniqueIndex(
+      "discount_code_redemptions_session_course_idx"
+    ).on(table.stripe_session_id, table.course_id),
+  })
+);
+
 export const linkedinRecommendationsTable = pgTable(
   "linkedin_recommendations",
   {
@@ -256,3 +320,4 @@ export type QuizQuestions = typeof quizQuestionsTable.$inferSelect;
 export type LinkedinRecommendation =
   typeof linkedinRecommendationsTable.$inferSelect;
 export type EmailTemplate = typeof emailTemplatesTable.$inferSelect;
+export type DiscountCode = typeof discountCodesTable.$inferSelect;

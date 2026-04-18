@@ -5,6 +5,7 @@ import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { useRouter } from "next/navigation";
 import AdminCourseList from "@/components/sections/AdminCourseList";
 import AdminCertificateEmailTemplate from "@/components/sections/AdminCertificateEmailTemplate";
+import AdminDiscountCodeManagement from "@/components/sections/AdminDiscountCodeManagement";
 import AdminLinkedInRecommendations from "@/components/sections/AdminLinkedInRecommendations";
 import AdminPaymentHistory from "@/components/sections/AdminPaymentHistory";
 import AdminTagManagement from "@/components/sections/AdminTagManagement";
@@ -17,6 +18,7 @@ const MENU = [
   { key: "certificate-email", label: "Certificate Email" },
   { key: "main", label: "Main Page Management" },
   { key: "payments", label: "Payment History" },
+  { key: "discount-codes", label: "Discount Codes" },
   { key: "tags", label: "Tag Management" },
 ];
 
@@ -656,6 +658,12 @@ export default function AdminPage() {
           <div>
             <h1 className="text-2xl font-bold mb-4">Payment History</h1>
             <AdminPaymentHistory />
+          </div>
+        )}
+        {selected === "discount-codes" && (
+          <div>
+            <h1 className="text-2xl font-bold mb-4">Discount Codes</h1>
+            <AdminDiscountCodeManagement />
           </div>
         )}
         {selected === "tags" && (

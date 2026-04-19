@@ -200,7 +200,7 @@ export default function CourseDetailPage() {
               {isExpanded ? (
                 expandedDescriptionIsHtml ? (
                   <div
-                    className="prose prose-sm max-w-none text-[#65635F] prose-p:text-[#65635F] prose-li:text-[#65635F] prose-headings:text-[#171740] prose-a:text-blue-600"
+                    className="course-description-html max-w-none text-[#65635F]"
                     dangerouslySetInnerHTML={{
                       __html: sanitizeRichTextHtml(currentCourse.description),
                     }}
@@ -409,6 +409,48 @@ export default function CourseDetailPage() {
           </div>
         ))}
       </div>
+      <style jsx global>{`
+        .course-description-html h1 {
+          font-size: 1.5rem;
+          font-weight: 700;
+          line-height: 1.25;
+          margin: 0 0 0.75rem;
+          color: #171740;
+        }
+
+        .course-description-html h2 {
+          font-size: 1.25rem;
+          font-weight: 700;
+          line-height: 1.35;
+          margin: 0 0 0.75rem;
+          color: #171740;
+        }
+
+        .course-description-html p {
+          margin: 0 0 0.85rem;
+          color: #65635f;
+        }
+
+        .course-description-html ul,
+        .course-description-html ol {
+          margin: 0 0 0.85rem;
+          padding-left: 1.5rem;
+          color: #65635f;
+        }
+
+        .course-description-html blockquote {
+          border-left: 3px solid #d1d5db;
+          color: #4b5563;
+          margin: 0 0 0.85rem;
+          padding-left: 1rem;
+        }
+
+        .course-description-html a {
+          color: #2563eb;
+          text-decoration: underline;
+          text-underline-offset: 2px;
+        }
+      `}</style>
     </div>
   );
 }

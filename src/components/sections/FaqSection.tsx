@@ -1,14 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import {
-  ChevronDown,
-  ChevronUp,
-  Mail,
-  MessageCircleMore,
-  Search,
-} from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 
 import { Input } from "@/components/ui/input";
 import { sanitizeRichTextHtml, stripHtmlToText } from "@/lib/rich-text";
@@ -25,7 +18,7 @@ type FaqSectionProps = {
 
 export default function FaqSection({ faqs }: FaqSectionProps) {
   const [query, setQuery] = useState("");
-  const [openId, setOpenId] = useState<number | null>(faqs[0]?.id ?? null);
+  const [openId, setOpenId] = useState<number | null>(null);
 
   const filteredFaqs = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
@@ -50,7 +43,7 @@ export default function FaqSection({ faqs }: FaqSectionProps) {
     }
 
     if (!filteredFaqs.some((faq) => faq.id === openId)) {
-      setOpenId(filteredFaqs[0].id);
+      setOpenId(null);
     }
   }, [filteredFaqs, openId]);
 
@@ -103,56 +96,33 @@ export default function FaqSection({ faqs }: FaqSectionProps) {
                     <span className="text-lg font-medium text-[#232323] md:text-[1.35rem]">
                       {faq.question}
                     </span>
-                    {isOpen ? (
-                      <ChevronUp className="h-6 w-6 shrink-0 text-[#232323]" />
-                    ) : (
-                      <ChevronDown className="h-6 w-6 shrink-0 text-[#232323]" />
-                    )}
+                    <ChevronDown
+                      className={`h-6 w-6 shrink-0 text-[#232323] transition-transform duration-300 ease-out ${
+                        isOpen ? "rotate-180" : "rotate-0"
+                      }`}
+                    />
                   </button>
 
-                  {isOpen && (
-                    <div className="px-6 pb-6 md:px-8 md:pb-8">
+                  <div
+                    className={`grid overflow-hidden transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                      isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="min-h-0 overflow-hidden">
                       <div
-                        className="faq-answer prose prose-gray max-w-none text-base leading-8 text-[#5b5b5b]"
+                        className={`faq-answer prose prose-gray max-w-none px-6 text-base leading-8 text-[#5b5b5b] transition-[padding] duration-300 ease-out md:px-8 ${
+                          isOpen ? "pb-6 md:pb-8" : "pb-0"
+                        }`}
                         dangerouslySetInnerHTML={{
                           __html: sanitizeRichTextHtml(faq.answer),
                         }}
                       />
                     </div>
-                  )}
+                  </div>
                 </div>
               );
             })
           )}
-        </div>
-
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
-          <a
-            href="mailto:info@msu.institute"
-            className="rounded-[28px] bg-white px-8 py-10 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-          >
-            <Mail className="mx-auto h-10 w-10 text-[#232323]" />
-            <h2 className="mt-5 text-2xl font-semibold text-[#232323]">Email Us</h2>
-            <p className="mt-3 text-sm leading-6 text-gray-500">
-              Have questions or need assistance? Reach out via email anytime.
-            </p>
-            <p className="mt-3 text-sm font-medium text-[#717f64]">info@msu.institute</p>
-          </a>
-
-          <Link
-            href="/contact-us"
-            className="rounded-[28px] bg-white px-8 py-10 text-center shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
-          >
-            <MessageCircleMore className="mx-auto h-10 w-10 text-[#232323]" />
-            <h2 className="mt-5 text-2xl font-semibold text-[#232323]">
-              Contact Form
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-gray-500">
-              Need a more detailed response? Send your question through the contact
-              page.
-            </p>
-            <p className="mt-3 text-sm font-medium text-[#717f64]">Open Contact Page</p>
-          </Link>
         </div>
       </div>
       <style jsx global>{`
@@ -188,7 +158,7 @@ export default function FaqSection({ faqs }: FaqSectionProps) {
         }
 
         .faq-answer a {
-          color: inherit;
+          color: #2563eb;
           text-decoration: underline;
           text-underline-offset: 2px;
         }

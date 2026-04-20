@@ -1,11 +1,28 @@
 "use client";
 
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
 import Link from "@tiptap/extension-link";
 import Underline from "@tiptap/extension-underline";
 import StarterKit from "@tiptap/starter-kit";
+
+const StyledLink = Link.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      style: {
+        default: null,
+        parseHTML: (element) => element.getAttribute("style"),
+        renderHTML: (attributes) => {
+          const style = (attributes as { style?: string | null }).style;
+          if (!style) return {};
+          return { style };
+        },
+      },
+    };
+  },
+});
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import {
   Bold,
@@ -25,9 +42,27 @@ import {
 import { Button } from "@/components/ui/button";
 import Spinner from "@/components/ui/Spinner";
 
+type CourseListItem = {
+  courseId: number;
+  title: string;
+  imageUrl: string | null;
+  hasTemplate: boolean;
+  isActive: boolean;
+  updatedAt: string | null;
+};
+
+type CourseListResponse = {
+  courses: CourseListItem[];
+  variables: string[];
+  sampleData: Record<string, string>;
+  defaultTemplate: { subject: string; htmlBody: string };
+};
+
 type TemplateResponse = {
+  courseId: number;
   subject: string;
   htmlBody: string;
+  isActive: number;
   updatedAt: string | null;
   usingDefault: boolean;
   variables: string[];
@@ -85,18 +120,76 @@ function ToolbarButton({
   );
 }
 
+function statusMeta(item: CourseListItem) {
+  if (!item.hasTemplate) {
+    return {
+      dot: "bg-gray-400",
+      label: "Off",
+      labelClass: "text-gray-500",
+      title: "No template — will not send",
+    } as const;
+  }
+  if (!item.isActive) {
+    return {
+      dot: "bg-amber-500",
+      label: "Inactive",
+      labelClass: "text-amber-700",
+      title: "Template saved but inactive",
+    } as const;
+  }
+  return {
+    dot: "bg-emerald-500",
+    label: "Active",
+    labelClass: "text-emerald-700",
+    title: "Template active — emails will be sent",
+  } as const;
+}
+
+function CourseThumbnail({
+  imageUrl,
+  title,
+}: {
+  imageUrl: string | null;
+  title: string;
+}) {
+  const initial = (title.trim()[0] ?? "?").toUpperCase();
+  if (!imageUrl) {
+    return (
+      <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-md bg-[#eef1ea] text-sm font-semibold text-[#4f5a46]">
+        {initial}
+      </div>
+    );
+  }
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={imageUrl}
+      alt=""
+      className="h-12 w-12 flex-shrink-0 rounded-md border border-gray-200 object-cover"
+    />
+  );
+}
+
 export default function AdminCertificateEmailTemplate() {
   const { user } = useKindeBrowserClient();
+  const [courses, setCourses] = useState<CourseListItem[]>([]);
+  const [selectedCourseId, setSelectedCourseId] = useState<number | null>(null);
   const [subject, setSubject] = useState("");
   const [htmlBody, setHtmlBody] = useState("");
+  const [isActive, setIsActive] = useState(true);
   const [testEmail, setTestEmail] = useState("");
   const [variables, setVariables] = useState<string[]>([]);
   const [sampleData, setSampleData] = useState<Record<string, string>>({});
+  const [defaultTemplate, setDefaultTemplate] = useState<{
+    subject: string;
+    htmlBody: string;
+  } | null>(null);
   const [previewSubject, setPreviewSubject] = useState("");
   const [previewHtml, setPreviewHtml] = useState("");
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const [usingDefault, setUsingDefault] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [listLoading, setListLoading] = useState(true);
+  const [templateLoading, setTemplateLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [testSending, setTestSending] = useState(false);
@@ -111,7 +204,7 @@ export default function AdminCertificateEmailTemplate() {
         placeholder:
           "Write the certificate email body here. Use merge fields for names, dates, and links.",
       }),
-      Link.configure({
+      StyledLink.configure({
         openOnClick: false,
         autolink: true,
         protocols: ["http", "https", "mailto"],
@@ -149,8 +242,98 @@ export default function AdminCertificateEmailTemplate() {
   useEffect(() => {
     void (async () => {
       try {
-        setLoading(true);
-        const response = await fetch("/api/admin/email-templates/certificate");
+        setListLoading(true);
+        const response = await fetch(
+          "/api/admin/email-templates/certificate?list=1"
+        );
+        const data = (await response.json()) as
+          | CourseListResponse
+          | { error: string };
+
+        if (!response.ok || "error" in data) {
+          throw new Error(
+            "error" in data ? data.error : "Failed to load course list."
+          );
+        }
+
+        setCourses(data.courses);
+        setVariables(data.variables);
+        setSampleData(data.sampleData);
+        setDefaultTemplate(data.defaultTemplate);
+      } catch (error) {
+        console.error("Failed to load course list:", error);
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : "Failed to load course list."
+        );
+      } finally {
+        setListLoading(false);
+      }
+    })();
+  }, []);
+
+  const requestPreview = useCallback(
+    async (
+      nextSubject: string,
+      nextHtmlBody: string,
+      showSuccessMessage = false
+    ) => {
+      if (!nextSubject.trim() || !nextHtmlBody.trim()) {
+        setPreviewSubject(nextSubject);
+        setPreviewHtml("");
+        return;
+      }
+      try {
+        setPreviewLoading(true);
+        const response = await fetch(
+          "/api/admin/email-templates/certificate",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              action: "preview",
+              subject: nextSubject,
+              htmlBody: nextHtmlBody,
+            }),
+          }
+        );
+        const data = (await response.json()) as
+          | PreviewResponse
+          | { error: string };
+
+        if (!response.ok || "error" in data) {
+          throw new Error(
+            "error" in data ? data.error : "Failed to render preview."
+          );
+        }
+
+        setPreviewSubject(data.subject);
+        setPreviewHtml(data.html);
+        setSampleData(data.sampleData);
+        if (showSuccessMessage) {
+          setMessage("Preview updated.");
+        }
+      } catch (error) {
+        console.error("Failed to render certificate email preview:", error);
+        setMessage(
+          error instanceof Error ? error.message : "Failed to render preview."
+        );
+      } finally {
+        setPreviewLoading(false);
+      }
+    },
+    []
+  );
+
+  const loadCourseTemplate = useCallback(
+    async (courseId: number) => {
+      try {
+        setTemplateLoading(true);
+        setMessage("");
+        const response = await fetch(
+          `/api/admin/email-templates/certificate?courseId=${courseId}`
+        );
         const data = (await response.json()) as
           | TemplateResponse
           | { error: string };
@@ -159,91 +342,40 @@ export default function AdminCertificateEmailTemplate() {
           throw new Error(
             "error" in data
               ? data.error
-              : "Failed to load certificate email template."
+              : "Failed to load course email template."
           );
         }
 
         setSubject(data.subject);
         setHtmlBody(data.htmlBody);
-        setVariables(data.variables);
-        setSampleData(data.sampleData);
+        setIsActive(data.isActive === 1 || data.usingDefault);
         setUpdatedAt(data.updatedAt);
         setUsingDefault(data.usingDefault);
-        setPreviewLoading(true);
-        const previewResponse = await fetch("/api/admin/email-templates/certificate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            action: "preview",
-            subject: data.subject,
-            htmlBody: data.htmlBody,
-          }),
-        });
-        const previewData = (await previewResponse.json()) as
-          | PreviewResponse
-          | { error: string };
-
-        if (!previewResponse.ok || "error" in previewData) {
-          throw new Error(
-            "error" in previewData ? previewData.error : "Failed to render preview."
-          );
-        }
-
-        setPreviewSubject(previewData.subject);
-        setPreviewHtml(previewData.html);
+        setVariables(data.variables);
+        setSampleData(data.sampleData);
+        await requestPreview(data.subject, data.htmlBody, false);
       } catch (error) {
-        console.error("Failed to load certificate email template:", error);
+        console.error("Failed to load course email template:", error);
         setMessage(
           error instanceof Error
             ? error.message
-            : "Failed to load certificate email template."
+            : "Failed to load course email template."
         );
       } finally {
-        setPreviewLoading(false);
-        setLoading(false);
+        setTemplateLoading(false);
       }
-    })();
-  }, []);
+    },
+    [requestPreview]
+  );
 
-  async function requestPreview(
-    nextSubject = subject,
-    nextHtmlBody = htmlBody,
-    showSuccessMessage = true
-  ) {
-    try {
-      setPreviewLoading(true);
-      const response = await fetch("/api/admin/email-templates/certificate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "preview",
-          subject: nextSubject,
-          htmlBody: nextHtmlBody,
-        }),
-      });
-      const data = (await response.json()) as PreviewResponse | { error: string };
-
-      if (!response.ok || "error" in data) {
-        throw new Error("error" in data ? data.error : "Failed to render preview.");
-      }
-
-      setPreviewSubject(data.subject);
-      setPreviewHtml(data.html);
-      setSampleData(data.sampleData);
-      if (showSuccessMessage) {
-        setMessage("Preview updated.");
-      }
-    } catch (error) {
-      console.error("Failed to render certificate email preview:", error);
-      setMessage(
-        error instanceof Error ? error.message : "Failed to render preview."
-      );
-    } finally {
-      setPreviewLoading(false);
-    }
+  function handleSelectCourse(courseId: number) {
+    if (selectedCourseId === courseId) return;
+    setSelectedCourseId(courseId);
+    void loadCourseTemplate(courseId);
   }
 
   async function handleSave() {
+    if (!selectedCourseId) return;
     try {
       setSaving(true);
       setMessage("");
@@ -251,21 +383,43 @@ export default function AdminCertificateEmailTemplate() {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          courseId: selectedCourseId,
           subject,
           htmlBody,
+          isActive,
           updatedByEmail: user?.email ?? null,
         }),
       });
       const data = (await response.json()) as
-        | { updatedAt: string; subject: string; htmlBody: string }
+        | {
+            updatedAt: string;
+            subject: string;
+            htmlBody: string;
+            isActive: number;
+          }
         | { error: string };
 
       if (!response.ok || "error" in data) {
-        throw new Error("error" in data ? data.error : "Failed to save template.");
+        throw new Error(
+          "error" in data ? data.error : "Failed to save template."
+        );
       }
 
       setUpdatedAt(data.updatedAt);
       setUsingDefault(false);
+      setIsActive(data.isActive === 1);
+      setCourses((prev) =>
+        prev.map((course) =>
+          course.courseId === selectedCourseId
+            ? {
+                ...course,
+                hasTemplate: true,
+                isActive: data.isActive === 1,
+                updatedAt: data.updatedAt,
+              }
+            : course
+        )
+      );
       await requestPreview(subject, htmlBody, false);
       setMessage("Template saved.");
     } catch (error) {
@@ -336,258 +490,405 @@ export default function AdminCertificateEmailTemplate() {
     editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
   }
 
-  const sampleEntries = useMemo(() => Object.entries(sampleData), [sampleData]);
-
-  if (loading) {
-    return (
-      <div className="flex min-h-[240px] items-center justify-center">
-        <Spinner />
-      </div>
+  function loadDefaultIntoEditor() {
+    if (!defaultTemplate) return;
+    setSubject(defaultTemplate.subject);
+    setHtmlBody(defaultTemplate.htmlBody);
+    setMessage(
+      "Default template loaded into the editor. Save to apply it to this course."
+    );
+    void requestPreview(
+      defaultTemplate.subject,
+      defaultTemplate.htmlBody,
+      false
     );
   }
+
+  const sampleEntries = useMemo(() => Object.entries(sampleData), [sampleData]);
+  const selectedCourse = useMemo(
+    () => courses.find((course) => course.courseId === selectedCourseId) ?? null,
+    [courses, selectedCourseId]
+  );
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold">Certificate Email Template</h1>
         <p className="mt-1 text-sm text-gray-600">
-          Edit the email sent after certificate issue and admin reissue.
+          Emails are only sent for courses with a saved and active template.
+          Select a course to edit its certificate email.
         </p>
-        {usingDefault && (
-          <p className="mt-2 text-sm text-amber-700">
-            Default template is currently being used until you save changes.
-          </p>
-        )}
-        {updatedAt && (
-          <p className="mt-1 text-xs text-gray-500">
-            Last updated: {new Date(updatedAt).toLocaleString()}
-          </p>
-        )}
       </div>
 
-      <div className="rounded-lg border border-gray-200 bg-white p-4">
-        <label className="mb-2 block text-sm font-medium text-gray-700">
-          Email subject
-        </label>
-        <input
-          type="text"
-          value={subject}
-          onChange={(event) => setSubject(event.target.value)}
-          placeholder="Your certificate is ready for {{courseTitle}}"
-          className="w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#717f64]"
-        />
-      </div>
-
-      <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
-        <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
-          <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
-            <div className="mb-3 flex flex-wrap items-center gap-2">
-              <ToolbarButton
-                icon={<Type className="h-4 w-4" />}
-                label="Paragraph"
-                onClick={() => editor?.chain().focus().setParagraph().run()}
-                isActive={editor?.isActive("paragraph")}
-                disabled={!editor}
-              />
-              <ToolbarButton
-                icon={<Heading1 className="h-4 w-4" />}
-                label="Heading 1"
-                onClick={() => editor?.chain().focus().toggleHeading({ level: 1 }).run()}
-                isActive={editor?.isActive("heading", { level: 1 })}
-                disabled={!editor}
-              />
-              <ToolbarButton
-                icon={<Heading2 className="h-4 w-4" />}
-                label="Heading 2"
-                onClick={() => editor?.chain().focus().toggleHeading({ level: 2 }).run()}
-                isActive={editor?.isActive("heading", { level: 2 })}
-                disabled={!editor}
-              />
-              <div className="mx-1 h-7 w-px bg-gray-300" />
-              <ToolbarButton
-                icon={<Bold className="h-4 w-4" />}
-                label="Bold"
-                onClick={() => editor?.chain().focus().toggleBold().run()}
-                isActive={editor?.isActive("bold")}
-                disabled={!editor}
-              />
-              <ToolbarButton
-                icon={<Italic className="h-4 w-4" />}
-                label="Italic"
-                onClick={() => editor?.chain().focus().toggleItalic().run()}
-                isActive={editor?.isActive("italic")}
-                disabled={!editor}
-              />
-              <ToolbarButton
-                icon={<UnderlineIcon className="h-4 w-4" />}
-                label="Underline"
-                onClick={() => editor?.chain().focus().toggleUnderline().run()}
-                isActive={editor?.isActive("underline")}
-                disabled={!editor}
-              />
-              <ToolbarButton
-                icon={<Link2 className="h-4 w-4" />}
-                label="Link"
-                onClick={setLink}
-                isActive={editor?.isActive("link")}
-                disabled={!editor}
-              />
-              <div className="mx-1 h-7 w-px bg-gray-300" />
-              <ToolbarButton
-                icon={<List className="h-4 w-4" />}
-                label="Bullet list"
-                onClick={() => editor?.chain().focus().toggleBulletList().run()}
-                isActive={editor?.isActive("bulletList")}
-                disabled={!editor}
-              />
-              <ToolbarButton
-                icon={<ListOrdered className="h-4 w-4" />}
-                label="Numbered list"
-                onClick={() => editor?.chain().focus().toggleOrderedList().run()}
-                isActive={editor?.isActive("orderedList")}
-                disabled={!editor}
-              />
-              <ToolbarButton
-                icon={<Quote className="h-4 w-4" />}
-                label="Quote"
-                onClick={() => editor?.chain().focus().toggleBlockquote().run()}
-                isActive={editor?.isActive("blockquote")}
-                disabled={!editor}
-              />
-              <div className="mx-1 h-7 w-px bg-gray-300" />
-              <ToolbarButton
-                icon={<Undo2 className="h-4 w-4" />}
-                label="Undo"
-                onClick={() => editor?.chain().focus().undo().run()}
-                disabled={!editor?.can().chain().focus().undo().run()}
-              />
-              <ToolbarButton
-                icon={<Redo2 className="h-4 w-4" />}
-                label="Redo"
-                onClick={() => editor?.chain().focus().redo().run()}
-                disabled={!editor?.can().chain().focus().redo().run()}
-              />
-            </div>
-
-            <div className="mb-3 rounded-md border border-dashed border-gray-300 bg-white p-3">
-              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">
-                Merge fields
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {variables.map((variable) => (
-                  <button
-                    key={variable}
-                    type="button"
-                    onClick={() => insertIntoEditor(variable)}
-                    className="rounded-full border border-[#cfd6c8] bg-[#f5f7f2] px-3 py-1 text-xs font-medium text-[#4f5a46] transition hover:bg-[#e9efe2]"
-                  >
-                    {variable}
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-xs text-gray-500">
-                Merge fields stay visible in the editor and are replaced with real values when the email is sent.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {BUTTON_SNIPPETS.map((snippet) => (
-                <button
-                  key={snippet.label}
-                  type="button"
-                  onClick={() => insertIntoEditor(snippet.value)}
-                  className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50"
-                >
-                  Insert {snippet.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-2 block text-sm font-medium text-gray-700">
-              Email body
-            </label>
-            <div className="certificate-email-editor rounded-xl border border-gray-200 bg-white shadow-sm transition focus-within:border-[#717f64] focus-within:ring-4 focus-within:ring-[#717f64]/10">
-              <EditorContent editor={editor} />
-            </div>
-            <p className="mt-2 text-xs text-gray-500">
-              This editor saves formatted HTML to the template table. Final email styling is shown in the preview on the right.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              type="button"
-              onClick={() => requestPreview()}
-              disabled={previewLoading}
-            >
-              {previewLoading ? "Updating Preview..." : "Refresh Preview"}
-            </Button>
-            <Button type="button" variant="outline" onClick={handleSave} disabled={saving}>
-              {saving ? "Saving..." : "Save Template"}
-            </Button>
-          </div>
-
-          {message && <p className="text-sm text-gray-600">{message}</p>}
-        </div>
-
-        <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
-          <div>
-            <h2 className="text-lg font-semibold">Preview</h2>
+      <div className="grid gap-6 xl:grid-cols-[320px_1fr]">
+        <aside className="rounded-lg border border-gray-200 bg-white">
+          <div className="border-b px-4 py-3">
+            <h2 className="text-sm font-semibold text-gray-700">
+              Certificate-enabled courses
+            </h2>
             <p className="mt-1 text-xs text-gray-500">
-              Preview uses sample certificate data.
+              {listLoading
+                ? "Loading courses..."
+                : `${courses.length} course${courses.length === 1 ? "" : "s"}`}
             </p>
           </div>
+          <ul className="max-h-[520px] overflow-y-auto divide-y">
+            {listLoading && (
+              <li className="flex items-center justify-center py-8">
+                <Spinner />
+              </li>
+            )}
+            {!listLoading && courses.length === 0 && (
+              <li className="px-4 py-6 text-sm text-gray-500">
+                No certificate-enabled courses found.
+              </li>
+            )}
+            {!listLoading &&
+              courses.map((course) => {
+                const isSelected = course.courseId === selectedCourseId;
+                const status = statusMeta(course);
+                return (
+                  <li key={course.courseId}>
+                    <button
+                      type="button"
+                      onClick={() => handleSelectCourse(course.courseId)}
+                      title={status.title}
+                      className={`flex h-20 w-full items-center gap-3 px-3 text-left text-sm transition ${
+                        isSelected
+                          ? "bg-[#f0f3ec] border-l-4 border-[#717f64]"
+                          : "hover:bg-gray-50 border-l-4 border-transparent"
+                      }`}
+                    >
+                      <CourseThumbnail
+                        imageUrl={course.imageUrl}
+                        title={course.title}
+                      />
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <span className="line-clamp-2 font-medium text-gray-900">
+                          {course.title}
+                        </span>
+                        <span className="mt-0.5 flex items-center gap-1.5 text-[11px]">
+                          <span
+                            className={`inline-block h-2 w-2 rounded-full ${status.dot}`}
+                          />
+                          <span className={`font-medium ${status.labelClass}`}>
+                            {status.label}
+                          </span>
+                        </span>
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
+          </ul>
+        </aside>
 
-          <div className="rounded border border-gray-200 bg-gray-50 p-3">
-            <div className="text-xs font-medium uppercase tracking-wide text-gray-500">
-              Subject
+        <section className="min-w-0">
+          {!selectedCourseId ? (
+            <div className="flex min-h-[360px] items-center justify-center rounded-lg border border-dashed border-gray-300 bg-white p-8 text-sm text-gray-500">
+              Select a course on the left to edit its certificate email template.
             </div>
-            <div className="mt-1 text-sm font-medium text-gray-900">
-              {previewSubject || "(No subject)"}
+          ) : templateLoading ? (
+            <div className="flex min-h-[360px] items-center justify-center rounded-lg border border-gray-200 bg-white">
+              <Spinner />
             </div>
-          </div>
-
-          <iframe
-            title="Certificate email preview"
-            sandbox=""
-            srcDoc={previewHtml}
-            className="h-[320px] w-full rounded border border-gray-200 bg-white"
-          />
-
-          <div className="space-y-2 rounded border border-gray-200 bg-gray-50 p-3">
-            <label className="block text-sm font-medium text-gray-700">
-              Send test email
-            </label>
-            <input
-              type="email"
-              value={testEmail}
-              onChange={(event) => setTestEmail(event.target.value)}
-              placeholder="admin@example.com"
-              className="w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#717f64]"
-            />
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleSendTest}
-              disabled={testSending}
-            >
-              {testSending ? "Sending..." : "Send Test Email"}
-            </Button>
-          </div>
-
-          <div className="rounded border border-dashed border-gray-300 p-3">
-            <div className="text-sm font-medium text-gray-700">Sample variables</div>
-            <div className="mt-2 space-y-2 text-xs text-gray-600">
-              {sampleEntries.map(([key, value]) => (
-                <div key={key}>
-                  <span className="font-mono">{`{{${key}}}`}</span>: {value}
+          ) : (
+            <div className="space-y-6">
+              <div className="rounded-lg border border-gray-200 bg-white p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                      Editing course
+                    </div>
+                    <h2 className="mt-1 text-lg font-semibold text-gray-900">
+                      {selectedCourse?.title}
+                    </h2>
+                    {usingDefault ? (
+                      <p className="mt-2 text-xs text-amber-700">
+                        No template saved yet. Emails will not be sent until you
+                        save an active template for this course.
+                      </p>
+                    ) : updatedAt ? (
+                      <p className="mt-2 text-xs text-gray-500">
+                        Last updated: {new Date(updatedAt).toLocaleString()}
+                      </p>
+                    ) : null}
+                  </div>
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={isActive}
+                      onChange={(event) => setIsActive(event.target.checked)}
+                      className="h-4 w-4 accent-[#717f64]"
+                    />
+                    <span className="font-medium text-gray-700">
+                      Active (send on issue)
+                    </span>
+                  </label>
                 </div>
-              ))}
+                {usingDefault && defaultTemplate && (
+                  <div className="mt-3">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={loadDefaultIntoEditor}
+                    >
+                      Load default template
+                    </Button>
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-gray-200 bg-white p-4">
+                <label className="mb-2 block text-sm font-medium text-gray-700">
+                  Email subject
+                </label>
+                <input
+                  type="text"
+                  value={subject}
+                  onChange={(event) => setSubject(event.target.value)}
+                  placeholder="Your certificate is ready for {{courseTitle}}"
+                  className="w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#717f64]"
+                />
+              </div>
+
+              <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+                <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
+                  <div className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                      <ToolbarButton
+                        icon={<Type className="h-4 w-4" />}
+                        label="Paragraph"
+                        onClick={() => editor?.chain().focus().setParagraph().run()}
+                        isActive={editor?.isActive("paragraph")}
+                        disabled={!editor}
+                      />
+                      <ToolbarButton
+                        icon={<Heading1 className="h-4 w-4" />}
+                        label="Heading 1"
+                        onClick={() =>
+                          editor?.chain().focus().toggleHeading({ level: 1 }).run()
+                        }
+                        isActive={editor?.isActive("heading", { level: 1 })}
+                        disabled={!editor}
+                      />
+                      <ToolbarButton
+                        icon={<Heading2 className="h-4 w-4" />}
+                        label="Heading 2"
+                        onClick={() =>
+                          editor?.chain().focus().toggleHeading({ level: 2 }).run()
+                        }
+                        isActive={editor?.isActive("heading", { level: 2 })}
+                        disabled={!editor}
+                      />
+                      <div className="mx-1 h-7 w-px bg-gray-300" />
+                      <ToolbarButton
+                        icon={<Bold className="h-4 w-4" />}
+                        label="Bold"
+                        onClick={() => editor?.chain().focus().toggleBold().run()}
+                        isActive={editor?.isActive("bold")}
+                        disabled={!editor}
+                      />
+                      <ToolbarButton
+                        icon={<Italic className="h-4 w-4" />}
+                        label="Italic"
+                        onClick={() => editor?.chain().focus().toggleItalic().run()}
+                        isActive={editor?.isActive("italic")}
+                        disabled={!editor}
+                      />
+                      <ToolbarButton
+                        icon={<UnderlineIcon className="h-4 w-4" />}
+                        label="Underline"
+                        onClick={() =>
+                          editor?.chain().focus().toggleUnderline().run()
+                        }
+                        isActive={editor?.isActive("underline")}
+                        disabled={!editor}
+                      />
+                      <ToolbarButton
+                        icon={<Link2 className="h-4 w-4" />}
+                        label="Link"
+                        onClick={setLink}
+                        isActive={editor?.isActive("link")}
+                        disabled={!editor}
+                      />
+                      <div className="mx-1 h-7 w-px bg-gray-300" />
+                      <ToolbarButton
+                        icon={<List className="h-4 w-4" />}
+                        label="Bullet list"
+                        onClick={() =>
+                          editor?.chain().focus().toggleBulletList().run()
+                        }
+                        isActive={editor?.isActive("bulletList")}
+                        disabled={!editor}
+                      />
+                      <ToolbarButton
+                        icon={<ListOrdered className="h-4 w-4" />}
+                        label="Numbered list"
+                        onClick={() =>
+                          editor?.chain().focus().toggleOrderedList().run()
+                        }
+                        isActive={editor?.isActive("orderedList")}
+                        disabled={!editor}
+                      />
+                      <ToolbarButton
+                        icon={<Quote className="h-4 w-4" />}
+                        label="Quote"
+                        onClick={() =>
+                          editor?.chain().focus().toggleBlockquote().run()
+                        }
+                        isActive={editor?.isActive("blockquote")}
+                        disabled={!editor}
+                      />
+                      <div className="mx-1 h-7 w-px bg-gray-300" />
+                      <ToolbarButton
+                        icon={<Undo2 className="h-4 w-4" />}
+                        label="Undo"
+                        onClick={() => editor?.chain().focus().undo().run()}
+                        disabled={!editor?.can().chain().focus().undo().run()}
+                      />
+                      <ToolbarButton
+                        icon={<Redo2 className="h-4 w-4" />}
+                        label="Redo"
+                        onClick={() => editor?.chain().focus().redo().run()}
+                        disabled={!editor?.can().chain().focus().redo().run()}
+                      />
+                    </div>
+
+                    <div className="mb-3 rounded-md border border-dashed border-gray-300 bg-white p-3">
+                      <div className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-500">
+                        Merge fields
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        {variables.map((variable) => (
+                          <button
+                            key={variable}
+                            type="button"
+                            onClick={() => insertIntoEditor(variable)}
+                            className="rounded-full border border-[#cfd6c8] bg-[#f5f7f2] px-3 py-1 text-xs font-medium text-[#4f5a46] transition hover:bg-[#e9efe2]"
+                          >
+                            {variable}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-xs text-gray-500">
+                        Merge fields stay visible in the editor and are replaced
+                        with real values when the email is sent.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      {BUTTON_SNIPPETS.map((snippet) => (
+                        <button
+                          key={snippet.label}
+                          type="button"
+                          onClick={() => insertIntoEditor(snippet.value)}
+                          className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-xs text-gray-700 hover:bg-gray-50"
+                        >
+                          Insert {snippet.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="mb-2 block text-sm font-medium text-gray-700">
+                      Email body
+                    </label>
+                    <div className="certificate-email-editor rounded-xl border border-gray-200 bg-white shadow-sm transition focus-within:border-[#717f64] focus-within:ring-4 focus-within:ring-[#717f64]/10">
+                      <EditorContent editor={editor} />
+                    </div>
+                    <p className="mt-2 text-xs text-gray-500">
+                      This editor saves formatted HTML per course. Final email
+                      styling is shown in the preview on the right.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Button
+                      type="button"
+                      onClick={() => requestPreview(subject, htmlBody, true)}
+                      disabled={previewLoading}
+                    >
+                      {previewLoading ? "Updating Preview..." : "Refresh Preview"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleSave}
+                      disabled={saving}
+                    >
+                      {saving ? "Saving..." : "Save Template"}
+                    </Button>
+                  </div>
+
+                  {message && (
+                    <p className="text-sm text-gray-600">{message}</p>
+                  )}
+                </div>
+
+                <div className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
+                  <div>
+                    <h2 className="text-lg font-semibold">Preview</h2>
+                    <p className="mt-1 text-xs text-gray-500">
+                      Preview uses sample certificate data.
+                    </p>
+                  </div>
+
+                  <div className="rounded border border-gray-200 bg-gray-50 p-3">
+                    <div className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                      Subject
+                    </div>
+                    <div className="mt-1 text-sm font-medium text-gray-900">
+                      {previewSubject || "(No subject)"}
+                    </div>
+                  </div>
+
+                  <iframe
+                    title="Certificate email preview"
+                    sandbox=""
+                    srcDoc={previewHtml}
+                    className="h-[320px] w-full rounded border border-gray-200 bg-white"
+                  />
+
+                  <div className="space-y-2 rounded border border-gray-200 bg-gray-50 p-3">
+                    <label className="block text-sm font-medium text-gray-700">
+                      Send test email
+                    </label>
+                    <input
+                      type="email"
+                      value={testEmail}
+                      onChange={(event) => setTestEmail(event.target.value)}
+                      placeholder="admin@example.com"
+                      className="w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-[#717f64]"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handleSendTest}
+                      disabled={testSending}
+                    >
+                      {testSending ? "Sending..." : "Send Test Email"}
+                    </Button>
+                  </div>
+
+                  <div className="rounded border border-dashed border-gray-300 p-3">
+                    <div className="text-sm font-medium text-gray-700">
+                      Sample variables
+                    </div>
+                    <div className="mt-2 space-y-2 text-xs text-gray-600">
+                      {sampleEntries.map(([key, value]) => (
+                        <div key={key}>
+                          <span className="font-mono">{`{{${key}}}`}</span>: {value}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
+          )}
+        </section>
       </div>
       <style jsx global>{`
         .certificate-email-editor .tiptap:focus {

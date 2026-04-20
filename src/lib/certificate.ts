@@ -324,6 +324,7 @@ export async function issueCertificate(
       .returning();
 
     await sendCertificateIssuedEmail({
+      courseId,
       to: user[0].email,
       variables: {
         userName: displayName,
@@ -362,6 +363,7 @@ export async function reissueCertificateByAdmin(
         userEmail: usersTable.email,
         firstname: usersTable.firstname,
         lastname: usersTable.lastname,
+        courseId: coursesTable.id,
         courseName: coursesTable.title,
       })
       .from(userCertificatesTable)
@@ -411,6 +413,7 @@ export async function reissueCertificateByAdmin(
       .where(eq(userCertificatesTable.id, cert.id));
 
     await sendCertificateIssuedEmail({
+      courseId: cert.courseId,
       to: cert.userEmail,
       variables: {
         userName: displayName,

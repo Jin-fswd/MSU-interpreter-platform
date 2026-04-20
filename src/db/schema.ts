@@ -311,6 +311,32 @@ export const emailTemplatesTable = pgTable(
   })
 );
 
+export const courseEmailTemplatesTable = pgTable(
+  "course_email_templates",
+  {
+    id: serial("id").primaryKey().notNull(),
+    course_id: integer("course_id")
+      .references(() => coursesTable.id)
+      .notNull(),
+    template_key: text("template_key").notNull().default("certificate_issued"),
+    subject: text("subject").notNull(),
+    html_body: text("html_body").notNull(),
+    is_active: integer("is_active").notNull().default(1),
+    updated_by: integer("updated_by").references(() => usersTable.id),
+    created_at: text("created_at")
+      .notNull()
+      .default(sql`current_timestamp`),
+    updated_at: text("updated_at")
+      .notNull()
+      .default(sql`current_timestamp`),
+  },
+  (table) => ({
+    courseTemplateUnique: uniqueIndex(
+      "course_email_templates_course_key_idx"
+    ).on(table.course_id, table.template_key),
+  })
+);
+
 export const faqsTable = pgTable("faqs", {
   id: serial("id").primaryKey().notNull(),
   question: text("question").notNull(),
@@ -334,5 +360,6 @@ export type QuizQuestions = typeof quizQuestionsTable.$inferSelect;
 export type LinkedinRecommendation =
   typeof linkedinRecommendationsTable.$inferSelect;
 export type EmailTemplate = typeof emailTemplatesTable.$inferSelect;
+export type CourseEmailTemplate = typeof courseEmailTemplatesTable.$inferSelect;
 export type DiscountCode = typeof discountCodesTable.$inferSelect;
 export type FAQ = typeof faqsTable.$inferSelect;

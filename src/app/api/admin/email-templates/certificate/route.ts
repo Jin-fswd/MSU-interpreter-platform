@@ -5,11 +5,13 @@ import { usersTable } from "@/db/schema";
 import { db } from "@/lib/db";
 import {
   CERTIFICATE_EMAIL_VARIABLE_LABELS,
+  DEFAULT_CERTIFICATE_EMAIL_TEMPLATE,
   SAMPLE_CERTIFICATE_EMAIL_VARIABLES,
-  getCertificateEmailTemplate,
+  getCourseCertificateEmailTemplate,
+  listCourseEmailTemplates,
   previewCertificateEmailTemplate,
   sendTestCertificateEmail,
-  upsertCertificateEmailTemplate,
+  upsertCourseCertificateEmailTemplate,
 } from "@/lib/email/certificate-email";
 
 async function findUpdatedByUserId(email?: string) {
@@ -26,9 +28,40 @@ async function findUpdatedByUserId(email?: string) {
   return users[0]?.id ?? null;
 }
 
-export async function GET() {
+function parseCourseId(raw: string | null) {
+  if (!raw) return null;
+  const parsed = Number(raw);
+  if (!Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed <= 0) {
+    return null;
+  }
+  return parsed;
+}
+
+export async function GET(request: NextRequest) {
   try {
-    const template = await getCertificateEmailTemplate();
+    const url = new URL(request.url);
+    const listParam = url.searchParams.get("list");
+    const courseIdParam = url.searchParams.get("courseId");
+
+    if (listParam === "1") {
+      const courses = await listCourseEmailTemplates();
+      return NextResponse.json({
+        courses,
+        variables: [...CERTIFICATE_EMAIL_VARIABLE_LABELS],
+        sampleData: SAMPLE_CERTIFICATE_EMAIL_VARIABLES,
+        defaultTemplate: DEFAULT_CERTIFICATE_EMAIL_TEMPLATE,
+      });
+    }
+
+    const courseId = parseCourseId(courseIdParam);
+    if (!courseId) {
+      return NextResponse.json(
+        { error: "A valid courseId query parameter is required." },
+        { status: 400 }
+      );
+    }
+
+    const template = await getCourseCertificateEmailTemplate(courseId);
 
     return NextResponse.json({
       ...template,
@@ -47,10 +80,26 @@ export async function GET() {
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
+    const courseId = parseCourseId(
+      typeof body?.courseId === "number"
+        ? String(body.courseId)
+        : typeof body?.courseId === "string"
+          ? body.courseId
+          : null
+    );
     const subject = String(body?.subject ?? "");
     const htmlBody = String(body?.htmlBody ?? "");
+    const isActive =
+      typeof body?.isActive === "boolean" ? body.isActive : true;
     const updatedByEmail =
       typeof body?.updatedByEmail === "string" ? body.updatedByEmail : undefined;
+
+    if (!courseId) {
+      return NextResponse.json(
+        { error: "A valid courseId is required." },
+        { status: 400 }
+      );
+    }
 
     if (!subject.trim() || !htmlBody.trim()) {
       return NextResponse.json(
@@ -60,14 +109,17 @@ export async function PUT(request: NextRequest) {
     }
 
     const updatedByUserId = await findUpdatedByUserId(updatedByEmail);
-    const saved = await upsertCertificateEmailTemplate({
+    const saved = await upsertCourseCertificateEmailTemplate({
+      courseId,
       subject,
       htmlBody,
+      isActive,
       updatedByUserId,
     });
 
     return NextResponse.json({
       id: saved.id,
+      courseId: saved.course_id,
       subject: saved.subject,
       htmlBody: saved.html_body,
       updatedAt: saved.updated_at,

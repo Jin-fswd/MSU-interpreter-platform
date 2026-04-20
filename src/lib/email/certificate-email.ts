@@ -1,7 +1,7 @@
-import { eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { Resend } from "resend";
 
-import { emailTemplatesTable } from "@/db/schema";
+import { courseEmailTemplatesTable, coursesTable } from "@/db/schema";
 import { db } from "@/lib/db";
 
 export const CERTIFICATE_EMAIL_TEMPLATE_KEY = "certificate_issued";
@@ -29,12 +29,7 @@ export type CertificateEmailTemplateValues = {
   htmlBody: string;
 };
 
-type StoredTemplate = {
-  subject: string;
-  html_body: string;
-};
-
-const DEFAULT_CERTIFICATE_EMAIL_TEMPLATE: CertificateEmailTemplateValues = {
+export const DEFAULT_CERTIFICATE_EMAIL_TEMPLATE: CertificateEmailTemplateValues = {
   subject: "Your certificate is ready for {{courseTitle}}",
   htmlBody:
     '<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #111827;"><p>Hello {{userName}},</p><p>Your certificate for <strong>{{courseTitle}}</strong> has been issued.</p><p>Certificate name: <strong>{{certificateName}}</strong><br />Issue date: <strong>{{issuedDate}}</strong><br />Certificate ID: <strong>{{cin}}</strong></p><p><a href="{{certificateUrl}}" style="display: inline-block; padding: 10px 16px; background-color: #717f64; color: #ffffff; text-decoration: none; border-radius: 6px;">View certificate</a></p><p>Thank you.</p></div>',
@@ -102,39 +97,118 @@ function applyTemplateVariables(
   };
 }
 
-function normalizeTemplateValues(template?: Partial<StoredTemplate> | null) {
-  return {
-    subject: template?.subject?.trim() || DEFAULT_CERTIFICATE_EMAIL_TEMPLATE.subject,
-    htmlBody:
-      template?.html_body?.trim() || DEFAULT_CERTIFICATE_EMAIL_TEMPLATE.htmlBody,
-  };
-}
+type CourseTemplateRow = {
+  id: number;
+  subject: string;
+  html_body: string;
+  is_active: number;
+  updated_at: string;
+};
 
-export async function getCertificateEmailTemplate() {
-  const rows = await db
-    .select({
-      subject: emailTemplatesTable.subject,
-      html_body: emailTemplatesTable.html_body,
-      is_active: emailTemplatesTable.is_active,
-      updated_at: emailTemplatesTable.updated_at,
-    })
-    .from(emailTemplatesTable)
-    .where(eq(emailTemplatesTable.template_key, CERTIFICATE_EMAIL_TEMPLATE_KEY))
-    .limit(1);
-
-  const current = rows[0];
-
-  return {
-    ...normalizeTemplateValues(current),
-    isActive: current?.is_active ?? 1,
-    updatedAt: current?.updated_at ?? null,
-    usingDefault: !current,
-  };
-}
-
-export async function upsertCertificateEmailTemplate(input: {
+export type CourseCertificateEmailTemplate = {
+  courseId: number;
   subject: string;
   htmlBody: string;
+  isActive: number;
+  updatedAt: string | null;
+  usingDefault: boolean;
+};
+
+async function fetchCourseTemplateRow(courseId: number) {
+  const rows = await db
+    .select({
+      id: courseEmailTemplatesTable.id,
+      subject: courseEmailTemplatesTable.subject,
+      html_body: courseEmailTemplatesTable.html_body,
+      is_active: courseEmailTemplatesTable.is_active,
+      updated_at: courseEmailTemplatesTable.updated_at,
+    })
+    .from(courseEmailTemplatesTable)
+    .where(
+      and(
+        eq(courseEmailTemplatesTable.course_id, courseId),
+        eq(courseEmailTemplatesTable.template_key, CERTIFICATE_EMAIL_TEMPLATE_KEY)
+      )
+    )
+    .limit(1);
+
+  return (rows[0] ?? null) as CourseTemplateRow | null;
+}
+
+export async function getCourseCertificateEmailTemplate(
+  courseId: number
+): Promise<CourseCertificateEmailTemplate> {
+  const row = await fetchCourseTemplateRow(courseId);
+
+  if (!row) {
+    return {
+      courseId,
+      subject: DEFAULT_CERTIFICATE_EMAIL_TEMPLATE.subject,
+      htmlBody: DEFAULT_CERTIFICATE_EMAIL_TEMPLATE.htmlBody,
+      isActive: 0,
+      updatedAt: null,
+      usingDefault: true,
+    };
+  }
+
+  return {
+    courseId,
+    subject: row.subject,
+    htmlBody: row.html_body,
+    isActive: row.is_active,
+    updatedAt: row.updated_at,
+    usingDefault: false,
+  };
+}
+
+export type CourseEmailTemplateListItem = {
+  courseId: number;
+  title: string;
+  imageUrl: string | null;
+  hasTemplate: boolean;
+  isActive: boolean;
+  updatedAt: string | null;
+};
+
+export async function listCourseEmailTemplates(): Promise<
+  CourseEmailTemplateListItem[]
+> {
+  const rows = await db
+    .select({
+      id: coursesTable.id,
+      title: coursesTable.title,
+      imageUrl: coursesTable.imageUrl,
+      is_active: coursesTable.is_active,
+      certificate_enabled: coursesTable.certificate_enabled,
+      templateIsActive: courseEmailTemplatesTable.is_active,
+      templateUpdatedAt: courseEmailTemplatesTable.updated_at,
+    })
+    .from(coursesTable)
+    .leftJoin(
+      courseEmailTemplatesTable,
+      and(
+        eq(courseEmailTemplatesTable.course_id, coursesTable.id),
+        eq(courseEmailTemplatesTable.template_key, CERTIFICATE_EMAIL_TEMPLATE_KEY)
+      )
+    )
+    .where(eq(coursesTable.certificate_enabled, 1))
+    .orderBy(asc(coursesTable.title));
+
+  return rows.map((row) => ({
+    courseId: row.id,
+    title: row.title,
+    imageUrl: row.imageUrl ?? null,
+    hasTemplate: row.templateIsActive !== null,
+    isActive: row.templateIsActive === 1,
+    updatedAt: row.templateUpdatedAt ?? null,
+  }));
+}
+
+export async function upsertCourseCertificateEmailTemplate(input: {
+  courseId: number;
+  subject: string;
+  htmlBody: string;
+  isActive?: boolean;
   updatedByUserId?: number | null;
 }) {
   const normalizedSubject = input.subject.trim();
@@ -145,33 +219,39 @@ export async function upsertCertificateEmailTemplate(input: {
   }
 
   const updatedAt = new Date().toISOString();
+  const isActive = input.isActive === false ? 0 : 1;
 
   const result = await db
-    .insert(emailTemplatesTable)
+    .insert(courseEmailTemplatesTable)
     .values({
+      course_id: input.courseId,
       template_key: CERTIFICATE_EMAIL_TEMPLATE_KEY,
       subject: normalizedSubject,
       html_body: normalizedHtmlBody,
+      is_active: isActive,
       updated_by: input.updatedByUserId ?? null,
       updated_at: updatedAt,
-      is_active: 1,
     })
     .onConflictDoUpdate({
-      target: emailTemplatesTable.template_key,
+      target: [
+        courseEmailTemplatesTable.course_id,
+        courseEmailTemplatesTable.template_key,
+      ],
       set: {
         subject: normalizedSubject,
         html_body: normalizedHtmlBody,
+        is_active: isActive,
         updated_by: input.updatedByUserId ?? null,
         updated_at: updatedAt,
-        is_active: 1,
       },
     })
     .returning({
-      id: emailTemplatesTable.id,
-      subject: emailTemplatesTable.subject,
-      html_body: emailTemplatesTable.html_body,
-      updated_at: emailTemplatesTable.updated_at,
-      is_active: emailTemplatesTable.is_active,
+      id: courseEmailTemplatesTable.id,
+      course_id: courseEmailTemplatesTable.course_id,
+      subject: courseEmailTemplatesTable.subject,
+      html_body: courseEmailTemplatesTable.html_body,
+      is_active: courseEmailTemplatesTable.is_active,
+      updated_at: courseEmailTemplatesTable.updated_at,
     });
 
   return result[0];
@@ -214,25 +294,50 @@ async function sendRenderedCertificateEmail(input: {
   return { sent: true as const };
 }
 
+export type CertificateEmailSendResult =
+  | { sent: true }
+  | {
+      sent: false;
+      reason:
+        | "missing_api_key"
+        | "no_course_template"
+        | "template_inactive"
+        | "send_failed";
+    };
+
 export async function sendCertificateIssuedEmail(input: {
+  courseId: number;
   to: string;
   variables: CertificateEmailVariables;
-}) {
+}): Promise<CertificateEmailSendResult> {
   try {
-    const template = await getCertificateEmailTemplate();
+    const template = await fetchCourseTemplateRow(input.courseId);
 
-    if (template.isActive !== 1) {
-      return { sent: false, reason: "template_inactive" as const };
+    if (!template) {
+      console.info(
+        `Certificate email skipped for course ${input.courseId}: no per-course template configured.`
+      );
+      return { sent: false, reason: "no_course_template" };
+    }
+
+    if (template.is_active !== 1) {
+      console.info(
+        `Certificate email skipped for course ${input.courseId}: template is inactive.`
+      );
+      return { sent: false, reason: "template_inactive" };
     }
 
     return await sendRenderedCertificateEmail({
       to: input.to,
-      template,
+      template: {
+        subject: template.subject,
+        htmlBody: template.html_body,
+      },
       variables: input.variables,
     });
   } catch (error) {
     console.error("Failed to send certificate notification email:", error);
-    return { sent: false, reason: "send_failed" as const };
+    return { sent: false, reason: "send_failed" };
   }
 }
 

@@ -1,11 +1,24 @@
 "use client";
 
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Placeholder from "@tiptap/extension-placeholder";
 import { EditorContent, useEditor } from "@tiptap/react";
 import Link from "@tiptap/extension-link";
 import Underline from "@tiptap/extension-underline";
 import StarterKit from "@tiptap/starter-kit";
+import {
+  Color,
+  FontFamily,
+  FontSize,
+  TextStyle,
+} from "@tiptap/extension-text-style";
 
 const StyledLink = Link.extend({
   addAttributes() {
@@ -28,16 +41,37 @@ import {
   Bold,
   Heading1,
   Heading2,
+  Heading3,
   Italic,
   Link2,
   List,
   ListOrdered,
+  Palette,
   Quote,
   Redo2,
   Type,
   Undo2,
   Underline as UnderlineIcon,
 } from "lucide-react";
+
+const FONT_SIZE_OPTIONS = [
+  { label: "12", value: "12px" },
+  { label: "14", value: "14px" },
+  { label: "16", value: "16px" },
+  { label: "18", value: "18px" },
+  { label: "20", value: "20px" },
+  { label: "24", value: "24px" },
+  { label: "28", value: "28px" },
+  { label: "32", value: "32px" },
+] as const;
+
+const FONT_FAMILY_OPTIONS = [
+  { label: "Default", value: "" },
+  { label: "Sans Serif", value: "Inter, Arial, sans-serif" },
+  { label: "Serif", value: "Georgia, 'Times New Roman', serif" },
+  { label: "Monospace", value: "'Courier New', monospace" },
+  { label: "Noto Sans KR", value: "'Noto Sans KR', sans-serif" },
+] as const;
 
 import { Button } from "@/components/ui/button";
 import Spinner from "@/components/ui/Spinner";
@@ -195,11 +229,19 @@ export default function AdminCertificateEmailTemplate() {
   const [testSending, setTestSending] = useState(false);
   const [message, setMessage] = useState("");
 
+  const colorInputRef = useRef<HTMLInputElement | null>(null);
+
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
-      StarterKit,
+      StarterKit.configure({
+        heading: { levels: [1, 2, 3] },
+      }),
       Underline,
+      TextStyle,
+      FontSize,
+      FontFamily,
+      Color,
       Placeholder.configure({
         placeholder:
           "Write the certificate email body here. Use merge fields for names, dates, and links.",
@@ -472,6 +514,37 @@ export default function AdminCertificateEmailTemplate() {
     editor.chain().focus().insertContent(snippet).run();
   }
 
+  function handleFontSizeChange(value: string) {
+    if (!editor) return;
+    if (!value) {
+      editor.chain().focus().unsetFontSize().run();
+      return;
+    }
+    editor.chain().focus().setFontSize(value).run();
+  }
+
+  function handleFontFamilyChange(value: string) {
+    if (!editor) return;
+    if (!value) {
+      editor.chain().focus().unsetFontFamily().run();
+      return;
+    }
+    editor.chain().focus().setFontFamily(value).run();
+  }
+
+  function handleColorChange(value: string) {
+    if (!editor) return;
+    editor.chain().focus().setColor(value).run();
+  }
+
+  const currentFontSize =
+    (editor?.getAttributes("textStyle").fontSize as string | undefined) ?? "";
+  const currentFontFamily =
+    (editor?.getAttributes("textStyle").fontFamily as string | undefined) ?? "";
+  const currentColor =
+    (editor?.getAttributes("textStyle").color as string | undefined) ??
+    "#111827";
+
   function setLink() {
     if (!editor) return;
 
@@ -681,6 +754,49 @@ export default function AdminCertificateEmailTemplate() {
                         isActive={editor?.isActive("heading", { level: 2 })}
                         disabled={!editor}
                       />
+                      <ToolbarButton
+                        icon={<Heading3 className="h-4 w-4" />}
+                        label="Heading 3"
+                        onClick={() =>
+                          editor?.chain().focus().toggleHeading({ level: 3 }).run()
+                        }
+                        isActive={editor?.isActive("heading", { level: 3 })}
+                        disabled={!editor}
+                      />
+                      <div className="mx-1 h-7 w-px bg-gray-300" />
+                      <select
+                        value={currentFontFamily}
+                        onChange={(event) =>
+                          handleFontFamilyChange(event.target.value)
+                        }
+                        disabled={!editor}
+                        title="Font family"
+                        aria-label="Font family"
+                        className="h-9 rounded-md border border-gray-300 bg-white px-2 text-xs text-gray-700 outline-none transition hover:bg-gray-50 focus:ring-2 focus:ring-[#717f64]/20 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {FONT_FAMILY_OPTIONS.map((option) => (
+                          <option key={option.label} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={currentFontSize}
+                        onChange={(event) =>
+                          handleFontSizeChange(event.target.value)
+                        }
+                        disabled={!editor}
+                        title="Font size"
+                        aria-label="Font size"
+                        className="h-9 rounded-md border border-gray-300 bg-white px-2 text-xs text-gray-700 outline-none transition hover:bg-gray-50 focus:ring-2 focus:ring-[#717f64]/20 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <option value="">Size</option>
+                        {FONT_SIZE_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
                       <div className="mx-1 h-7 w-px bg-gray-300" />
                       <ToolbarButton
                         icon={<Bold className="h-4 w-4" />}
@@ -705,6 +821,36 @@ export default function AdminCertificateEmailTemplate() {
                         isActive={editor?.isActive("underline")}
                         disabled={!editor}
                       />
+                      <div className="relative inline-flex">
+                        <ToolbarButton
+                          icon={
+                            <span className="flex flex-col items-center">
+                              <Palette className="h-3.5 w-3.5" />
+                              <span
+                                className="mt-0.5 h-1 w-4 rounded-sm"
+                                style={{ backgroundColor: currentColor }}
+                              />
+                            </span>
+                          }
+                          label="Text color"
+                          onClick={() => colorInputRef.current?.click()}
+                          isActive={editor?.isActive("textStyle", {
+                            color: currentColor,
+                          })}
+                          disabled={!editor}
+                        />
+                        <input
+                          ref={colorInputRef}
+                          type="color"
+                          value={currentColor}
+                          onChange={(event) =>
+                            handleColorChange(event.target.value)
+                          }
+                          className="absolute inset-0 h-0 w-0 opacity-0"
+                          tabIndex={-1}
+                          aria-hidden="true"
+                        />
+                      </div>
                       <ToolbarButton
                         icon={<Link2 className="h-4 w-4" />}
                         label="Link"
@@ -914,6 +1060,13 @@ export default function AdminCertificateEmailTemplate() {
           font-size: 1.25rem;
           font-weight: 700;
           line-height: 1.35;
+          margin: 0 0 0.75rem;
+        }
+
+        .certificate-email-editor .tiptap h3 {
+          font-size: 1.1rem;
+          font-weight: 600;
+          line-height: 1.4;
           margin: 0 0 0.75rem;
         }
 

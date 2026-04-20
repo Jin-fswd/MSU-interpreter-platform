@@ -191,7 +191,12 @@ export async function listCourseEmailTemplates(): Promise<
         eq(courseEmailTemplatesTable.template_key, CERTIFICATE_EMAIL_TEMPLATE_KEY)
       )
     )
-    .where(eq(coursesTable.certificate_enabled, 1))
+    .where(
+      and(
+        eq(coursesTable.certificate_enabled, 1),
+        eq(coursesTable.is_active, 1)
+      )
+    )
     .orderBy(asc(coursesTable.title));
 
   return rows.map((row) => ({

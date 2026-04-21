@@ -5,6 +5,7 @@ import {
   ensureUserCourseEnrollments,
   parseCourseIds,
 } from "@/lib/course-enrollment";
+import { syncDiscountCodeRedemptions } from "@/lib/discount-codes";
 import { syncStripeCheckoutRecords } from "@/lib/stripe-payment-details";
 
 // 디비에 Log 저장 및 user_courses 테이블 업데이트, 해당 코스 total_enrolled 업데이트 하는 로직.
@@ -59,6 +60,7 @@ export async function POST(req: NextRequest) {
     }
 
     await syncStripeCheckoutRecords(session, userId, userEmail, courseIds, event.id);
+    await syncDiscountCodeRedemptions(session, userId);
   }
 
   return new Response("Webhook received", { status: 200 });

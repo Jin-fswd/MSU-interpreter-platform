@@ -126,10 +126,16 @@ export default function Header() {
                 </Link>
               </li>
               <li>
+                <Link href="/faq" className="hover:text-[#6b7280]">
+                  FAQ
+                </Link>
+              </li>
+              <li>
                 <Link href="/contact-us" className="hover:text-[#6b7280]">
                   Contact Us
                 </Link>
               </li>
+              
             </ul>
           </nav>
         </div>
@@ -223,6 +229,11 @@ export default function Header() {
                   className="hover:text-[#6b7280] block py-2"
                 >
                   Courses
+                </Link>
+              </li>
+              <li>
+                <Link href="/faq" className="hover:text-[#6b7280] block py-2">
+                  FAQ
                 </Link>
               </li>
               <li>

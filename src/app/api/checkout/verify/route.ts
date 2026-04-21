@@ -4,6 +4,7 @@ import {
   ensureUserCourseEnrollments,
   parseCourseIds,
 } from "@/lib/course-enrollment";
+import { syncDiscountCodeRedemptions } from "@/lib/discount-codes";
 import { syncStripeCheckoutRecords } from "@/lib/stripe-payment-details";
 
 export async function GET(req: NextRequest) {
@@ -42,6 +43,7 @@ export async function GET(req: NextRequest) {
 
         if (userId) {
           await syncStripeCheckoutRecords(session, userId, userEmail, courseIds);
+          await syncDiscountCodeRedemptions(session, userId);
         }
       }
 

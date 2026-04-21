@@ -19,6 +19,7 @@ import { MdQuiz } from "react-icons/md";
 import { useKindeBrowserClient } from "@kinde-oss/kinde-auth-nextjs";
 import { checkUserBoughtCourse } from "@/db/queries/courses";
 import { toast } from "sonner";
+import { looksLikeHtml, sanitizeRichTextHtml } from "@/lib/rich-text";
 
 export default function CourseDetailPage() {
   const { isAuthenticated, user } = useKindeBrowserClient();
@@ -155,6 +156,7 @@ export default function CourseDetailPage() {
   if (!course || course.length === 0) return <div>Course not found</div>;
 
   const currentCourse = course[0];
+  const expandedDescriptionIsHtml = looksLikeHtml(currentCourse.description);
 
   return (
     <div className="w-full max-w-6xl mx-auto px-4 my-24 text-black">
@@ -195,10 +197,19 @@ export default function CourseDetailPage() {
                 isExpanded ? "" : "max-h-[200px]"
               }`}
             >
-              {trnasferToHyperlink(
-                isExpanded
-                  ? currentCourse.description
-                  : currentCourse.shortDescription
+              {isExpanded ? (
+                expandedDescriptionIsHtml ? (
+                  <div
+                    className="course-description-html max-w-none text-[#65635F]"
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeRichTextHtml(currentCourse.description),
+                    }}
+                  />
+                ) : (
+                  trnasferToHyperlink(currentCourse.description)
+                )
+              ) : (
+                trnasferToHyperlink(currentCourse.shortDescription)
               )}
             </div>
 
@@ -398,6 +409,48 @@ export default function CourseDetailPage() {
           </div>
         ))}
       </div>
+      <style jsx global>{`
+        .course-description-html h1 {
+          font-size: 1.5rem;
+          font-weight: 700;
+          line-height: 1.25;
+          margin: 0 0 0.75rem;
+          color: #171740;
+        }
+
+        .course-description-html h2 {
+          font-size: 1.25rem;
+          font-weight: 700;
+          line-height: 1.35;
+          margin: 0 0 0.75rem;
+          color: #171740;
+        }
+
+        .course-description-html p {
+          margin: 0 0 0.85rem;
+          color: #65635f;
+        }
+
+        .course-description-html ul,
+        .course-description-html ol {
+          margin: 0 0 0.85rem;
+          padding-left: 1.5rem;
+          color: #65635f;
+        }
+
+        .course-description-html blockquote {
+          border-left: 3px solid #d1d5db;
+          color: #4b5563;
+          margin: 0 0 0.85rem;
+          padding-left: 1rem;
+        }
+
+        .course-description-html a {
+          color: #2563eb;
+          text-decoration: underline;
+          text-underline-offset: 2px;
+        }
+      `}</style>
     </div>
   );
 }

@@ -613,7 +613,7 @@ export default function LessonPage() {
 
   return (
     <div className="flex flex-col md:flex-row min-h-screen">
-      <aside className="flex flex-col w-full md:w-1/5 border-r max-h-screen md:max-h-screen overflow-y-auto">
+      <aside className="order-2 md:order-1 flex flex-col w-full md:w-1/5 border-t md:border-t-0 md:border-r md:max-h-screen md:overflow-y-auto">
         {showSidebarCertificateAction && (
           <div className="px-3 pt-3">
             {certificateEligibility?.eligible ? (
@@ -670,7 +670,7 @@ export default function LessonPage() {
         )}
       </aside>
 
-      <main className="w-full md:w-4/5 p-4">
+      <main className="order-1 md:order-2 w-full md:w-4/5 p-4">
         {/* 수료증 섹션 */}
         {certificateEligibility &&
           !certificateEligibility.isAdmin &&
